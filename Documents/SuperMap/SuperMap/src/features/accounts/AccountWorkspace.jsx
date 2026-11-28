@@ -71,14 +71,6 @@ export default function AccountWorkspace() {
       <div className="xp-page-body">
         {tab === 'vault' ? <VaultPanel /> : null}
         {tab === 'profile' ? <ProfilePanel /> : null}
-        {tab === 'messages' ? (
-          <section className="sm-messages-standin">
-            <h3>GPN Messenger is open on the desktop</h3>
-            <p className="sm-local-note">
-              The contact list and the conversation float above this page. Close the contact list to come back here.
-            </p>
-          </section>
-        ) : null}
         {tab === 'settings' ? <SettingsPanel /> : null}
         {tab === 'reports' ? (
           <section className="sm-account-reports">

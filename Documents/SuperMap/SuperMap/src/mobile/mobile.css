@@ -368,6 +368,24 @@
 .mob-bench .bench-stage { min-height: 0; padding: 12px; }
 .mob-bench .bench-ledger { border-left: 0; border-top: 1px solid var(--bench-line); }
 
+/* A case on a phone: its items, and a remove that asks once. */
+.mob-case-items { list-style: none; margin: 0; padding: 0; }
+.mob-case-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--mob-line); }
+.mob-case-item:last-child { border-bottom: 0; }
+.mob-case-title { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.mob-case-remove {
+  min-width: 74px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: var(--mob-surface);
+  color: var(--mob-dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mob-case-remove.is-armed { border-color: #a33; color: #a33; }
+
 @media (prefers-reduced-motion: reduce) {
   .mob-app * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

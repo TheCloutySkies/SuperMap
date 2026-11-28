@@ -47,7 +47,7 @@ function persist() {
     const open = state.order
       .map((id) => state.applets[id])
       .filter(Boolean)
-      .map((row) => ({ id: row.id, frame: row.frame, z: row.z }))
+      .map((row) => ({ id: row.id, kind: row.kind, title: row.title, frame: row.frame, z: row.z }))
     localStorage.setItem(KEY, JSON.stringify({ open, activeId: state.activeId }))
   } catch { /* private mode */ }
 }
@@ -194,8 +194,8 @@ export function restoreSession() {
       if (!row?.id) return
       applets[row.id] = {
         id: row.id,
-        kind: 'applet',
-        title: row.id,
+        kind: row.kind || 'applet',
+        title: row.title || row.id,
         frame: clampFrame(row.frame || nextFrame()),
         z: index + 1,
         openedAt: Date.now() + index,

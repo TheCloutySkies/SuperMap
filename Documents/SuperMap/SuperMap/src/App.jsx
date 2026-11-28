@@ -355,13 +355,10 @@ function App() {
   useEffect(() => subscribeXpWindows(setXpState), [])
 
   // Bring back the previews that were open when this browser was last here.
+  // Once per page load, not once per browser profile: the old one-shot flag
+  // meant only the very first visit ever restored anything.
   useEffect(() => {
-    try {
-      if (!localStorage.getItem('supermap.xp.restored')) {
-        localStorage.setItem('supermap.xp.restored', '1')
-        restoreSession()
-      }
-    } catch { /* private mode */ }
+    restoreSession()
   }, [])
 
   useEffect(() => {

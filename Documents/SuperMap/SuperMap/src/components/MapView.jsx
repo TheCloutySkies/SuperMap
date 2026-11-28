@@ -3383,6 +3383,18 @@ export default function MapView({
   }, [sentinelTime, layerToggles?.sentinel2BurnScars])
 
   const newsOsintCacheRef = useRef({ news: null, osint: null })
+  const [newsEpoch, setNewsEpoch] = useState(0)
+
+  // A refresh on the news desk has to reach the pins on the map: drop the
+  // cached pair and let the layer effect fetch it again.
+  useEffect(() => {
+    const onRefreshed = () => {
+      newsOsintCacheRef.current = { news: null, osint: null }
+      setNewsEpoch((count) => count + 1)
+    }
+    window.addEventListener('supermap:news-refreshed', onRefreshed)
+    return () => window.removeEventListener('supermap:news-refreshed', onRefreshed)
+  }, [])
 
   useEffect(() => {
     const map = mapRef.current
@@ -3533,7 +3545,7 @@ export default function MapView({
         applyLayers(newsOsintCacheRef.current.news, newsOsintCacheRef.current.osint)
       }
     })
-  }, [mapInstance, layerFilterKeyword, layerToggles, activeView, eventCountry, eventFilterByView, mapBoundsKey])
+  }, [mapInstance, layerFilterKeyword, layerToggles, activeView, eventCountry, eventFilterByView, mapBoundsKey, newsEpoch])
 
   useEffect(() => {
     if (!mapInstance) return undefined

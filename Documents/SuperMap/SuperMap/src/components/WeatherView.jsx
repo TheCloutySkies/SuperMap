@@ -5,7 +5,7 @@ import { CloudRain, Droplets, Gauge, Wind } from 'lucide-react'
 import { geocodePlaceQuery } from '../lib/placeGeocoding'
 import WeatherHourlyChart from './WeatherHourlyChart'
 import WmoIcon from './WmoIcon'
-import { compassFromDeg, wmoKind } from './weatherWmo'
+import { compassFromDeg, wmoKind, wmoLabel } from './weatherWmo'
 import ItemMenu from '../features/accounts/ItemMenu'
 import './WeatherView.css'
 import { getApiBase } from '../lib/homeBootstrap'
@@ -50,30 +50,6 @@ const BASEMAP_STYLE = {
   layers: [{ id: 'basemap', type: 'raster', source: 'basemap', minzoom: 0, maxzoom: 19 }],
 }
 
-const WMO_LABELS = {
-  0: 'Clear',
-  1: 'Mainly clear',
-  2: 'Partly cloudy',
-  3: 'Overcast',
-  45: 'Fog',
-  48: 'Rime fog',
-  51: 'Light drizzle',
-  53: 'Drizzle',
-  55: 'Heavy drizzle',
-  61: 'Light rain',
-  63: 'Rain',
-  65: 'Heavy rain',
-  71: 'Light snow',
-  73: 'Snow',
-  75: 'Heavy snow',
-  80: 'Rain showers',
-  81: 'Rain showers',
-  82: 'Violent showers',
-  95: 'Thunderstorm',
-  96: 'Thunderstorm + hail',
-  99: 'Severe thunderstorm',
-}
-
 const LOCATION_STORAGE_KEY = 'supermap-weather-location'
 
 async function getJson(path) {
@@ -83,11 +59,6 @@ async function getJson(path) {
     throw new Error(body.error || `${path} → ${res.status}`)
   }
   return res.json()
-}
-
-function wmoLabel(code) {
-  if (code == null) return '—'
-  return WMO_LABELS[code] || `WMO ${code}`
 }
 
 function fmtTempC(c, unit = 'F') {

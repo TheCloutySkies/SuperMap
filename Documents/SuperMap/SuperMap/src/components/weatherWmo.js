@@ -19,3 +19,34 @@ export function compassFromDeg(deg) {
   const i = Math.round(Number(deg) / 22.5) % 16
   return COMPASS[(i + 16) % 16]
 }
+
+
+/** The words the weather desk uses for a WMO code, for every other surface. */
+export const WMO_LABELS = {
+  0: 'Clear',
+  1: 'Mainly clear',
+  2: 'Partly cloudy',
+  3: 'Overcast',
+  45: 'Fog',
+  48: 'Rime fog',
+  51: 'Light drizzle',
+  53: 'Drizzle',
+  55: 'Heavy drizzle',
+  61: 'Light rain',
+  63: 'Rain',
+  65: 'Heavy rain',
+  71: 'Light snow',
+  73: 'Snow',
+  75: 'Heavy snow',
+  80: 'Rain showers',
+  81: 'Rain showers',
+  82: 'Violent showers',
+  95: 'Thunderstorm',
+  96: 'Thunderstorm + hail',
+  99: 'Severe thunderstorm',
+}
+
+export function wmoLabel(code) {
+  if (code == null) return '—'
+  return WMO_LABELS[code] || `WMO ${code}`
+}

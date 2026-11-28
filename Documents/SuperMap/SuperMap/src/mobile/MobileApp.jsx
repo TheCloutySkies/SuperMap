@@ -10,6 +10,8 @@ import { setLayoutPref } from '../lib/layoutPref'
 import MobileHome from './MobileHome'
 import MobileMaps from './MobileMaps'
 import MobileNews from './MobileNews'
+import MobileWeather from './MobileWeather'
+import MobileCrime from './MobileCrime'
 import MobileCases from './MobileCases'
 import MobileAccount from './MobileAccount'
 import './mobile.css'
@@ -50,6 +52,8 @@ export default function MobileApp() {
   const atTabRoot = TABS.some((row) => row.id === tab.id && row.path === location.pathname)
 
   function screen() {
+    if (viewId === 'weather') return <MobileWeather />
+    if (viewId === 'crime') return <MobileCrime />
     if (viewId === 'news-feeds' || viewId === 'recent-videos') return <MobileNews />
     if (tab.id === 'maps') return <MobileMaps />
     if (tab.id === 'cases') return <MobileCases />

@@ -220,6 +220,88 @@
 .mob-account .xp-page { height: 100%; }
 .mob-foot { margin: 4px 0 0; color: var(--mob-dim); font-size: 13px; }
 
+/* Weather: the hour, the next day of hours, the week. */
+.mob-now { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mob-now-temp {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.mob-now-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--mob-dim);
+  font-size: 14px;
+  text-align: right;
+}
+.mob-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mob-fact { display: flex; flex-direction: column; gap: 2px; }
+.mob-fact-label { color: var(--mob-dim); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.mob-fact-value { font-size: 15px; font-weight: 600; }
+.mob-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.mob-strip-cell {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 62px;
+  padding: 8px 6px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: #fbfbf8;
+}
+.mob-strip-time { color: var(--mob-dim); font-size: 12px; }
+.mob-strip-temp { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mob-days { list-style: none; margin: 0; padding: 0; }
+.mob-days li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mob-line);
+  font-size: 15px;
+}
+.mob-days li:last-child { border-bottom: 0; }
+.mob-days-when { font-weight: 600; }
+.mob-days-cond { color: var(--mob-dim); font-size: 13px; }
+.mob-days-temps { font-variant-numeric: tabular-nums; }
+
+/* Crime: the figures as cards, the states as a list. */
+.mob-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mob-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--mob-line);
+  border-radius: 12px;
+  background: var(--mob-surface);
+}
+.mob-stat-label { color: var(--mob-dim); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.mob-stat-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mob-stat-hint { color: var(--mob-dim); font-size: 12px; }
+.mob-crime-state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--mob-ink);
+  text-align: left;
+  font-size: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mob-app * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

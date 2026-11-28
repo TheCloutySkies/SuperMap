@@ -1,0 +1,289 @@
+/* The phone's Windows faces in charcoal: the account page, the dialogs they
+   open and the controls inside them. Everything here is keyed on the theme the
+   phone shell sets on <html>, so the desktop keeps its light faces untouched. */
+
+/* The XP face the windows around those pages draw with. */
+html[data-mob-theme="dark"] .mob-app,
+html[data-mob-theme="dark"] .sm-modal-scrim,
+html[data-mob-theme="dark"] .sm-public-scrim {
+  --xp-face: #23272b;
+  --xp-shadow: #0c0e10;
+  --xp-hilite: #4a525a;
+  --xp-disabled: #7b8288;
+  --xp-sel: #2f6fbf;
+  --xp-startmenu-right: #1c2c42;
+  --xp-balloon: #33321c;
+}
+
+/* The --y2k-* set xp-content and accounts paint white on these surfaces. */
+html[data-mob-theme="dark"] body .mob-app .xp-dialog .window-body,
+html[data-mob-theme="dark"] body .mob-app .sm-account-page,
+html[data-mob-theme="dark"] body .sm-auth-card,
+html[data-mob-theme="dark"] body .sm-public {
+  --y2k-bg: #1e2226;
+  --y2k-surface: #23272b;
+  --y2k-surface-2: #262b2f;
+  --y2k-surface-3: #2b3035;
+  --y2k-text: #e9ecef;
+  --y2k-text-muted: #b3b9bf;
+  --y2k-text-dim: #9aa1a8;
+  --y2k-border: #34393e;
+  --y2k-border-strong: #4a525a;
+  --y2k-accent: #6ea8f0;
+  --y2k-accent-soft: #1c2c42;
+  --y2k-shadow: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+  color: #e9ecef;
+}
+
+/* A dialog keeps its XP title bar; its frame and body go charcoal. */
+html[data-mob-theme="dark"] .mob-app .window {
+  background: #1e2226;
+  box-shadow: inset -1px -1px #0c0e10, inset 1px 1px #4a525a, inset -2px -2px #141618, inset 2px 2px #2b3035;
+}
+html[data-mob-theme="dark"] .mob-app .window-body { background: transparent; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .xp-scrim,
+html[data-mob-theme="dark"] .xp-scrim { background: rgba(0, 0, 0, 0.6); }
+
+/* Controls inside the window body and the account page. */
+html[data-mob-theme="dark"] .mob-app .xp-dialog :is(.window-body, .xp-dialog-actions) button,
+html[data-mob-theme="dark"] .mob-app .sm-account-page button,
+html[data-mob-theme="dark"] .sm-auth-card button,
+html[data-mob-theme="dark"] .sm-public button {
+  border-color: #4a525a;
+  background: #2b3035;
+  color: #e9ecef;
+  box-shadow: inset -1px -1px #0c0e10, inset 1px 1px #4a525a;
+}
+html[data-mob-theme="dark"] .mob-app .xp-dialog .window-body :is(input, textarea, select),
+html[data-mob-theme="dark"] .mob-app .sm-account-page :is(input, textarea, select),
+html[data-mob-theme="dark"] .sm-auth-card :is(input, textarea, select),
+html[data-mob-theme="dark"] .sm-public :is(input, textarea, select) {
+  border-color: #4a525a;
+  background-color: #14181b;
+  color: #e9ecef;
+}
+html[data-mob-theme="dark"] .mob-app :is(fieldset) {
+  border-color: #34393e;
+  border-top-color: #4a525a;
+  border-left-color: #4a525a;
+  background: #23272b;
+}
+html[data-mob-theme="dark"] .mob-app :is(legend) { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app :is(.xp-listview, .xp-list) { border-color: #4a525a; background: #14181b; }
+html[data-mob-theme="dark"] .mob-app .xp-listview-head button.is-sorted { background: #2b3035; }
+html[data-mob-theme="dark"] .mob-app :is(.xp-listview-row, .xp-list > li) { border-bottom-color: #2b3035; }
+html[data-mob-theme="dark"] .mob-app .xp-listview-row:hover { background: #262b2f; }
+html[data-mob-theme="dark"] .mob-app .xp-pane { border-color: #34393e; background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .xp-pane-title { color: #6ea8f0; }
+html[data-mob-theme="dark"] .mob-app .xp-kv dt,
+html[data-mob-theme="dark"] .mob-app .xp-page-tools > p { color: #a4abb2; }
+
+/* The account page's own faces: text, meta, fields, panes and badges. */
+html[data-mob-theme="dark"] .mob-app .sm-account-page,
+html[data-mob-theme="dark"] .sm-auth-card,
+html[data-mob-theme="dark"] .sm-public { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .sm-account-meta,
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-local-note,
+html[data-mob-theme="dark"] .sm-auth-card .sm-local-note,
+html[data-mob-theme="dark"] .sm-public .sm-local-note { color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-form label,
+html[data-mob-theme="dark"] .sm-auth-card .sm-form label,
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-form label { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-form :is(input, select, textarea),
+html[data-mob-theme="dark"] .sm-auth-card .sm-form :is(input, select, textarea),
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-form :is(input, select, textarea) {
+  border-color: #4a525a;
+  background-color: #14181b;
+  color: #e9ecef;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page :is(.sm-primary-btn, .sm-ghost-btn, .sm-google-btn, .sm-danger-btn),
+html[data-mob-theme="dark"] .sm-auth-card :is(.sm-primary-btn, .sm-ghost-btn, .sm-google-btn),
+html[data-mob-theme="dark"] .sm-public .sm-primary-btn {
+  border-color: #4a525a;
+  background: #2b3035;
+  color: #e9ecef;
+  box-shadow: inset -1px -1px #0c0e10, inset 1px 1px #4a525a;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-danger-btn { color: #ff9a9a; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-auth-error,
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-error { color: #ff9a9a; }
+
+/* Panes, cards and the lines between their rows. */
+html[data-mob-theme="dark"] .mob-app .sm-account-page :is(.sm-vault, .sm-card, .sm-thought, .sm-bulletin-preview, .sm-list-head, .sm-vault-create, .sm-vault-toolbar, .sm-vault-filters, .sm-organize, .sm-tag-row, .sm-thought-form, .sm-pin-form),
+html[data-mob-theme="dark"] .sm-public :is(.sm-card, .sm-thought, .sm-public-head) {
+  border-color: #34393e;
+  background: #23272b;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page :is(.sm-vault-toolbar, .sm-vault-filters, .sm-tag-row) { background: #262b2f; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-list-head,
+html[data-mob-theme="dark"] .mob-app .sm-account-page :is(h3, h4),
+html[data-mob-theme="dark"] .sm-public :is(h2, h3) { color: #6ea8f0; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-card-summary,
+html[data-mob-theme="dark"] .sm-public .sm-card-summary { color: #b3b9bf; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-check { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-bio,
+html[data-mob-theme="dark"] .sm-public .sm-bio { color: #d6dbe0; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-public-tagline,
+html[data-mob-theme="dark"] .sm-public .sm-public-tagline { color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-type-badge,
+html[data-mob-theme="dark"] .sm-public .sm-type-badge { border-color: #34393e; background: #262b2f; color: #6ea8f0; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-auth-mark,
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-mark { color: #6ea8f0; }
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-brand h2 { color: #6ea8f0; }
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-free { color: #b3b9bf; }
+
+/* Tabs keep their XP shape, selected one lit by the accent. */
+html[data-mob-theme="dark"] .mob-app .sm-account-page .xp-tabs button,
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-tabs button {
+  border-color: #4a525a;
+  background: #2b3035;
+  color: #d6dbe0;
+  box-shadow: none;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page .xp-tabs button.active,
+html[data-mob-theme="dark"] .mob-app .sm-account-page .xp-tabs button[aria-selected="true"],
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-tabs button.active,
+html[data-mob-theme="dark"] .sm-auth-card .sm-auth-tabs button[aria-selected="true"] {
+  border-color: #6ea8f0;
+  background: #3a4046;
+  color: #fff;
+  box-shadow: inset 0 2px #6ea8f0;
+}
+
+/* The sign-in card, the public profile and the emoji popup. */
+html[data-mob-theme="dark"] .sm-auth-card,
+html[data-mob-theme="dark"] .sm-public {
+  border-color: #4a525a;
+  background: #1e2226;
+  box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.6);
+}
+html[data-mob-theme="dark"] .sm-auth-card .sm-modal-close,
+html[data-mob-theme="dark"] .sm-public .sm-modal-close {
+  border-color: #4a525a;
+  background: #2b3035;
+  color: #e9ecef;
+  box-shadow: inset -1px -1px #0c0e10, inset 1px 1px #4a525a;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-emoji-panel,
+html[data-mob-theme="dark"] .sm-auth-card .sm-emoji-panel {
+  border-color: #4a525a;
+  background: #23272b;
+  color: #e9ecef;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-emoji-grid button,
+html[data-mob-theme="dark"] .sm-auth-card .sm-emoji-grid button { border-color: #34393e; background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-emoji-grid button.active,
+html[data-mob-theme="dark"] .sm-auth-card .sm-emoji-grid button.active { border-color: #6ea8f0; background: #1c2c42; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page :is(.sm-messages-standin, .sm-account-reports) {
+  border-color: #34393e;
+  background: #23272b;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-messages-standin h3 { color: #6ea8f0; }
+
+/* A tray balloon and the phone's foot notes. */
+html[data-mob-theme="dark"] .xp-balloon { border-color: #4a525a; background: #33321c; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .data-freshness { color: var(--mob-dim); }
+
+/* The article preview: a charcoal media frame and its quiet meta line. */
+html[data-mob-theme="dark"] .mob-app .article-preview-media { border-color: #34393e; background: #14181b; }
+html[data-mob-theme="dark"] .mob-app .article-preview-meta { color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .article-preview-source { color: #9fc3f0; }
+html[data-mob-theme="dark"] .mob-app .article-preview-snippet { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .article-preview-open {
+  border-color: #4a525a;
+  background: #2b3035;
+  color: #e9ecef;
+  box-shadow: inset -1px -1px #0c0e10, inset 1px 1px #4a525a;
+}
+html[data-mob-theme="dark"] .mob-app .article-preview-pin-error { color: #ff9a9a; }
+
+/* The account page sits on the phone's page colour, not the root's black. */
+html[data-mob-theme="dark"] .mob-app .sm-account-page { background: #141618; }
+html[data-mob-theme="dark"] .mob-app .sm-account-page .xp-tabs { border-bottom-color: #34393e; }
+
+/* The report maker's helper text and headings. */
+html[data-mob-theme="dark"] .mob-app .sm-account-reports :is(.report-maker-card-hint, p) { color: #b3b9bf; }
+html[data-mob-theme="dark"] .mob-app .sm-account-reports :is(h3, h4) { color: #6ea8f0; }
+html[data-mob-theme="dark"] .mob-app .sm-account-reports .report-maker-lists li { border-bottom-color: #34393e; }
+
+/* The bulletin preview keeps its warm paper in the light face only. */
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-bulletin-preview {
+  border-color: #34393e;
+  background: #262b2f;
+  color: #e9ecef;
+}
+html[data-mob-theme="dark"] .mob-app .sm-account-page .sm-bulletin-preview em { color: #a4abb2; }
+
+/* Maps: the zoom and attribution controls are dark chrome, like the map. */
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-group {
+  background: rgba(30, 34, 38, 0.92);
+  border: 1px solid #34393e;
+  box-shadow: none;
+}
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-group button { background: transparent; }
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-group button + button { border-top: 1px solid #34393e; }
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(0.85); }
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-attrib { background: rgba(20, 22, 24, 0.88); color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-attrib a { color: #9fc3f0; }
+html[data-mob-theme="dark"] .mob-app .maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(0.85); }
+
+/* Accounts → Messages: the MSN window in charcoal, title bar kept blue. */
+html[data-mob-theme="dark"] .mob-app .msn-layer {
+  --msn-border: #4a525a;
+  --msn-list-bg: #1e2226;
+  --msn-userbar: #23272b;
+  --msn-received: #2b3a4d;
+  --msn-preview: #a4abb2;
+  --msn-input-ink: #e9ecef;
+  --msn-banner: #33321c;
+  color: #e9ecef;
+}
+html[data-mob-theme="dark"] .mob-app .msn-window { background: #23272b; box-shadow: 3px 3px 14px rgba(0, 0, 0, 0.6); }
+html[data-mob-theme="dark"] .mob-app .msn-window .window-body { background: #1e2226; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-menubar { background: #23272b; border-bottom-color: #34393e; }
+html[data-mob-theme="dark"] .mob-app .msn-menubar button { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-menu-pop { background: #23272b; border-color: #4a525a; }
+html[data-mob-theme="dark"] .mob-app .msn-add { background: #23272b; color: #9fc3f0; border-bottom-color: #34393e; }
+html[data-mob-theme="dark"] .mob-app .msn-add:hover { background: #262b2f; }
+html[data-mob-theme="dark"] .mob-app .msn-hint { color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .msn-list-scroll { background: #1e2226; }
+html[data-mob-theme="dark"] .mob-app .msn-me { border-bottom-color: #34393e; }
+html[data-mob-theme="dark"] .mob-app .msn-row.is-active { background: #262b2f; }
+html[data-mob-theme="dark"] .mob-app .msn-row:hover { background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .msn-row-name { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-row-more { color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .msn-row-more:hover { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-row-menu { background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .msn-group-caption { background: #262b2f; }
+html[data-mob-theme="dark"] .mob-app .msn-picture { border-color: #4a525a; background: #14181b; }
+html[data-mob-theme="dark"] .mob-app .msn-strip { background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .msn-strip-logo { color: #9fc3f0; }
+html[data-mob-theme="dark"] .mob-app .msn-strip-text { color: #a4abb2; }
+html[data-mob-theme="dark"] .mob-app .msn-strip-blocks {
+  background: linear-gradient(90deg, #e9ecef 0 3px, transparent 3px 4.5px, #e9ecef 4.5px 7.5px, transparent 7.5px 9px, #e9ecef 9px 12px);
+}
+html[data-mob-theme="dark"] .mob-app .msn-toolbar { background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .msn-tool { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-tool:hover:not(:disabled) { background: #2b3035; }
+html[data-mob-theme="dark"] .mob-app .msn-back { background: #2b3035; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-to { border-color: #4a525a; background: #14181b; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-log { background: #14181b; }
+html[data-mob-theme="dark"] .mob-app .msn-photo,
+html[data-mob-theme="dark"] .mob-app .msn-pic-panel { background: #14181b; }
+html[data-mob-theme="dark"] .mob-app .msn-pictures { background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .msn-pic-caret { background: #2b3035; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-compose { background: #23272b; }
+html[data-mob-theme="dark"] .mob-app .msn-fmt { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-fmt:hover:not(:disabled) { background: #2b3035; }
+html[data-mob-theme="dark"] .mob-app .msn-tagline { color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-tagline:hover { border-color: #34393e; }
+html[data-mob-theme="dark"] .mob-app .msn-tagline:focus { border-color: #4a525a; background: #14181b; }
+html[data-mob-theme="dark"] .mob-app .msn-compose-row textarea,
+html[data-mob-theme="dark"] .mob-app .msn-field :is(select, input),
+html[data-mob-theme="dark"] .mob-app .msn-chip { border-color: #4a525a; background: #14181b; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-send { background: #2b3035; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-banner { border-bottom-color: #4a4a2f; background: #33321c; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-error { color: #ff9a9a; }
+html[data-mob-theme="dark"] .mob-app .msn-dialog .window-body { background: #1e2226; color: #e9ecef; }
+html[data-mob-theme="dark"] .mob-app .msn-dialog-actions button { background: #2b3035; color: #e9ecef; }

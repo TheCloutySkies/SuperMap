@@ -407,6 +407,7 @@
 .sm-public :is(h2, h3) { margin: 0 0 4px; font-size: 12px; color: #003399; }
 .sm-account-page .sm-card-summary,
 .sm-public .sm-card-summary { color: #444; }
+.sm-account-page .sm-bulletin-settings legend { color: #1a1a1a; }
 .sm-account-page .sm-check { display: flex; align-items: center; gap: 6px; color: #1a1a1a; }
 .sm-account-page .sm-bio,
 .sm-public .sm-bio { color: #333; }

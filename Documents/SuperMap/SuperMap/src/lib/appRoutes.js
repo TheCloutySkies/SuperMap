@@ -4,7 +4,7 @@ export const BATMAN_OVERVIEW_VIEW_ID = 'batman-overview'
 export const BATMAN_CASES_VIEW_ID = 'batman-cases'
 const BATMAN_VIEW_IDS = new Set([BATMAN_VIEW_ID, BATMAN_OVERVIEW_VIEW_ID, BATMAN_CASES_VIEW_ID])
 
-/** Mode ids used by ModeRail / MobileShell / App. */
+/** Mode ids used by the mode rail, the phone shell and App. */
 export const APP_MODES = {
   HOME: 'HOME',
   MAPS: 'MAPS',

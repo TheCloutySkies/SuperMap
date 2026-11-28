@@ -8,7 +8,6 @@ import { viewFromPath, pathFromView } from '../lib/appRoutes'
 import { visibleModes } from '../features/accounts/menuCatalog'
 import { setLayoutPref } from '../lib/layoutPref'
 import MobileHome from './MobileHome'
-import MobileMaps from './MobileMaps'
 import MobileNews from './MobileNews'
 import MobileWeather from './MobileWeather'
 import MobileCrime from './MobileCrime'
@@ -20,6 +19,7 @@ import MobileAccount from './MobileAccount'
 import './mobile.css'
 
 const ForensicsBench = lazy(() => import('../components/ForensicsView'))
+const MobileMaps = lazy(() => import('./MobileMaps'))
 
 const TABS = [
   { id: 'home', label: 'Home', path: '/dashboard', views: ['home', 'desktop'] },

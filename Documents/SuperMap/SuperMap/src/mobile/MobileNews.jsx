@@ -58,6 +58,9 @@ export default function MobileNews() {
   const [refreshing, setRefreshing] = useState(false)
   const [topic, setTopic] = useState('all')
   const [picked, setPicked] = useState(null)
+  const [limit, setLimit] = useState(60)
+  // On a metered connection the thumbnails are the first thing to go.
+  const saveData = typeof navigator !== 'undefined' && Boolean(navigator.connection?.saveData)
 
   useEffect(() => {
     let cancelled = false
@@ -99,7 +102,7 @@ export default function MobileNews() {
             role="tab"
             aria-selected={topic === row.key}
             className={`mob-chip${topic === row.key ? ' is-on' : ''}`}
-            onClick={() => setTopic(row.key)}
+            onClick={() => { setTopic(row.key); setLimit(60) }}
           >
             {row.label}
           </button>
@@ -115,10 +118,10 @@ export default function MobileNews() {
         <p className="mob-card-text">No stories match that topic. Try another, or refresh.</p>
       ) : (
         <ul className="mob-stories">
-          {rows.slice(0, 60).map((row) => (
+          {rows.slice(0, limit).map((row) => (
             <li key={row._key}>
               <button type="button" className="mob-story" onClick={() => setPicked(row)}>
-                {row.image ? <img src={row.image} alt="" loading="lazy" /> : <span className="mob-story-blank" aria-hidden />}
+                {row.image && !saveData ? <img src={row.image} alt="" loading="lazy" /> : <span className="mob-story-blank" aria-hidden />}
                 <span className="mob-story-copy">
                   <span className="mob-story-title">{row.title || 'Untitled'}</span>
                   <span className="mob-story-meta">{row.source}{timeOf(row) ? ` · ${timeOf(row)}` : ''}</span>
@@ -128,6 +131,12 @@ export default function MobileNews() {
           ))}
         </ul>
       )}
+
+      {rows.length > limit ? (
+        <button type="button" className="mob-row mob-row--quiet" onClick={() => setLimit((count) => count + 60)}>
+          Load more stories ({rows.length - limit} left)
+        </button>
+      ) : null}
 
       <ArticlePreviewSheet
         item={picked}

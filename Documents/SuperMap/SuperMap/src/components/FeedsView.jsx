@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import axios from 'axios'
 import ArticlePreviewSheet from './ArticlePreviewSheet'
 import DataFreshness from './DataFreshness'
@@ -307,12 +307,20 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
   const [videoLoading, setVideoLoading] = useState(false)
   const [videoTagFilter, setVideoTagFilter] = useState('all')
   const [refreshing, setRefreshing] = useState(false)
+  const [refreshNote, setRefreshNote] = useState('')
+  // The retry loop reads these, not the first render's closure.
+  const newsCountRef = useRef(initialItems.length)
+  const initialCountRef = useRef(initialItems.length)
   const [sourceFilter, setSourceFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [localSearch, setLocalSearch] = useState('')
   const [sortBy, setSortBy] = useState('newest')
   const [pinningId, setPinningId] = useState(null)
   const [pinError, setPinError] = useState(null)
+
+  useEffect(() => {
+    newsCountRef.current = newsItems.length
+  }, [newsItems])
   const [expandedVideo, setExpandedVideo] = useState(null)
   const [previewItem, setPreviewItem] = useState(null)
 
@@ -366,7 +374,7 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
     let attempts = 0
     const MAX_NEWS_RETRIES = 4 // ~10s total with 2.5s gap — never infinite blank loop
     // Keep snapshot / cached items visible while refresh runs
-    if (initialItems.length === 0 && newsItems.length === 0) setNewsLoading(true)
+    if (initialCountRef.current === 0 && newsCountRef.current === 0) setNewsLoading(true)
     else setNewsLoading(false)
 
     function doFetch() {
@@ -387,8 +395,8 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
               writeHomeSnapshot({ ...snap, news: res.data })
             } catch { /* optional */ }
           } else if (
-            newsItems.length === 0
-            && initialItems.length === 0
+            newsCountRef.current === 0
+            && initialCountRef.current === 0
             && feedMode !== FEED_MODE.VIDEOS
             && attempts < MAX_NEWS_RETRIES
           ) {
@@ -404,8 +412,8 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
             console.debug('[FEEDS news] OUTPUT error', { message: err?.message || String(err), ms: Date.now() - t0, attempts })
           }
           if (
-            newsItems.length === 0
-            && initialItems.length === 0
+            newsCountRef.current === 0
+            && initialCountRef.current === 0
             && feedMode !== FEED_MODE.VIDEOS
             && attempts < MAX_NEWS_RETRIES
           ) {
@@ -493,6 +501,8 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
     }
     Promise.all(requests)
       .then((responses) => {
+        // A gated refresh is answered from the shared cache; the desk says so.
+        setRefreshNote(responses[0].data?.meta?.sharedCache ? 'Shared cache · updates every 2h' : '')
         const nextNews = geoJsonToItems(responses[0].data)
         if (nextNews.length > 0) {
           setNewsItems((prev) => preferRicherItems(nextNews, prev))
@@ -526,6 +536,8 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
             const snap = readHomeSnapshot() || {}
             writeHomeSnapshot({ ...snap, news: responses[0].data })
           } catch { /* optional */ }
+          // The map caches this pair; a refresh has to reach it.
+          window.dispatchEvent(new CustomEvent('supermap:news-refreshed'))
         }
       })
       .catch(() => {
@@ -543,6 +555,10 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
   const q = localQ || omnibarQ
   const quotaExhausted = !!newsMeta?.mediastack?.quotaExhausted
 
+  // GPN is one desk: publisher stories and intel stories together. It is
+  // declared before the memos that read it, or the desk throws on first paint.
+  const mergedNews = useMemo(() => mergeDesks(newsItems, osintItems), [newsItems, osintItems])
+
   const publisherSources = useMemo(() => {
     const counts = new Map()
     for (const item of mergedNews) {
@@ -555,9 +571,6 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
       .slice(0, 18)
       .map(([key, count]) => ({ key, label: key, count }))
   }, [mergedNews])
-
-  // GPN is one desk: publisher stories and intel stories together.
-  const mergedNews = useMemo(() => mergeDesks(newsItems, osintItems), [newsItems, osintItems])
 
   const filteredAndSortedNews = useMemo(() => {
     const filtered = mergedNews.filter((item) => {
@@ -711,6 +724,7 @@ export default function FeedsView({ title, activeView, keywordFilter = '', onCle
           onSetSearch={setLocalSearch}
           onClearSearch={() => { if (onClearFilter) onClearFilter() }}
           onRefresh={refreshFeeds}
+          refreshNote={refreshNote}
           onOpen={setPreviewItem}
           toMenuItem={feedMenuItem}
         />

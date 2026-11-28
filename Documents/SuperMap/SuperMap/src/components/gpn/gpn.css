@@ -137,6 +137,8 @@
 .gpn-blackbar-right { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .gpn-blackbar-right { margin-left: auto; }
 .gpn-blackbar .gpn-link { color: #ccc; }
+/* A gated refresh came from the shared cache, and the desk says so. */
+.gpn-refresh-note { color: #d8cfa8; font-size: 10px; }
 .gpn-inline-field { display: inline-flex; align-items: center; gap: 3px; }
 .gpn-page .gpn-blackbar select {
   padding: 0 1px !important;

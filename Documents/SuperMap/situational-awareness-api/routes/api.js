@@ -80,6 +80,9 @@ router.use((req, _res, next) => {
     req.query = { ...req.query }
     delete req.query.refresh
     delete req.query.wait
+    // The handler says so in its meta, so the desk can tell the visitor the
+    // answer came from the shared cache instead of spinning for nothing.
+    req.refreshGated = true
   }
   next()
 })
@@ -302,6 +305,7 @@ router.get('/news', async (req, res) => {
               articleCount: status.articleCount || 0,
             },
             keywordTags: keywordTags.getKeywordTags()?.tags || payload.meta?.keywordTags || [],
+            ...(req.refreshGated ? { sharedCache: true } : {}),
           },
         }
       } catch {

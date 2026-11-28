@@ -59,6 +59,7 @@ export default function MobileNews() {
   const [topic, setTopic] = useState('all')
   const [picked, setPicked] = useState(null)
   const [limit, setLimit] = useState(60)
+  const [refreshNote, setRefreshNote] = useState('')
   // On a metered connection the thumbnails are the first thing to go.
   const saveData = typeof navigator !== 'undefined' && Boolean(navigator.connection?.saveData)
 
@@ -82,6 +83,8 @@ export default function MobileNews() {
       axios.get(`${API_BASE}/api/news`, { params: { refresh: '1' }, timeout: 20000 }).catch(() => null),
       axios.get(`${API_BASE}/api/osint`, { timeout: 20000 }).catch(() => null),
     ]).then(([news, intel]) => {
+      // A gated refresh is answered from the shared cache; say so.
+      setRefreshNote(news?.data?.meta?.sharedCache ? 'Shared cache · updates every 2h' : '')
       const merged = [...toStories(news?.data), ...toStories(intel?.data)]
       if (merged.length) setItems(dedupeStories(merged))
     }).finally(() => setRefreshing(false))
@@ -111,6 +114,8 @@ export default function MobileNews() {
           {refreshing ? 'Updating…' : 'Refresh'}
         </button>
       </div>
+
+      {refreshNote ? <p className="mob-foot">{refreshNote}</p> : null}
 
       {loading && !items.length ? (
         <p className="mob-card-text">Loading the desk…</p>

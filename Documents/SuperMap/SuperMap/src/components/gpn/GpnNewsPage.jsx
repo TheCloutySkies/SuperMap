@@ -179,6 +179,7 @@ export default function GpnNewsPage({
   search = '',
   loading = false,
   refreshing = false,
+  refreshNote = '',
   isEmpty = false,
   quotaExhausted = false,
   onSetCategory,
@@ -345,6 +346,7 @@ export default function GpnNewsPage({
           <button type="button" className="gpn-btn" onClick={onRefresh} disabled={refreshing || loading}>
             {refreshing || loading ? 'Updating…' : 'Refresh'}
           </button>
+          {refreshNote ? <span className="gpn-refresh-note">{refreshNote}</span> : null}
           <span className="gpn-pipe" aria-hidden="true">|</span>
           <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>Help</button>
         </span>

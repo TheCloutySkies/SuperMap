@@ -2,11 +2,12 @@
  * The phone app: five tabs, a stack that follows the route, and sheets for
  * anything that used to be a window. It reads the same stores as the desktop.
  */
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { viewFromPath, pathFromView } from '../lib/appRoutes'
 import { visibleModes } from '../features/accounts/menuCatalog'
 import { setLayoutPref } from '../lib/layoutPref'
+import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
 import MobileHome from './MobileHome'
 import MobileNews from './MobileNews'
 import MobileWeather from './MobileWeather'
@@ -17,9 +18,13 @@ import MobileResources from './MobileResources'
 import MobileCases from './MobileCases'
 import MobileAccount from './MobileAccount'
 import './mobile.css'
+import './mobile-dark.css'
 
 const ForensicsBench = lazy(() => import('../components/ForensicsView'))
 const MobileMaps = lazy(() => import('./MobileMaps'))
+
+/** The header's toggle shows the face it switches to: a sun in dark, a moon in light. */
+const THEME_GLYPH = { dark: '☼', light: '☾' }
 
 const TABS = [
   { id: 'home', label: 'Home', path: '/dashboard', views: ['home', 'desktop'] },
@@ -40,6 +45,21 @@ export default function MobileApp() {
   const viewId = route.viewId === 'desktop' ? 'home' : route.viewId
   const tab = tabFor(viewId)
   const [menu, setMenu] = useState(false)
+  const theme = useMobileTheme()
+  const dark = theme === 'dark'
+
+  // The sign-in card and the public profile render outside this shell, so the
+  // theme goes on <html>, and it leaves with the shell on the way out.
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.mobTheme = theme
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#141618' : '#f7f7f5')
+    return () => {
+      root.removeAttribute('data-mob-theme')
+      if (meta) meta.setAttribute('content', '#f7f7f5')
+    }
+  }, [theme])
 
   const title = useMemo(() => {
     if (viewId === 'home') return 'Good Palantir'
@@ -82,6 +102,16 @@ export default function MobileApp() {
           <button type="button" className="mob-back" aria-label="Back" onClick={() => navigate(-1)}>‹</button>
         )}
         <h1 className="mob-title">{title}</h1>
+        <button
+          type="button"
+          className="mob-theme-btn"
+          aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-pressed={dark}
+          title={dark ? 'Light mode' : 'Dark mode'}
+          onClick={() => setMobileTheme(dark ? 'light' : 'dark')}
+        >
+          <span aria-hidden="true">{THEME_GLYPH[dark ? 'dark' : 'light']}</span>
+        </button>
         <button type="button" className="mob-menu-btn" aria-label="All screens" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>⋯</button>
       </header>
 

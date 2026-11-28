@@ -302,6 +302,72 @@
   font-size: 16px;
 }
 
+/* Bulletin: the posts of a thread, and a reply box. */
+.mob-posts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mob-post {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--mob-line);
+  border-radius: 12px;
+  background: var(--mob-surface);
+}
+.mob-post-who { display: flex; justify-content: space-between; gap: 8px; color: var(--mob-dim); font-size: 13px; }
+.mob-post-body { display: block; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mob-field { display: flex; flex-direction: column; gap: 6px; color: var(--mob-dim); font-size: 14px; font-weight: 600; }
+.mob-field textarea {
+  min-height: 96px;
+  padding: 10px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--mob-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  resize: vertical;
+}
+
+/* Resources: one folded section per kind of site. */
+.mob-sections { display: flex; flex-direction: column; gap: 8px; }
+.mob-details { border: 1px solid var(--mob-line); border-radius: 12px; background: var(--mob-surface); }
+.mob-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mob-details > summary::-webkit-details-marker { display: none; }
+.mob-details > summary::after { content: '›'; color: var(--mob-dim); font-size: 20px; transform: rotate(90deg); }
+.mob-details[open] > summary::after { transform: rotate(-90deg); }
+.mob-details-count { margin-left: auto; color: var(--mob-dim); font-size: 13px; font-weight: 600; }
+.mob-details > ul { margin: 0; padding: 0 12px 10px; list-style: none; }
+.mob-details > ul li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--mob-line); }
+.mob-details a { color: var(--mob-accent); font-size: 15px; font-weight: 600; text-decoration: none; }
+.mob-details small { color: var(--mob-dim); font-size: 13px; }
+
+/* The media bench on a phone: its rail wraps above the stage. */
+.mob-bench { height: 100%; }
+.mob-bench .bench { height: 100%; }
+.mob-bench .bench-work { display: flex; flex-direction: column; overflow-y: auto; }
+.mob-bench .bench-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-right: 0;
+  border-bottom: 1px solid var(--bench-line);
+}
+.mob-bench .bench-rail p { flex-basis: 100%; margin: 6px 4px 0; }
+.mob-bench .bench-rail button { width: auto; padding: 6px 10px; border: 1px solid var(--bench-line); }
+.mob-bench .bench-stage { min-height: 0; padding: 12px; }
+.mob-bench .bench-ledger { border-left: 0; border-top: 1px solid var(--bench-line); }
+
 @media (prefers-reduced-motion: reduce) {
   .mob-app * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

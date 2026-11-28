@@ -2,7 +2,7 @@
  * The phone app: five tabs, a stack that follows the route, and sheets for
  * anything that used to be a window. It reads the same stores as the desktop.
  */
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { viewFromPath, pathFromView } from '../lib/appRoutes'
 import { visibleModes } from '../features/accounts/menuCatalog'
@@ -12,9 +12,14 @@ import MobileMaps from './MobileMaps'
 import MobileNews from './MobileNews'
 import MobileWeather from './MobileWeather'
 import MobileCrime from './MobileCrime'
+import MobileBulletin from './MobileBulletin'
+import MobileTools from './MobileTools'
+import MobileResources from './MobileResources'
 import MobileCases from './MobileCases'
 import MobileAccount from './MobileAccount'
 import './mobile.css'
+
+const ForensicsBench = lazy(() => import('../components/ForensicsView'))
 
 const TABS = [
   { id: 'home', label: 'Home', path: '/dashboard', views: ['home', 'desktop'] },
@@ -46,6 +51,7 @@ export default function MobileApp() {
       'batman-cases': 'Cases',
       'batman-overview': 'Batman Mode',
       accounts: 'Account',
+      forensics: 'Media Forensics',
     }[viewId] || 'Good Palantir'
   }, [viewId])
 
@@ -54,6 +60,10 @@ export default function MobileApp() {
   function screen() {
     if (viewId === 'weather') return <MobileWeather />
     if (viewId === 'crime') return <MobileCrime />
+    if (viewId === 'bulletin') return <MobileBulletin />
+    if (viewId === 'tools') return <MobileTools />
+    if (viewId === 'resources') return <MobileResources />
+    if (viewId === 'forensics') return <div className="mob-bench"><ForensicsBench /></div>
     if (viewId === 'news-feeds' || viewId === 'recent-videos') return <MobileNews />
     if (tab.id === 'maps') return <MobileMaps />
     if (tab.id === 'cases') return <MobileCases />
@@ -75,7 +85,11 @@ export default function MobileApp() {
         <button type="button" className="mob-menu-btn" aria-label="All screens" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>⋯</button>
       </header>
 
-      <main className="mob-body" key={viewId}>{screen()}</main>
+      <main className="mob-body" key={viewId}>
+        <Suspense fallback={<div className="mob-stack"><p className="mob-card-text">Opening…</p></div>}>
+          {screen()}
+        </Suspense>
+      </main>
 
       <nav className="mob-tabs" aria-label="Sections">
         {TABS.map((row) => (

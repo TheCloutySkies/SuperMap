@@ -116,6 +116,29 @@ function getEventTagNames(eventId) {
   return rows.map((r) => r.tag_name)
 }
 
+/**
+ * One lookup for a page of events: correlate() reads `tagsStr` on every row it
+ * is given, and getEvents used to hand it none. Chunked so a large page cannot
+ * blow past SQLite's bound-parameter limit.
+ */
+function attachTagsStr(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return rows
+  const byId = new Map()
+  const ids = rows.map((row) => row.id)
+  for (let index = 0; index < ids.length; index += 400) {
+    const chunk = ids.slice(index, index + 400)
+    if (chunk.length === 0) continue
+    const placeholders = chunk.map(() => '?').join(',')
+    const found = db.prepare(`SELECT event_id, tag_name FROM event_tags WHERE event_id IN (${placeholders})`).all(...chunk)
+    for (const row of found) {
+      const list = byId.get(row.event_id) || []
+      list.push(row.tag_name)
+      byId.set(row.event_id, list)
+    }
+  }
+  return rows.map((row) => ({ ...row, tagsStr: (byId.get(row.id) || []).join(' ') }))
+}
+
 function getEventEntityIds(eventId) {
   const rows = db.prepare('SELECT entity_id FROM event_entities WHERE event_id = ?').all(eventId)
   return rows.map((r) => r.entity_id)
@@ -199,7 +222,7 @@ function getEvents(limit = 100, startTime = null, endTime = null, type = null, b
   if (highConfidenceOnly) {
     rows = rows.filter((r) => parseRawData(r.raw_data).confidence === 'high')
   }
-  return rows
+  return attachTagsStr(rows)
 }
 
 function getSignalEvents(limit = 100) {

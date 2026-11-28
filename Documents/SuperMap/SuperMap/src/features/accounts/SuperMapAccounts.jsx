@@ -423,7 +423,7 @@ export function AccountsProvider({ children }) {
     const f = getFirebase()
     try {
       if (f?.auth.currentUser && patch.displayName) await updateProfile(f.auth.currentUser, { displayName: next.displayName })
-      await setDoc(doc(f.db, 'users', user.uid), {
+      const payload = {
         displayName: next.displayName,
         emoji: next.emoji,
         handle: next.handle,
@@ -432,10 +432,15 @@ export function AccountsProvider({ children }) {
         bio: next.bio,
         bulletinTagline: next.bulletinTagline,
         presence: next.presence,
-        modeVisibility: patch.modeVisibility || getModeVisibility(),
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
-      }, { merge: true })
+      }
+      // Only a save that changes the menu prefs writes them: a profile edit on
+      // one device used to carry its own copy over every other device's.
+      if (Object.prototype.hasOwnProperty.call(patch, 'modeVisibility')) {
+        payload.modeVisibility = patch.modeVisibility || getModeVisibility()
+      }
+      await setDoc(doc(f.db, 'users', user.uid), payload, { merge: true })
       return { ok: true }
     } catch (error) {
       return { ok: false, error: friendlyAuthError(error) }

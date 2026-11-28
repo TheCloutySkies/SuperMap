@@ -71,6 +71,20 @@
 }
 .bb-compose h2 { margin: 0; font-size: 20px; }
 .bb-compose label { display: flex; flex-direction: column; gap: 4px; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+/* The group's own mark, from the same picker the account uses. */
+.bb-emoji-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+}
+.bb-emoji-row .sm-emoji-launch {
+  border: 1px solid var(--bb-rule);
+  background: #fff;
+  color: var(--bb-ink);
+  padding: 8px 12px;
+}
 .bb-compose input, .bb-compose textarea {
   border: 1px solid var(--bb-rule);
   background: #fff;

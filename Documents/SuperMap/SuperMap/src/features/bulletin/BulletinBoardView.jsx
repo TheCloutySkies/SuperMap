@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSuperMapAccount } from '../accounts/SuperMapAccounts'
 import { personTitle } from '../accounts/accountIdentity'
+import SystemEmojiButton from '../accounts/SystemEmoji'
 import XpListview from '../../components/xp/XpListview'
 import {
   addThreadPost,
@@ -105,6 +106,7 @@ export default function BulletinBoardView() {
   const [posts, setPosts] = useState([])
   const [groupName, setGroupName] = useState('')
   const [groupAbout, setGroupAbout] = useState('')
+  const [groupEmoji, setGroupEmoji] = useState('▤')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [reply, setReply] = useState('')
@@ -162,9 +164,9 @@ export default function BulletinBoardView() {
     event.preventDefault()
     if (!requireUser()) return
     setError('')
-    const result = await createBoard({ name: groupName, description: groupAbout, emoji: '▤', author: user })
+    const result = await createBoard({ name: groupName, description: groupAbout, emoji: groupEmoji || '▤', author: user })
     if (!result.ok) setError(result.error || 'Could not create the group.')
-    else { setGroupName(''); setGroupAbout('') }
+    else { setGroupName(''); setGroupAbout(''); setGroupEmoji('▤') }
   }
 
   async function onCreateThread(event) {
@@ -248,6 +250,15 @@ export default function BulletinBoardView() {
           <form className="bb-compose" onSubmit={onCreateGroup}>
             <h2>New group</h2>
             <label>Name<input value={groupName} onChange={(event) => setGroupName(event.target.value)} required maxLength={80} /></label>
+            <div className="bb-emoji-row">
+              <span>Group mark</span>
+              <SystemEmojiButton
+                value={groupEmoji}
+                onPick={(mark) => setGroupEmoji(mark || '▤')}
+                label="Group emoji"
+                placement="down"
+              />
+            </div>
             <label>Description<input value={groupAbout} onChange={(event) => setGroupAbout(event.target.value)} maxLength={240} /></label>
             <button type="submit">Create group</button>
           </form>

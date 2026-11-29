@@ -10,6 +10,7 @@ import { capMapPixelRatio } from '../lib/mapPerf'
 import { emojiToImageData, stampPinIcons } from '../lib/mapEmoji'
 import { categorySidc, EARTHQUAKE_SIDC, ensureSidcIcon, sidcIconId } from '../lib/milSymbols'
 import { clearDraftMarker, syncDraftMarker } from '../lib/draftMarker'
+import { attrSafeUrl, esc as escHtml } from '../lib/escapeHtml'
 import DraftPinSheet from './DraftPinSheet'
 import './DraftPinSheet.css'
 import { createCommunityPin } from '../features/accounts/communityPins'
@@ -1204,7 +1205,7 @@ function addOrUpdateLayer(map, layerToggles, onLoading, getRadarWanted) {
       id: 'intel-frontline-fill',
       type: 'fill',
       source: 'intel-frontline',
-      filter: ['==', ['geometry-type'], 'Polygon'],
+      // No geometry-type filter: the DeepState feed is MultiPolygon.
       paint: {
         'fill-color': ['coalesce', ['get', 'fill'], '#ef4444'],
         'fill-opacity': 0.35,
@@ -2461,27 +2462,27 @@ export default function MapView({
         const props = feat.properties || {}
         const lngLat = e.lngLat
         const html = `<div class="map-popup-content">
-          <div class="map-popup-title">${props.name || props.abbr || 'State'}</div>
-          <div><strong>Violent rate</strong>: ${props.violentRate ?? '—'} /100k</div>
-          <div><strong>Property rate</strong>: ${props.propertyRate ?? '—'} /100k</div>
-          <div><strong>Homicide rate</strong>: ${props.homicideRate ?? '—'} /100k</div>
-          <div><strong>YoY violent</strong>: ${props.violentChange ?? '—'}%</div>
-          <div><strong>Population</strong>: ${props.population ?? '—'}</div>
-          <div class="map-popup-source">PlainCrime + FBI UCR · ${props.year || ''}</div>
+          <div class="map-popup-title">${escHtml(props.name || props.abbr || 'State')}</div>
+          <div><strong>Violent rate</strong>: ${escHtml(props.violentRate ?? '—')} /100k</div>
+          <div><strong>Property rate</strong>: ${escHtml(props.propertyRate ?? '—')} /100k</div>
+          <div><strong>Homicide rate</strong>: ${escHtml(props.homicideRate ?? '—')} /100k</div>
+          <div><strong>YoY violent</strong>: ${escHtml(props.violentChange ?? '—')}%</div>
+          <div><strong>Population</strong>: ${escHtml(props.population ?? '—')}</div>
+          <div class="map-popup-source">PlainCrime + FBI UCR · ${escHtml(props.year || '')}</div>
         </div>`
         popup.setLngLat(lngLat).setHTML(html).addTo(map)
         return
       }
       if (feat.layer?.id === 'intel-flock-cameras-layer' || feat.layer?.id === 'intel-flock-cameras-icon') {
         const props = feat.properties || {}
-        const title = props.brand || props.operator || 'ALPR camera'
+        const title = escHtml(props.brand || props.operator || 'ALPR camera')
         const rows = [
-          props.operator ? `<div><strong>Operator</strong>: ${props.operator}</div>` : '',
-          props.brand ? `<div><strong>Brand</strong>: ${props.brand}</div>` : '',
-          props.surveillanceZone ? `<div><strong>Zone</strong>: ${props.surveillanceZone}</div>` : '',
-          props.mountType ? `<div><strong>Mount</strong>: ${props.mountType}</div>` : '',
+          props.operator ? `<div><strong>Operator</strong>: ${escHtml(props.operator)}</div>` : '',
+          props.brand ? `<div><strong>Brand</strong>: ${escHtml(props.brand)}</div>` : '',
+          props.surveillanceZone ? `<div><strong>Zone</strong>: ${escHtml(props.surveillanceZone)}</div>` : '',
+          props.mountType ? `<div><strong>Mount</strong>: ${escHtml(props.mountType)}</div>` : '',
           props.direction !== '' && props.direction != null
-            ? `<div><strong>Direction</strong>: ${props.directionCardinal || props.direction}°</div>`
+            ? `<div><strong>Direction</strong>: ${escHtml(props.directionCardinal || props.direction)}°</div>`
             : '',
         ].filter(Boolean).join('')
         const html = `<div class="map-popup-content">
@@ -2655,13 +2656,16 @@ export default function MapView({
       }
       let html
       if (feat.layer.id === 'search-results-layer' || feat.layer.id === 'mapped-news-layer' || feat.layer.id === 'mapped-osint-layer' || feat.layer.id === 'mapped-conflict-events-layer') {
-        const title = props.title || 'Untitled'
-        const link = props.link ? `<a href="${props.link}" target="_blank" rel="noopener noreferrer" class="map-popup-read-more">Read More</a>` : ''
-        html = `<div class="map-popup-content"><div class="map-popup-title">${title}</div><div class="map-popup-source">${props.source || ''}</div>${link}</div>`
+        // A feed's title and link are the attacker-influenced strings here, so
+        // both are escaped and the href is held to http/https/mailto.
+        const title = escHtml(props.title || 'Untitled')
+        const href = attrSafeUrl(props.link)
+        const link = href ? `<a href="${href}" target="_blank" rel="noopener noreferrer" class="map-popup-read-more">Read More</a>` : ''
+        html = `<div class="map-popup-content"><div class="map-popup-title">${title}</div><div class="map-popup-source">${escHtml(props.source || '')}</div>${link}</div>`
       } else {
         const entries = Object.entries(props).filter(([, v]) => v != null && String(v).trim() !== '')
         html = entries.length
-          ? `<div class="map-popup-content">${entries.map(([k, v]) => `<div><strong>${k}</strong>: ${String(v)}</div>`).join('')}</div>`
+          ? `<div class="map-popup-content">${entries.map(([k, v]) => `<div><strong>${escHtml(k)}</strong>: ${escHtml(v)}</div>`).join('')}</div>`
           : '<div class="map-popup-content">No properties</div>'
       }
       popup.setLngLat(coords).setHTML(html).addTo(map)
@@ -3364,7 +3368,7 @@ export default function MapView({
     map.once('moveend', onMoveend)
     if (properties && Object.keys(properties).length > 0) {
       const html = `<div class="map-popup-content">${Object.entries(properties)
-        .map(([k, v]) => `<div><strong>${k}</strong>: ${String(v)}</div>`)
+        .map(([k, v]) => `<div><strong>${escHtml(k)}</strong>: ${escHtml(v)}</div>`)
         .join('')}</div>`
       const popup = new maplibregl.Popup({ closeButton: true, className: 'maplibre-popup-dark' })
         .setLngLat([lng, lat])

@@ -298,7 +298,7 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
       // A touch fires the popup's own close handler in the same click dispatch
       // that opened it, so an immediately-added popup vanished on phones.
       closeOnClick: false,
-      focusAfterOpen: false,
+      focusAfterOpen: true,
       className: 'maplibre-popup-dark community-map-popup',
       maxWidth: '260px',
       offset: 22,
@@ -388,7 +388,8 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
         id: 'community-frontline-fill',
         type: 'fill',
         source: 'community-frontline',
-        filter: ['==', ['geometry-type'], 'Polygon'],
+        // No geometry-type filter: the DeepState feed is MultiPolygon, which a
+        // `Polygon` filter would hide and make unhittable on tap.
         paint: {
           'fill-color': ['coalesce', ['get', 'fill'], '#ef4444'],
           'fill-opacity': 0.35,
@@ -634,11 +635,19 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
       // The frontline fill layer filters to Polygon, but the feed supplies
       // MultiPolygon features. Query the source so both draw and tap agree.
       const frontSource = map.getSource('community-frontline')
+      const pad = 10
+      const near = [[event.point.x - pad, event.point.y - pad], [event.point.x + pad, event.point.y + pad]]
       const region = frontSource
-        ? map.queryRenderedFeatures(event.point, { layers: live(['community-frontline-fill', 'community-frontline-line']) })[0]
-          || map.queryRenderedFeatures(event.point).find((feature) => feature.source === 'community-frontline')
+        ? map.queryRenderedFeatures(near, { layers: live(['community-frontline-fill', 'community-frontline-line']) })[0]
+          || map.queryRenderedFeatures(near).find((feature) => feature.source === 'community-frontline')
         : null
-      if (region) popup.setLngLat(event.lngLat).setHTML(frontlinePopupHtml(region.properties)).addTo(map)
+      if (region) {
+        // Open on the next frame: a popup added inside this click dispatch is
+        // closed again by MapLibre's own handler for the same event.
+        const html = frontlinePopupHtml(region.properties)
+        const at = event.lngLat
+        window.requestAnimationFrame(() => popup.setLngLat(at).setHTML(html).addTo(map))
+      }
     })
 
     const frontlineTip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'maplibre-popup-dark', offset: 12 })

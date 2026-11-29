@@ -4,7 +4,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { viewFromPath, pathFromView } from '../lib/appRoutes'
+import { viewFromPath, pathFromView, pathFromMode } from '../lib/appRoutes'
 import { visibleModes } from '../features/accounts/menuCatalog'
 import { setLayoutPref } from '../lib/layoutPref'
 import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
@@ -33,7 +33,7 @@ const TABS = [
   { id: 'maps', label: 'Maps', path: '/maps', views: ['community-map', 'osint-map', 'conflict-map', 'explore-map', 'geolocate-map', 'flock-map', 'live-webcams', 'print-map'] },
   { id: 'news', label: 'News', path: '/news', views: ['news-feeds', 'recent-videos', 'osint-x', 'broadcasts'] },
   { id: 'cases', label: 'Cases', path: '/batman/cases', views: ['batman-cases', 'batman-overview', 'batman'] },
-  { id: 'account', label: 'Account', path: '/accounts', views: ['accounts', 'settings', 'resources', 'tools', 'reports', 'bulletin', 'crime', 'weather', 'forensics', 'search-results'] },
+  { id: 'account', label: 'Account', path: '/accounts', views: ['accounts', 'settings', 'reports', 'search-results'] },
 ]
 
 function tabFor(viewId) {
@@ -46,8 +46,10 @@ export default function MobileApp() {
   const route = useMemo(() => viewFromPath(location.pathname), [location.pathname])
   const viewId = route.viewId === 'desktop' ? 'home' : route.viewId
   const tab = tabFor(viewId)
+  // Secondary screens (Crime, Weather, Bulletin…) have no bottom-tab home.
+  const tabHighlight = ['crime', 'weather', 'bulletin', 'tools', 'resources', 'forensics'].includes(viewId) ? null : tab.id
   const [menu, setMenu] = useState(false)
-  const closeMenu = useSheetBack(menu, () => setMenu(false))
+  const { close: closeMenu, dismiss: dismissMenu } = useSheetBack(menu, () => setMenu(false))
   const theme = useMobileTheme()
   const dark = theme === 'dark'
   useKeyboardInset()
@@ -130,8 +132,8 @@ export default function MobileApp() {
           <button
             key={row.id}
             type="button"
-            className={`mob-tab${row.id === tab.id ? ' is-on' : ''}`}
-            aria-current={row.id === tab.id ? 'page' : undefined}
+            className={`mob-tab${row.id === tabHighlight ? ' is-on' : ''}`}
+            aria-current={row.id === tabHighlight ? 'page' : undefined}
             onClick={() => navigate(row.path)}
           >
             <span>{row.label}</span>
@@ -149,7 +151,14 @@ export default function MobileApp() {
                   key={mode.id}
                   type="button"
                   className="mob-row"
-                  onClick={() => { closeMenu(); navigate(pathFromView(mode.id.toLowerCase())) || navigate(tabFor(mode.id.toLowerCase()).path) }}
+                  onClick={() => {
+                  // Leave the sheet's history entry behind before navigating,
+                  // so its popstate cannot undo the destination.
+                  const path = pathFromMode(mode.id) || pathFromView(mode.id)
+                  // Replace the pushed sheet entry so it cannot swallow Back later.
+                  dismissMenu()
+                  navigate(path || '/dashboard', { replace: true })
+                }}
                 >
                   {mode.label}
                 </button>

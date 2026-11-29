@@ -52,9 +52,9 @@ export default function ArticlePreviewSheet({
   return (
     <XpDialog
       title={title}
-      onClose={onClose}
       width={640}
-      onClose={(close) => (
+      onClose={onClose}
+      renderActions={(close) => (
         <>
           {href && (
             <a

@@ -48,7 +48,7 @@ export default function MobileCases() {
   const [cases, setCases] = useState(() => localCases(user?.uid || null))
   const [openId, setOpenId] = useState(null)
   const [picking, setPicking] = useState(false)
-  const closePicking = useSheetBack(picking, () => setPicking(false))
+  const { close: closePicking } = useSheetBack(picking, () => setPicking(false))
   const [armedId, setArmedId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')

@@ -3,10 +3,10 @@ import { useEffect, useRef } from 'react'
 import { useSheetBack } from '../../lib/sheetBack'
 import { isPhoneDevice } from '../../lib/layoutPref'
 
-export default function XpDialog({ title, children, onClose, actions, width = 440 }) {
+export default function XpDialog({ title, children, onClose, actions, renderActions, width = 440 }) {
   const boxRef = useRef(null)
   // On a phone the dialog is a sheet: Back closes it before leaving the page.
-  const close = useSheetBack(isPhoneDevice(), onClose)
+  const { close } = useSheetBack(isPhoneDevice(), onClose)
 
   useEffect(() => {
     const onKey = (event) => {
@@ -49,7 +49,9 @@ export default function XpDialog({ title, children, onClose, actions, width = 44
         <div className="window-body">
           {typeof children === 'function' ? children(close) : children}
         </div>
-        {actions ? (
+        {renderActions ? (
+          <div className="xp-dialog-actions field-row">{renderActions(close)}</div>
+        ) : actions ? (
           <div className="xp-dialog-actions field-row">
             {typeof actions === 'function' ? actions(close) : actions}
           </div>

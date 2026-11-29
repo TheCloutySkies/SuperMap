@@ -165,7 +165,9 @@ export function pathFromView(viewId) {
   const resolved = resolveCrimeViewId(viewId)
   if (VIEW_TO_PATH[resolved]) return VIEW_TO_PATH[resolved]
   if (CRIME_VIEW_ALIASES.includes(viewId)) return '/crime'
-  return '/'
+  const lowered = String(viewId).toLowerCase()
+  if (VIEW_TO_PATH[lowered]) return VIEW_TO_PATH[lowered]
+  return null
 }
 
 /**

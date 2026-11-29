@@ -43,7 +43,7 @@ export default function MobileCrime() {
   const [error, setError] = useState('')
   const [order, setOrder] = useState('rate')
   const [sheet, setSheet] = useState(null)
-  const closeSheet = useSheetBack(Boolean(sheet), () => setSheet(null))
+  const { close: closeSheet } = useSheetBack(Boolean(sheet), () => setSheet(null))
 
   useEffect(() => {
     let cancelled = false

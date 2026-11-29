@@ -31,6 +31,13 @@ export function useSheetBack(open, onClose) {
     closeRef.current?.()
   }, [])
 
+  // Dismiss for navigation: close the sheet but leave its history entry, so a
+  // queued popstate cannot undo the navigate() this click is about to make.
+  const dismiss = useCallback(() => {
+    openRef.current = false
+    closeRef.current?.()
+  }, [])
+
   useEffect(() => {
     if (!isPhoneDevice()) return undefined
     if (open && !openRef.current) {
@@ -51,5 +58,5 @@ export function useSheetBack(open, onClose) {
     return () => window.removeEventListener('popstate', onPop)
   }, [open])
 
-  return close
+  return { close, dismiss }
 }

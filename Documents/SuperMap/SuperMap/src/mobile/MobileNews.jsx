@@ -7,6 +7,7 @@ import axios from 'axios'
 import ArticlePreviewSheet from '../components/ArticlePreviewSheet'
 import { getApiBase } from '../lib/homeBootstrap'
 import { dedupeStories } from '../lib/storyDedupe'
+import { loadSnapshot } from '../lib/snapshotClient'
 
 const API_BASE = getApiBase()
 
@@ -60,6 +61,7 @@ export default function MobileNews() {
   const [picked, setPicked] = useState(null)
   const [limit, setLimit] = useState(60)
   const [refreshNote, setRefreshNote] = useState('')
+  const [note, setNote] = useState('')
   // On a metered connection the thumbnails are the first thing to go.
   const saveData = typeof navigator !== 'undefined' && Boolean(navigator.connection?.saveData)
 
@@ -69,10 +71,14 @@ export default function MobileNews() {
     Promise.all([
       axios.get(`${API_BASE}/api/news`, { timeout: 12000 }).catch(() => null),
       axios.get(`${API_BASE}/api/osint`, { timeout: 12000 }).catch(() => null),
-    ]).then(([news, intel]) => {
+      loadSnapshot('news').catch(() => null),
+    ]).then(([news, intel, snapshot]) => {
       if (cancelled) return
-      const merged = [...toStories(news?.data), ...toStories(intel?.data)]
+      const merged = [...toStories(news?.data), ...toStories(intel?.data), ...toStories(snapshot)]
       setItems(dedupeStories(merged))
+      if (!merged.length) setNote('The news desk is unreachable. Try Refresh in a moment.')
+    }).catch(() => {
+      if (!cancelled) setNote('The news desk is unreachable. Try Refresh in a moment.')
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [])
@@ -85,8 +91,10 @@ export default function MobileNews() {
     ]).then(([news, intel]) => {
       // A gated refresh is answered from the shared cache; say so.
       setRefreshNote(news?.data?.meta?.sharedCache ? 'Shared cache · updates every 2h' : '')
+      setNote('')
       const merged = [...toStories(news?.data), ...toStories(intel?.data)]
       if (merged.length) setItems(dedupeStories(merged))
+      else setNote('The news desk is unreachable. Try again in a moment.')
     }).finally(() => setRefreshing(false))
   }
 
@@ -116,10 +124,11 @@ export default function MobileNews() {
       </div>
 
       {refreshNote ? <p className="mob-foot">{refreshNote}</p> : null}
+      {note ? <p className="mob-card-text">{note}</p> : null}
 
       {loading && !items.length ? (
         <p className="mob-card-text">Loading the desk…</p>
-      ) : rows.length === 0 ? (
+      ) : !rows.length && note ? null : rows.length === 0 ? (
         <p className="mob-card-text">No stories match that topic. Try another, or refresh.</p>
       ) : (
         <ul className="mob-stories">

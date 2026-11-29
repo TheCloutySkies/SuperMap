@@ -8,6 +8,7 @@ import { viewFromPath, pathFromView } from '../lib/appRoutes'
 import { visibleModes } from '../features/accounts/menuCatalog'
 import { setLayoutPref } from '../lib/layoutPref'
 import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
+import { useKeyboardInset } from '../lib/viewportInset'
 import MobileHome from './MobileHome'
 import MobileNews from './MobileNews'
 import MobileWeather from './MobileWeather'
@@ -47,6 +48,7 @@ export default function MobileApp() {
   const [menu, setMenu] = useState(false)
   const theme = useMobileTheme()
   const dark = theme === 'dark'
+  useKeyboardInset()
 
   // The sign-in card and the public profile render outside this shell, so the
   // theme goes on <html>, and it leaves with the shell on the way out.

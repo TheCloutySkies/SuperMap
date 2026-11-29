@@ -457,6 +457,19 @@ html[data-mob-theme="dark"] .mob-app {
   --mob-danger: #ff9a9a;
   color-scheme: dark;
 }
+/* Batman Overview: readable cards instead of the desktop's data table. */
+.mob-batman-search { display: flex; align-items: center; gap: 8px; }
+.mob-batman-search input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; }
+.mob-batman-clear { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--mob-line); border-radius: 10px; background: transparent; color: var(--mob-accent); font-size: 15px; }
+.mob-batman-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mob-batman-results li { padding: 0; border: 0; }
+.mob-batman-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px; border: 1px solid var(--mob-line); border-radius: 12px; background: var(--mob-surface); color: var(--mob-ink); text-align: left; }
+.mob-batman-kind { color: var(--mob-accent); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.mob-batman-title { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.mob-batman-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--mob-dim); font-size: 14px; }
+.mob-batman-meta { color: var(--mob-dim); font-size: 12px; }
+.mob-batman-detail .mob-row { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
 /* No iOS focus zoom: every field the phone shell can reach is at least 16px. */
 html[data-mob-theme] .mob-app :is(input, textarea, select),
 html[data-mob-theme] .mob-app .report-maker-field input,

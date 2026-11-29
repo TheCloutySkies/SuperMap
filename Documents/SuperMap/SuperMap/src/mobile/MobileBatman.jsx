@@ -1,12 +1,12 @@
 /**
- * Batman Mode on a phone: Overview, Cases, and one New case form.
- * It reuses the desktop's discovery view and case store; only the shell is
- * phone-sized, so the board and timeline stay on the desktop.
+ * Batman Mode on a phone: a dedicated Overview, Cases, and a New case form.
+ * It reads the same discovery index and case store as the desktop; only the
+ * presentation is phone-sized.
  */
 import { useEffect, useState } from 'react'
 import { localCases, createCase, subscribeCases } from '../features/batman/caseStore'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
-import OverviewView from '../features/batman/overview/OverviewView'
+import MobileOverview from './MobileOverview'
 import MobileCases from './MobileCases'
 
 export default function MobileBatman({ view }) {
@@ -82,7 +82,7 @@ export default function MobileBatman({ view }) {
         </form>
       ) : null}
 
-      {tab === 'overview' ? <OverviewView onGoCases={() => setTab('cases')} /> : <MobileCases />}
+      {tab === 'overview' ? <MobileOverview /> : <MobileCases />}
     </div>
   )
 }

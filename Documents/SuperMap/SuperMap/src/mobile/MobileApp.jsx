@@ -33,7 +33,7 @@ const TABS = [
   { id: 'home', label: 'Home', path: '/dashboard', views: ['home', 'desktop'] },
   { id: 'maps', label: 'Maps', path: '/maps', views: ['community-map', 'osint-map', 'conflict-map', 'explore-map', 'geolocate-map', 'flock-map', 'live-webcams', 'print-map'] },
   { id: 'news', label: 'News', path: '/news', views: ['news-feeds', 'recent-videos', 'osint-x', 'broadcasts'] },
-  { id: 'cases', label: 'Cases', path: '/batman/cases', views: ['batman-cases', 'batman-overview', 'batman'] },
+  { id: 'cases', label: 'Batman Mode', path: '/batman/cases', views: ['batman-cases', 'batman-overview', 'batman'] },
   { id: 'account', label: 'Account', path: '/accounts', views: ['accounts', 'settings', 'reports', 'search-results'] },
 ]
 

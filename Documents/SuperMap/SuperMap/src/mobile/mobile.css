@@ -406,6 +406,38 @@
 }
 .mob-case-remove.is-armed { border-color: var(--mob-danger); color: var(--mob-danger); }
 
+/* The Account tab is the XP workspace inside this shell. These sizes are only
+   for the phone; the desktop's Account window keeps its 11px Windows face. */
+.mob-app .sm-account-page { font-size: 15px; line-height: 1.4; }
+.mob-app .sm-account-ident :is(.sm-account-name, .sm-card-title, .sm-row-title) { font-size: 16px; }
+.mob-app .sm-account-meta,
+.mob-app .sm-account-page .sm-local-note,
+.mob-app .sm-account-page :is(.sm-card-summary, .sm-row-meta, .sm-auth-error) { font-size: 13px; }
+.mob-app .sm-account-page .sm-form label,
+.mob-app .sm-account-page .report-maker-label,
+.mob-app .sm-account-page .xp-kv dt { font-size: 13px; }
+.mob-app .sm-account-page .xp-tabs { gap: 2px; padding-bottom: 0; }
+.mob-app .sm-account-page .xp-tabs button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.mob-app .sm-account-page :is(.xp-page-tools, .xp-page-body) { padding: 10px 12px; }
+.mob-app .sm-account-page :is(.xp-page-body, .sm-form) { gap: 12px; }
+.mob-app .sm-account-page :is(.sm-vault, .sm-card, .sm-thought, .sm-bulletin-preview, .sm-list-head,
+  .sm-vault-create, .sm-vault-toolbar, .sm-vault-filters, .sm-organize, .sm-tag-row,
+  .sm-thought-form, .sm-pin-form, .xp-pane, .report-maker-place) { padding: 12px; }
+.mob-app .sm-account-page button:not(.sm-modal-close):not(.sm-emoji-grid button) {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.mob-app .sm-account-page :is(.sm-vault-toolbar, .sm-vault-filters) { flex-direction: column; align-items: stretch; }
+.mob-app .sm-account-page :is(.sm-form, .sm-thought-form, .sm-pin-form) { grid-template-columns: 1fr; }
+.mob-app .sm-account-page .report-maker-title { width: 100%; min-width: 0; }
+.mob-app .sm-account-page .report-maker textarea { min-height: 96px; }
+
 /* The phone's dark face: XP charcoal, with the same blue as the accent. It
    only applies while the shell has set the theme, so the desktop keeps its
    light windows. */

@@ -11,6 +11,7 @@ import { Shield } from 'lucide-react'
 import { useSuperMapAccount } from '../accounts/SuperMapAccounts'
 import OverviewView from './overview/OverviewView'
 import CasesWorkspace from './CasesWorkspace'
+import ReportsPanelView from './ReportsPanel'
 import DraggableTabs from '../../components/operations/DraggableTabs'
 import useTabOrder from '../../lib/tabOrder'
 import './batman.css'
@@ -29,6 +30,7 @@ function savedView() {
 function initialView(view) {
   if (view === 'batman-cases') return 'cases'
   if (view === 'batman-overview') return 'overview'
+  if (view === 'batman-reports' || view === 'report-maker') return 'reports'
   return savedView() // /batman and the legacy /strategic alias honor the last view
 }
 
@@ -36,11 +38,11 @@ export default function BatmanView({ view }) {
   const navigate = useNavigate()
   const { user } = useSuperMapAccount()
   const [tab, setTab] = useState(() => initialView(view))
-  const [viewOrder, reorderViews] = useTabOrder('batman', ['overview', 'cases'])
+  const [viewOrder, reorderViews] = useTabOrder('batman', ['overview', 'cases', 'reports'])
   const choose = useCallback((next) => {
     setTab(next)
     try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode */ }
-    navigate(next === 'cases' ? '/batman/cases' : '/batman/overview')
+    navigate(next === 'cases' ? '/batman/cases' : next === 'reports' ? '/batman/reports' : '/batman/overview')
   }, [navigate])
 
   return (
@@ -61,6 +63,8 @@ export default function BatmanView({ view }) {
 
       {tab === 'overview' ? (
         <OverviewView onGoCases={() => choose('cases')} />
+      ) : tab === 'reports' ? (
+        <ReportsPanelView />
       ) : (
         <CasesWorkspace />
       )}

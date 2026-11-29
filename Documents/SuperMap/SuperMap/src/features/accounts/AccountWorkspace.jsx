@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useSuperMapAccount } from './SuperMapAccounts'
 import ItemMenu from './ItemMenu'
-import ReportMakerView from '../../components/ReportMakerView'
-import { MODE_CATALOG, REPORT_OWNER_EMAIL, getModeVisibility, setModeVisibility } from './menuCatalog'
+import { MODE_CATALOG, getModeVisibility, setModeVisibility } from './menuCatalog'
 import { personHandle, personNumber, personTitle } from './accountIdentity'
 import SystemEmojiButton from './SystemEmoji'
 import MsnMessenger from './MsnMessenger'
@@ -32,13 +32,12 @@ function PresenceDot({ presence }) {
 export default function AccountWorkspace() {
   const account = useSuperMapAccount()
   const { user, workspaceTab, setWorkspaceTab } = account
-  const isOwner = String(user?.email || '').toLowerCase() === REPORT_OWNER_EMAIL
+  const navigate = useNavigate()
   const tab = workspaceTab === 'infrastructure' ? 'reports' : workspaceTab
   const tabs = [
     ['vault', 'Vault'],
     ['profile', 'Profile'],
     ['messages', 'Messages'],
-    ['reports', 'Reports'],
     ['settings', 'Settings'],
   ]
   return (
@@ -69,17 +68,20 @@ export default function AccountWorkspace() {
         ))}
       </menu>
       <div className="xp-page-body">
-        {tab === 'vault' ? <VaultPanel /> : null}
+        {tab === 'vault' ? (
+          <>
+            <VaultPanel />
+            <section className="sm-card">
+              <h3>Reports</h3>
+              <p className="sm-local-note">Reports are kept with your cases in Batman Mode. Open the report editor there.</p>
+              <button type="button" className="sm-primary-btn" onClick={() => navigate('/batman/reports')}>
+                Open report editor
+              </button>
+            </section>
+          </>
+        ) : null}
         {tab === 'profile' ? <ProfilePanel /> : null}
         {tab === 'settings' ? <SettingsPanel /> : null}
-        {tab === 'reports' ? (
-          <section className="sm-account-reports">
-            <ReportMakerView />
-            <InfrastructurePanel />
-            {isOwner ? <ReportsPanel /> : null}
-            {isOwner ? <ModerationPanel /> : null}
-          </section>
-        ) : null}
       </div>
       {tab === 'messages' ? <MsnMessenger /> : null}
     </div>
@@ -413,6 +415,10 @@ function ProfilePanel() {
     event.preventDefault()
     const text = thought.trim()
     if (!text || !user) return
+    if (user.anonymous === true) {
+      showToast({ tone: 'info', message: 'Guest accounts can read. Sign in with an email to post a thought.' })
+      return
+    }
     setPosting(true)
     try {
       await createProfilePost(user, { type: 'thought', title: text, summary: text })
@@ -505,8 +511,11 @@ function SettingsPanel() {
   }
 
   return (
-    <section className="sm-vault">
-      <form className="sm-form" onSubmit={onSave}>
+    <section className="sm-vault sm-settings-groups">
+      <details className="sm-settings-group" open>
+        <summary>Profile &amp; presence</summary>
+        <div className="sm-settings-body">
+          <form className="sm-form" onSubmit={onSave}>
         <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required /></label>
         <label>Bio<textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={280} rows={3} placeholder="A short bio other people can see" /></label>
         <fieldset className="sm-bulletin-settings">
@@ -545,28 +554,43 @@ function SettingsPanel() {
         {saved ? <p className="sm-local-note">{saved}</p> : null}
         <button type="submit" className="sm-primary-btn">Save profile</button>
       </form>
-      <VaultPasscodeForm />
-      <div>
-        <h3>Menu</h3>
-        <p className="sm-local-note">Home and Settings stay on the rail and the circular menu.</p>
-        {MODE_CATALOG.filter((mode) => !mode.pinned).map((mode) => (
-          <label key={mode.id} className="sm-check">
-            <input type="checkbox" checked={modes[mode.id] !== false} onChange={() => toggleMode(mode.id)} />
-            {mode.icon} {mode.label}
-          </label>
-        ))}
-      </div>
-      <form className="sm-form" onSubmit={async (event) => {
-        event.preventDefault()
-        setError('')
-        const result = await deleteAccount(confirm)
-        if (!result.ok) setError(result.error || 'Could not delete the account')
-      }}>
-        <h3>Delete account</h3>
-        <p className="sm-local-note">Type your display name or username. This removes the account, saved items, and profile posts.</p>
-        <label>Display name<input value={confirm} onChange={(event) => setConfirm(event.target.value)} /></label>
-        <button type="submit" className="sm-danger-btn">Delete account</button>
-      </form>
+        </div>
+      </details>
+
+      <details className="sm-settings-group">
+        <summary>Vault &amp; passcode</summary>
+        <div className="sm-settings-body"><VaultPasscodeForm /></div>
+      </details>
+
+      <details className="sm-settings-group">
+        <summary>Menu &amp; appearance</summary>
+        <div className="sm-settings-body">
+          <p className="sm-local-note">Home and Settings stay on the rail and the circular menu.</p>
+          {MODE_CATALOG.filter((mode) => !mode.pinned).map((mode) => (
+            <label key={mode.id} className="sm-check">
+              <input type="checkbox" checked={modes[mode.id] !== false} onChange={() => toggleMode(mode.id)} />
+              {mode.icon} {mode.label}
+            </label>
+          ))}
+        </div>
+      </details>
+
+      <details className="sm-settings-group">
+        <summary>Delete account</summary>
+        <div className="sm-settings-body">
+          <form className="sm-form" onSubmit={async (event) => {
+            event.preventDefault()
+            setError('')
+            const result = await deleteAccount(confirm)
+            if (!result.ok) setError(result.error || 'Could not delete the account')
+          }}>
+            <h3>Delete account</h3>
+            <p className="sm-local-note">Type your display name or username. This removes the account, saved items, and profile posts.</p>
+            <label>Display name<input value={confirm} onChange={(event) => setConfirm(event.target.value)} /></label>
+            <button type="submit" className="sm-danger-btn">Delete account</button>
+          </form>
+        </div>
+      </details>
     </section>
   )
 }

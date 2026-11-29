@@ -440,6 +440,34 @@
   box-shadow: inset -1px -1px #aca899, inset 1px 1px #fff;
 }
 
+/* Settings read as XP groupboxes: one subject open, the rest collapsed. */
+.sm-settings-group {
+  border: 1px solid var(--xp-shadow, #aca899);
+  background: var(--xp-face, #ece9d8);
+  padding: 2px;
+}
+.sm-settings-group > summary {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-weight: 700;
+  color: #003399;
+  cursor: pointer;
+  list-style: none;
+}
+.sm-settings-group > summary::-webkit-details-marker { display: none; }
+.sm-settings-group > summary::before { content: '▸ '; }
+.sm-settings-group[open] > summary::before { content: '▾ '; }
+.sm-settings-body {
+  border-top: 1px solid var(--xp-shadow, #aca899);
+  background: #fff;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-mob-theme="dark"] .sm-settings-group > summary { color: #6ea8f0; }
+html[data-mob-theme="dark"] .sm-settings-body { background: #23272b; }
+
 /* The sign-in card and the profile are dialogs over a plain scrim. */
 .sm-modal-scrim { background: rgba(0, 0, 0, 0.28); }
 .sm-public-scrim { background: rgba(0, 0, 0, 0.28); }

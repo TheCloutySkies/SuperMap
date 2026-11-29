@@ -27,10 +27,13 @@ export async function requestPal(fromUid, toUid) {
   if (!store || !fromUid || !toUid || fromUid === toUid) return { ok: false, error: 'Pick another account.' }
   try {
     await setDoc(doc(store, 'friend_requests', pairId(fromUid, toUid)), {
-      // The pair is written down so the rules can check it against the id.
+      // The pair is written down so the rules can check it against the id, and
+      // both uids sit in memberUids so each side's query is one array-contains
+      // the rules can prove.
       pair: pairId(fromUid, toUid),
       fromUid,
       toUid,
+      memberUids: [fromUid, toUid],
       status: 'pending',
       createdAtMs: Date.now(),
     })

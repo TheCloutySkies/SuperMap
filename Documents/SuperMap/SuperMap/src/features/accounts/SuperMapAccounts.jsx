@@ -256,6 +256,12 @@ export function AccountsProvider({ children }) {
         bio: String(stored.bio || '').slice(0, 280),
         bulletinTagline: String(stored.bulletinTagline || '').slice(0, 80),
         presence: ['online', 'away', 'busy', 'incognito', 'offline'].includes(stored.presence) ? stored.presence : 'offline',
+        // Who may see this profile, whether the directory lists it, and who may
+        // see its pal list. Defaults match B-02: public, searchable, everyone.
+        visibility: stored.visibility === 'private' ? 'private' : 'public',
+        searchable: stored.searchable !== false,
+        showPals: ['everyone', 'pals', 'nobody'].includes(stored.showPals) ? stored.showPals : 'everyone',
+        pals: Array.isArray(stored.pals) ? stored.pals.slice(0, 200) : [],
         anonymous: Boolean(fbUser.isAnonymous),
         provider: signInProvider(fbUser),
         isAdmin: adminClaim,
@@ -442,6 +448,16 @@ export function AccountsProvider({ children }) {
       presence: ['online', 'away', 'busy', 'incognito', 'offline'].includes(patch.presence)
         ? patch.presence
         : (user?.presence || 'offline'),
+      // Privacy travels with the profile document so every device reads the
+      // same answer. Anything unknown falls back to the stored value, then to
+      // the open default.
+      visibility: patch.visibility === 'private' || patch.visibility === 'public'
+        ? patch.visibility
+        : (user?.visibility === 'private' ? 'private' : 'public'),
+      searchable: patch.searchable != null ? Boolean(patch.searchable) : user?.searchable !== false,
+      showPals: ['everyone', 'pals', 'nobody'].includes(patch.showPals)
+        ? patch.showPals
+        : (['everyone', 'pals', 'nobody'].includes(user?.showPals) ? user.showPals : 'everyone'),
     }
     setUser(next)
     if (!firebaseReady) {
@@ -460,6 +476,9 @@ export function AccountsProvider({ children }) {
         bio: next.bio,
         bulletinTagline: next.bulletinTagline,
         presence: next.presence,
+        visibility: next.visibility,
+        searchable: next.searchable,
+        showPals: next.showPals,
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
       }
@@ -763,6 +782,10 @@ export function AccountsProvider({ children }) {
       bio: person.bio || '',
       presence: person.presence,
       bulletinTagline: person.bulletinTagline || person.authorTagline || '',
+      visibility: person.visibility === 'private' ? 'private' : 'public',
+      searchable: person.searchable !== false,
+      showPals: ['everyone', 'pals', 'nobody'].includes(person.showPals) ? person.showPals : 'everyone',
+      pals: Array.isArray(person.pals) ? person.pals : [],
       isSelf: person.uid === user?.uid,
     })
   }, [user?.uid])

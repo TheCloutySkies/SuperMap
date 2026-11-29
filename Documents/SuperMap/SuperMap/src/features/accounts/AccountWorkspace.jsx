@@ -22,6 +22,7 @@ import {
   markReportReviewed,
 } from './socialData'
 import ModerationPanel from './ModerationPanel'
+import { answerRequest, palsOf, privacyOf, removePal, subscribePals, subscribeRequests } from './pals'
 import { raiseError } from '../../lib/xpErrors'
 
 function PresenceDot({ presence }) {
@@ -558,6 +559,16 @@ function SettingsPanel() {
       </details>
 
       <details className="sm-settings-group">
+        <summary>Privacy</summary>
+        <div className="sm-settings-body"><PrivacySettings /></div>
+      </details>
+
+      <details className="sm-settings-group">
+        <summary>Palantir Pals</summary>
+        <div className="sm-settings-body"><PalsSettings /></div>
+      </details>
+
+      <details className="sm-settings-group">
         <summary>Vault &amp; passcode</summary>
         <div className="sm-settings-body"><VaultPasscodeForm /></div>
       </details>
@@ -592,6 +603,134 @@ function SettingsPanel() {
         </div>
       </details>
     </section>
+  )
+}
+
+function PrivacySettings() {
+  const { user, updateAccount, showToast } = useSuperMapAccount()
+  const privacy = privacyOf(user)
+  const [visibility, setVisibility] = useState(privacy.visibility)
+  const [searchable, setSearchable] = useState(privacy.searchable)
+  const [showPals, setShowPals] = useState(privacy.showPals)
+  const [busy, setBusy] = useState(false)
+
+  async function onSave(event) {
+    event.preventDefault()
+    setBusy(true)
+    const result = await updateAccount({ visibility, searchable, showPals })
+    setBusy(false)
+    showToast(result.ok
+      ? { tone: 'success', message: 'Privacy saved' }
+      : { tone: 'danger', message: result.error || 'Could not save the privacy settings' })
+  }
+
+  return (
+    <form className="sm-form" onSubmit={onSave}>
+      <h3>Who sees this profile</h3>
+      <label className="sm-check">
+        <input type="radio" name="sm-visibility" checked={visibility === 'public'} onChange={() => setVisibility('public')} />
+        Public — anyone who opens this profile reads its posts
+      </label>
+      <label className="sm-check">
+        <input type="radio" name="sm-visibility" checked={visibility === 'private'} onChange={() => setVisibility('private')} />
+        Private — only this account and its pals read its posts
+      </label>
+      <label className="sm-check">
+        <input type="checkbox" checked={searchable} onChange={(event) => setSearchable(event.target.checked)} />
+        List this account in the people search
+      </label>
+      <label>
+        Who may see the pal list
+        <select value={showPals} onChange={(event) => setShowPals(event.target.value)}>
+          <option value="everyone">Everyone</option>
+          <option value="pals">Pals only</option>
+          <option value="nobody">Nobody</option>
+        </select>
+      </label>
+      <p className="sm-local-note">A private profile still carries its name on messages and the boards. Its posts open for pals only.</p>
+      <button type="submit" className="sm-primary-btn" disabled={busy}>{busy ? '…' : 'Save privacy'}</button>
+    </form>
+  )
+}
+
+/** Requests and the pal list, both read from the friend_requests collection. */
+function PalsSettings() {
+  const { user, showToast } = useSuperMapAccount()
+  const [requests, setRequests] = useState([])
+  const [senders, setSenders] = useState([])
+  const [palProfiles, setPalProfiles] = useState([])
+  const [palIds, setPalIds] = useState(() => palsOf(user))
+  const senderKey = requests.map((row) => row.fromUid).join(',')
+
+  // An accepted pal lands in the database, not in this chat's copy of the
+  // account, so the list starts from the account and then follows this panel.
+  useEffect(() => subscribeRequests(user?.uid, setRequests), [user?.uid])
+  useEffect(() => (senderKey ? subscribePals(senderKey.split(','), setSenders) : undefined), [senderKey])
+  useEffect(() => subscribePals(palIds, setPalProfiles), [palIds])
+
+  function personFor(uid) {
+    return palProfiles.find((row) => row.uid === uid) || senders.find((row) => row.uid === uid) || { uid }
+  }
+
+  async function answer(request, accept) {
+    const result = await answerRequest(request, accept)
+    if (!result.ok) {
+      showToast({ tone: 'danger', message: result.error || 'Could not answer that request' })
+      return
+    }
+    if (accept) setPalIds((ids) => [...new Set([...ids, request.fromUid])])
+    showToast({ tone: 'success', message: accept ? 'Pal added' : 'Request declined' })
+  }
+
+  async function drop(uid) {
+    const result = await removePal(user?.uid, uid)
+    if (!result.ok) {
+      showToast({ tone: 'danger', message: result.error || 'Could not remove that pal' })
+      return
+    }
+    setPalIds((ids) => ids.filter((item) => item !== uid))
+    showToast({ tone: 'success', message: 'Pal removed' })
+  }
+
+  return (
+    <div className="sm-form">
+      <h3>Requests</h3>
+      {requests.length === 0 ? <p className="sm-local-note">No pal requests waiting.</p> : null}
+      {requests.map((request) => {
+        const person = personFor(request.fromUid)
+        return (
+          <div key={request.id} className="sm-pal-row">
+            <span>{personTitle(person)}<em>{personHandle(person)}</em></span>
+            <div className="sm-card-actions">
+              <button type="button" className="sm-primary-btn" onClick={() => answer(request, true)}>Accept</button>
+              <button type="button" className="sm-ghost-btn" onClick={() => answer(request, false)}>Decline</button>
+            </div>
+          </div>
+        )
+      })}
+      <h3>Pals</h3>
+      {palIds.length === 0 ? <p className="sm-local-note">No pals yet. Open a profile and ask there.</p> : null}
+      {palIds.map((uid) => {
+        const person = personFor(uid)
+        return (
+          <div key={uid} className="sm-pal-row">
+            <span>{personTitle(person)}<em>{personHandle(person)}</em></span>
+            <div className="sm-card-actions">
+              <button
+                type="button"
+                className="sm-ghost-btn"
+                onClick={() => window.dispatchEvent(new CustomEvent('supermap:open-messages', {
+                  detail: { uid, displayName: person.displayName || '', emoji: person.emoji || '◈', handle: personHandle(person) },
+                }))}
+              >
+                Message
+              </button>
+              <button type="button" className="sm-danger-btn" onClick={() => drop(uid)}>Remove</button>
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

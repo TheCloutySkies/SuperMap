@@ -468,6 +468,40 @@
 html[data-mob-theme="dark"] .sm-settings-group > summary { color: #6ea8f0; }
 html[data-mob-theme="dark"] .sm-settings-body { background: #23272b; }
 
+/* A checkbox or a radio sits beside its text, not above it. */
+.sm-form label.sm-check { display: flex; align-items: center; gap: 8px; }
+.sm-form label.sm-check input { width: auto; }
+.sm-form h3 { margin: 0; font-size: 13px; color: #003399; }
+
+/* One character of a pal request or a pal: who, then what to do about them. */
+.sm-pal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border: 1px solid var(--xp-shadow, #aca899);
+  background: #fff;
+}
+.sm-pal-row em { margin-left: 6px; color: #555; font-size: 12px; font-style: normal; }
+
+/* A private profile is a locked card where its posts would be. */
+.sm-private-card {
+  padding: 12px;
+  border: 1px solid #7f9db9;
+  border-left: 3px solid #316ac5;
+  background: #f3f6fb;
+}
+.sm-private-card p { margin: 6px 0 0; }
+.sm-pals-line { margin: 10px 0 0; color: #444; font-size: 12px; }
+html[data-mob-theme="dark"] .sm-pal-row { background: #23272b; border-color: #3a4149; color: #e9f3fb; }
+html[data-mob-theme="dark"] .sm-pal-row em { color: #9db4c8; }
+html[data-mob-theme="dark"] .sm-private-card { background: #1b2733; border-color: #2c4a66; color: #e9f3fb; }
+html[data-mob-theme="dark"] .sm-form h3,
+html[data-mob-theme="dark"] .sm-settings-body h3 { color: #6ea8f0; }
+html[data-mob-theme="dark"] .sm-pals-line { color: #9db4c8; }
+
 /* The sign-in card and the profile are dialogs over a plain scrim. */
 .sm-modal-scrim { background: rgba(0, 0, 0, 0.28); }
 .sm-public-scrim { background: rgba(0, 0, 0, 0.28); }

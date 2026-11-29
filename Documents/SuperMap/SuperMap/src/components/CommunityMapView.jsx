@@ -295,7 +295,9 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     const popup = new maplibregl.Popup({
       closeButton: true,
-      closeOnClick: true,
+      // A touch fires the popup's own close handler in the same click dispatch
+      // that opened it, so an immediately-added popup vanished on phones.
+      closeOnClick: false,
       focusAfterOpen: false,
       className: 'maplibre-popup-dark community-map-popup',
       maxWidth: '260px',
@@ -629,8 +631,13 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
         openPopup(hits[0], event.lngLat)
         return
       }
-      const frontLayers = ['community-frontline-fill', 'community-frontline-line'].filter((id) => map.getLayer(id))
-      const region = frontLayers.length ? map.queryRenderedFeatures(event.point, { layers: frontLayers })[0] : null
+      // The frontline fill layer filters to Polygon, but the feed supplies
+      // MultiPolygon features. Query the source so both draw and tap agree.
+      const frontSource = map.getSource('community-frontline')
+      const region = frontSource
+        ? map.queryRenderedFeatures(event.point, { layers: live(['community-frontline-fill', 'community-frontline-line']) })[0]
+          || map.queryRenderedFeatures(event.point).find((feature) => feature.source === 'community-frontline')
+        : null
       if (region) popup.setLngLat(event.lngLat).setHTML(frontlinePopupHtml(region.properties)).addTo(map)
     })
 
@@ -873,6 +880,10 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
     if (!draft?.geometry) return
     if (!user) {
       setOverlay?.('auth')
+      return
+    }
+    if (user.anonymous === true) {
+      showToast?.({ tone: 'info', message: 'Guest accounts can read the community map. Sign in with an email to pin.' })
       return
     }
     const point = centroidOf(draft.geometry)

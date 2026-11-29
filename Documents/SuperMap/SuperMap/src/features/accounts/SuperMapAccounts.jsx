@@ -203,7 +203,7 @@ export function AccountsProvider({ children }) {
   const [authReady, setAuthReady] = useState(!firebaseReady)
   const [overlay, setOverlay] = useState(null)
   const [toast, setToast] = useState(null)
-  const [workspaceTab, setWorkspaceTab] = useState('vault')
+  const [workspaceTab, setWorkspaceTab] = useState('profile')
   const [messageDraft, setMessageDraft] = useState(null)
   const [unread, setUnread] = useState(0)
   const [remoteVault, setRemoteVault] = useState([])
@@ -227,10 +227,23 @@ export function AccountsProvider({ children }) {
         return
       }
       let stored = {}
+      let privateProfile = {}
       try {
         const snap = await getDoc(doc(f.db, 'users', fbUser.uid))
         stored = snap.exists() ? snap.data() : {}
       } catch { stored = {} }
+      // The email and the vault passcode hash live in users/{uid}/private/profile,
+      // which only this account can read. `stored` is the fallback for a profile
+      // saved before the split; the write below moves it and clears the copy.
+      try {
+        const snap = await getDoc(doc(f.db, 'users', fbUser.uid, 'private', 'profile'))
+        privateProfile = snap.exists() ? snap.data() : {}
+      } catch { privateProfile = {} }
+      let adminClaim = false
+      try {
+        const token = await fbUser.getIdTokenResult()
+        adminClaim = token?.claims?.admin === true
+      } catch { adminClaim = false }
       const profile = {
         uid: fbUser.uid,
         email: fbUser.email || null,
@@ -245,15 +258,29 @@ export function AccountsProvider({ children }) {
         presence: ['online', 'away', 'busy', 'incognito', 'offline'].includes(stored.presence) ? stored.presence : 'offline',
         anonymous: Boolean(fbUser.isAnonymous),
         provider: signInProvider(fbUser),
-        vaultLock: readVaultLock(stored),
+        isAdmin: adminClaim,
+        // Once the private document exists it is the answer, even when it says
+        // "no passcode": falling back to the old public field would bring back a
+        // lock the owner had removed.
+        vaultLock: Object.keys(privateProfile).length > 0
+          ? readVaultLock(privateProfile)
+          : readVaultLock(stored),
       }
       if (stored.modeVisibility && typeof stored.modeVisibility === 'object') {
         setModeVisibility({ ...getModeVisibility(), ...stored.modeVisibility })
       }
       try {
-        await setDoc(doc(f.db, 'users', fbUser.uid), {
+        // Anything saved before the split moves to the private document first, so
+        // the public doc holds nothing private from this write on.
+        if (privateProfile.vaultLock === undefined && stored.vaultLock !== undefined) {
+          await setDoc(doc(f.db, 'users', fbUser.uid, 'private', 'profile'), {
+            vaultLock: stored.vaultLock,
+            ...(stored.email !== undefined ? { email: stored.email } : {}),
+            updatedAtMs: Date.now(),
+          }, { merge: true })
+        }
+        const publicDoc = {
           uid: profile.uid,
-          email: profile.email,
           displayName: profile.displayName,
           emoji: profile.emoji,
           handle: profile.handle,
@@ -263,7 +290,10 @@ export function AccountsProvider({ children }) {
           provider: profile.provider,
           updatedAt: serverTimestamp(),
           updatedAtMs: Date.now(),
-        }, { merge: true })
+        }
+        if (stored.email !== undefined) publicDoc.email = deleteField()
+        if (stored.vaultLock !== undefined) publicDoc.vaultLock = deleteField()
+        await setDoc(doc(f.db, 'users', fbUser.uid), publicDoc, { merge: true })
       } catch { /* profile write is non-blocking */ }
       setUser(profile)
       setAuthReady(true)
@@ -317,7 +347,6 @@ export function AccountsProvider({ children }) {
       if (displayName) await updateProfile(cred.user, { displayName })
       await setDoc(doc(f.db, 'users', cred.user.uid), {
         uid: cred.user.uid,
-        email,
         displayName: name,
         handle: accountHandle(cred.user.uid),
         accountNumber: accountNumber(cred.user.uid),
@@ -380,7 +409,6 @@ export function AccountsProvider({ children }) {
       const cred = await signInAnonymously(f.auth)
       await setDoc(doc(f.db, 'users', cred.user.uid), {
         uid: cred.user.uid,
-        email: null,
         displayName: 'Anonymous',
         emoji: '🎭',
         handle: accountHandle(cred.user.uid),
@@ -461,7 +489,7 @@ export function AccountsProvider({ children }) {
     }
     const f = getFirebase()
     try {
-      await setDoc(doc(f.db, 'users', user.uid), {
+      await setDoc(doc(f.db, 'users', user.uid, 'private', 'profile'), {
         vaultLock: nextLock || deleteField(),
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),

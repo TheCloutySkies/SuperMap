@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { readHomeSnapshot, HOME_STATE } from '../lib/homeBootstrap'
 import { subscribeHome, startHomePolling } from '../lib/homeStore'
+import { useSheetBack } from '../lib/sheetBack'
 import DataFreshness from '../components/DataFreshness'
 
 function ago(ms) {
@@ -31,6 +32,8 @@ export default function MobileHome() {
   const navigate = useNavigate()
   const [home, setHome] = useState(() => readHomeSnapshot() || null)
   const [state, setState] = useState(HOME_STATE.SEED)
+  const [hazardOpen, setHazardOpen] = useState(false)
+  const closeHazards = useSheetBack(hazardOpen, () => setHazardOpen(false))
 
   useEffect(() => {
     startHomePolling()
@@ -80,9 +83,12 @@ export default function MobileHome() {
       <section className="mob-card">
         <p className="mob-card-kicker">Hazards</p>
         <p className="mob-card-text">
-          {quakes.length ? `${quakes.length} events on the wire, the strongest near ${quakes[0]?.place || 'the region'}.` : 'No quakes on the wire.'}
+          Earthquakes, storms, wildfires and other warnings from the live desk. {quakes.length
+            ? `${quakes.length} on the wire, the strongest near ${quakes[0]?.place || 'the region'}.`
+            : 'Nothing on the wire right now.'}
         </p>
-        <button type="button" className="mob-action" onClick={() => navigate('/maps')}>Open the map</button>
+        <button type="button" className="mob-action" onClick={() => setHazardOpen(true)}>Hazard details</button>
+        <button type="button" className="mob-action" onClick={() => navigate('/weather')}>Open weather &amp; hazards</button>
       </section>
 
       <section className="mob-card">
@@ -90,6 +96,34 @@ export default function MobileHome() {
         <p className="mob-card-text">Gather what matters into a case, then read it as a board, a timeline or a report.</p>
         <button type="button" className="mob-action" onClick={() => navigate('/batman/cases')}>Open cases</button>
       </section>
+
+      {hazardOpen ? (
+        <div className="mob-sheet-backdrop" role="presentation" onClick={closeHazards}>
+          <div className="mob-sheet" role="dialog" aria-label="Hazard details" onClick={(event) => event.stopPropagation()}>
+            <p className="mob-sheet-title">Hazards on the wire</p>
+            <p className="mob-card-text">
+              The desk watches earthquakes, storms, wildfires, airspace and advisories. A count means
+              published events, not a warning for your location.
+            </p>
+            {quakes.length ? (
+              <ul className="mob-list">
+                {quakes.slice(0, 8).map((quake, index) => (
+                  <li key={quake.id || index}>
+                    <span className="mob-row-title">{quake.place || quake.title || 'Earthquake'}</span>
+                    <span className="mob-row-meta">
+                      {quake.magnitude != null ? `M ${quake.magnitude} · ` : ''}{ago(Number(quake.time || quake.timestamp) || 0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mob-card-text">No earthquake events in the current snapshot.</p>}
+            <button type="button" className="mob-row" onClick={() => { closeHazards(); navigate('/weather') }}>
+              Open weather &amp; hazards
+            </button>
+            <button type="button" className="mob-row mob-row--quiet" onClick={closeHazards}>Close</button>
+          </div>
+        </div>
+      ) : null}
 
       <p className="mob-foot"><DataFreshness /></p>
     </div>

@@ -18,6 +18,7 @@ import MobileBulletin from './MobileBulletin'
 import MobileTools from './MobileTools'
 import MobileResources from './MobileResources'
 import MobileCases from './MobileCases'
+import MobileBatman from './MobileBatman'
 import MobileAccount from './MobileAccount'
 import './mobile.css'
 import './mobile-dark.css'
@@ -92,7 +93,7 @@ export default function MobileApp() {
     if (viewId === 'forensics') return <div className="mob-bench"><ForensicsBench /></div>
     if (viewId === 'news-feeds' || viewId === 'recent-videos') return <MobileNews />
     if (tab.id === 'maps') return <MobileMaps />
-    if (tab.id === 'cases') return <MobileCases />
+    if (tab.id === 'cases') return <MobileBatman view={viewId} />
     if (tab.id === 'account') return <MobileAccount />
     return <MobileHome onOpen={(path) => navigate(path)} />
   }

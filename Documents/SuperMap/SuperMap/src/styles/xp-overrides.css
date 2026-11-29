@@ -632,7 +632,7 @@ select,
 
   /* The account window is the whole page above the bar. */
   .sm-account-page { height: 100%; }
-  .sm-account-page .xp-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .sm-account-page menu[role="tablist"].xp-tabs { flex-wrap: nowrap; overflow-x: auto; }
   .sm-account-page .xp-tabs button { flex: 0 0 auto; min-height: 34px; }
   .sm-account-page :is(input, select, textarea) { font-size: 16px; }
   .sm-account-page .xp-page-body { padding: 8px; }

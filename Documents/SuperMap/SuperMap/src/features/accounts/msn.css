@@ -747,9 +747,12 @@
 @media (max-width: 900px) {
   .msn-layer {
     padding: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0));
+    height: calc(100% - var(--kb-inset, 0px));
     display: flex;
     flex-direction: column;
     gap: 6px;
+    font-size: 15px;
   }
   .msn-window {
     position: static !important;
@@ -758,12 +761,31 @@
     flex: 1;
     min-height: 0;
   }
+  .msn-window .title-bar {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    box-sizing: border-box;
+  }
+  .msn-window .title-bar-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+  }
+  .msn-window .title-bar-controls { display: flex; flex: 0 0 auto; }
+  .msn-window .title-bar-controls button { width: 44px; min-width: 44px; height: 44px; }
   .msn-window .window-body,
   .msn-list,
-  .msn-chat { max-height: none; height: 100%; }
+  .msn-chat { max-height: none; height: 100%; font-size: 15px; line-height: 1.4; }
+  .msn-menubar { flex: 0 0 auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .msn-menubar button { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
   .msn-layer:not(.is-thread-open) .msn-window--chat { display: none; }
   .msn-layer.is-thread-open .msn-window--list { display: none; }
-  .msn-back { display: inline-flex; align-items: center; }
+  .msn-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 15px; }
   .msn-chat-main { grid-template-columns: 1fr; }
   .msn-log { max-height: none; border-right: 0; }
   .msn-pictures {
@@ -774,13 +796,40 @@
   }
   .msn-pic-panel { padding: 2px; }
   .msn-window.is-filled { height: auto; }
-  .msn-row { padding: 8px; min-height: 44px; }
-  .msn-tool { min-height: 32px; padding: 4px 8px; }
-  .msn-fmt { width: 30px; height: 28px; }
-  .msn-send { min-height: 32px; padding: 0 18px; }
-  .msn-row-more { width: 28px; height: 28px; }
-  .msn-pic-caret { width: 24px; height: 20px; }
-}
+  .msn-row { padding: 10px 8px; min-height: 56px; }
+  .msn-row-name { font-size: 16px; }
+  .msn-row-status-word,
+  .msn-row-tagline,
+  .msn-row-preview,
+  .msn-row-tail time,
+  .msn-group-caption,
+  .msn-strip,
+  .msn-security,
+  .msn-stamp,
+  .msn-group-foot,
+  .msn-typing,
+  .msn-hint,
+  .msn-field,
+  .msn-error { font-size: 13px; }
+  .msn-me-name { font-size: 16px; }
+  .msn-tagline,
+  .msn-add,
+  .msn-banner,
+  .msn-to,
+  .msn-text,
+  .msn-card,
+  .msn-compose-row textarea,
+  .msn-send { font-size: 15px; }
+  .msn-tool { min-height: 44px; padding: 4px 12px; font-size: 15px; }
+  .msn-fmt { width: 44px; height: 44px; }
+  .msn-send { min-height: 44px; padding: 0 18px; }
+  .msn-row-more { width: 44px; height: 44px; }
+  .msn-pic-caret { width: 44px; height: 44px; }
+  .msn-compose-row textarea { min-height: 44px; }
+  .msn-me { min-width: 0; overflow: hidden; }
+  .msn-chat .msn-compose { flex: 0 0 auto; }
+  .msn-window--list .window-body.msn-list,
+  .msn-window--chat .window-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 
 /* The shared emoji picker is dark by default; inside the messenger it reads as

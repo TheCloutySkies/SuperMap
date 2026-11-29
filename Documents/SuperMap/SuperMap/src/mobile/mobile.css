@@ -416,7 +416,7 @@
 .mob-app .sm-account-page .sm-form label,
 .mob-app .sm-account-page .report-maker-label,
 .mob-app .sm-account-page .xp-kv dt { font-size: 13px; }
-.mob-app .sm-account-page .xp-tabs { gap: 2px; padding-bottom: 0; }
+html[data-mob-theme] .mob-app .sm-account-page menu[role="tablist"].xp-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 2px; padding-bottom: 0; }
 .mob-app .sm-account-page .xp-tabs button {
   flex: 0 0 auto;
   min-height: 40px;

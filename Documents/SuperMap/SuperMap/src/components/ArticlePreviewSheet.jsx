@@ -54,7 +54,7 @@ export default function ArticlePreviewSheet({
       title={title}
       onClose={onClose}
       width={640}
-      actions={(
+      onClose={(close) => (
         <>
           {href && (
             <a
@@ -71,7 +71,7 @@ export default function ArticlePreviewSheet({
               {pinning ? 'Pinning…' : 'Pin to map'}
             </button>
           )}
-          <button type="button" onClick={onClose}>Close</button>
+          <button type="button" onClick={close}>Close</button>
         </>
       )}
     >

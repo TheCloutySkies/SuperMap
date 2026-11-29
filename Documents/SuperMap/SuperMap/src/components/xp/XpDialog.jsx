@@ -1,12 +1,16 @@
 /** A centred XP dialog: scrim, title bar, body, and an OK/Cancel row. */
 import { useEffect, useRef } from 'react'
+import { useSheetBack } from '../../lib/sheetBack'
+import { isPhoneDevice } from '../../lib/layoutPref'
 
 export default function XpDialog({ title, children, onClose, actions, width = 440 }) {
   const boxRef = useRef(null)
+  // On a phone the dialog is a sheet: Back closes it before leaving the page.
+  const close = useSheetBack(isPhoneDevice(), onClose)
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === 'Escape') onClose?.()
+      if (event.key === 'Escape') close()
       if (event.key !== 'Tab' || !boxRef.current) return
       const focusables = boxRef.current.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
       if (!focusables.length) return
@@ -23,10 +27,10 @@ export default function XpDialog({ title, children, onClose, actions, width = 44
     document.addEventListener('keydown', onKey)
     boxRef.current?.focus()
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [close])
 
   return (
-    <div className="xp-scrim" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}>
+    <div className="xp-scrim" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <div
         className="window xp-dialog"
         role="dialog"
@@ -39,11 +43,17 @@ export default function XpDialog({ title, children, onClose, actions, width = 44
         <div className="title-bar">
           <div className="title-bar-text">{title}</div>
           <div className="title-bar-controls">
-            <button type="button" aria-label="Close" title="Close" onClick={onClose} />
+            <button type="button" aria-label="Close" title="Close" onClick={close} />
           </div>
         </div>
-        <div className="window-body">{children}</div>
-        {actions ? <div className="xp-dialog-actions field-row">{actions}</div> : null}
+        <div className="window-body">
+          {typeof children === 'function' ? children(close) : children}
+        </div>
+        {actions ? (
+          <div className="xp-dialog-actions field-row">
+            {typeof actions === 'function' ? actions(close) : actions}
+          </div>
+        ) : null}
       </div>
     </div>
   )

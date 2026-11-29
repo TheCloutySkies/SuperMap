@@ -9,6 +9,7 @@ import { visibleModes } from '../features/accounts/menuCatalog'
 import { setLayoutPref } from '../lib/layoutPref'
 import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
 import { useKeyboardInset } from '../lib/viewportInset'
+import { useSheetBack } from '../lib/sheetBack'
 import MobileHome from './MobileHome'
 import MobileNews from './MobileNews'
 import MobileWeather from './MobileWeather'
@@ -46,6 +47,7 @@ export default function MobileApp() {
   const viewId = route.viewId === 'desktop' ? 'home' : route.viewId
   const tab = tabFor(viewId)
   const [menu, setMenu] = useState(false)
+  const closeMenu = useSheetBack(menu, () => setMenu(false))
   const theme = useMobileTheme()
   const dark = theme === 'dark'
   useKeyboardInset()
@@ -138,7 +140,7 @@ export default function MobileApp() {
       </nav>
 
       {menu ? (
-        <div className="mob-sheet-backdrop" role="presentation" onClick={() => setMenu(false)}>
+        <div className="mob-sheet-backdrop" role="presentation" onClick={closeMenu}>
           <div className="mob-sheet" role="dialog" aria-label="All screens" onClick={(event) => event.stopPropagation()}>
             <p className="mob-sheet-title">All screens</p>
             <div className="mob-sheet-list">
@@ -147,16 +149,16 @@ export default function MobileApp() {
                   key={mode.id}
                   type="button"
                   className="mob-row"
-                  onClick={() => { setMenu(false); navigate(pathFromView(mode.id.toLowerCase())) || navigate(tabFor(mode.id.toLowerCase()).path) }}
+                  onClick={() => { closeMenu(); navigate(pathFromView(mode.id.toLowerCase())) || navigate(tabFor(mode.id.toLowerCase()).path) }}
                 >
                   {mode.label}
                 </button>
               ))}
             </div>
-            <button type="button" className="mob-row" onClick={() => { setLayoutPref('desktop'); setMenu(false) }}>
+            <button type="button" className="mob-row" onClick={() => { setLayoutPref('desktop'); closeMenu() }}>
               Use the desktop layout
             </button>
-            <button type="button" className="mob-row mob-row--quiet" onClick={() => setMenu(false)}>Close</button>
+            <button type="button" className="mob-row mob-row--quiet" onClick={closeMenu}>Close</button>
           </div>
         </div>
       ) : null}

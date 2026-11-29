@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { localCases, persistCase, subscribeCases } from '../features/batman/caseStore'
 import { nodeFromItem } from '../features/batman/caseModel'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
+import { useSheetBack } from '../lib/sheetBack'
 
 const SAVED_KINDS = {
   place: 'Place',
@@ -47,6 +48,7 @@ export default function MobileCases() {
   const [cases, setCases] = useState(() => localCases(user?.uid || null))
   const [openId, setOpenId] = useState(null)
   const [picking, setPicking] = useState(false)
+  const closePicking = useSheetBack(picking, () => setPicking(false))
   const [armedId, setArmedId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -81,7 +83,7 @@ export default function MobileCases() {
       timestampMs: item?.createdAtMs,
     })
     const done = await save({ ...open, nodes: [...nodes, node] })
-    if (done) setPicking(false)
+    if (done) closePicking()
   }
 
   async function removeNode(nodeId) {
@@ -92,7 +94,7 @@ export default function MobileCases() {
 
   function closeCase() {
     setOpenId(null)
-    setPicking(false)
+    closePicking()
     setArmedId(null)
     setStatus('')
   }
@@ -142,7 +144,7 @@ export default function MobileCases() {
         </section>
 
         {picking ? (
-          <div className="mob-sheet-backdrop" role="presentation" onClick={() => setPicking(false)}>
+          <div className="mob-sheet-backdrop" role="presentation" onClick={closePicking}>
             <div className="mob-sheet" role="dialog" aria-label="Add items to the case" onClick={(event) => event.stopPropagation()}>
               <p className="mob-sheet-title">Add from what you saved</p>
               {saved.length ? (
@@ -167,7 +169,7 @@ export default function MobileCases() {
                   Nothing saved yet. Save a place, a pin or a story from the map or GPN, then it appears here.
                 </p>
               )}
-              <button type="button" className="mob-row mob-row--quiet" onClick={() => setPicking(false)}>Close</button>
+              <button type="button" className="mob-row mob-row--quiet" onClick={closePicking}>Close</button>
             </div>
           </div>
         ) : null}

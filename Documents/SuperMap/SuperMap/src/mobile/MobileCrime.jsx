@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { getApiBase } from '../lib/homeBootstrap'
+import { useSheetBack } from '../lib/sheetBack'
 
 const API_BASE = getApiBase()
 
@@ -42,6 +43,7 @@ export default function MobileCrime() {
   const [error, setError] = useState('')
   const [order, setOrder] = useState('rate')
   const [sheet, setSheet] = useState(null)
+  const closeSheet = useSheetBack(Boolean(sheet), () => setSheet(null))
 
   useEffect(() => {
     let cancelled = false
@@ -164,7 +166,7 @@ export default function MobileCrime() {
       ) : null}
 
       {sheet ? (
-        <div className="mob-sheet-backdrop" role="presentation" onClick={() => setSheet(null)}>
+        <div className="mob-sheet-backdrop" role="presentation" onClick={closeSheet}>
           <div className="mob-sheet" role="dialog" aria-label={`${sheet.name} crime figures`} onClick={(event) => event.stopPropagation()}>
             <p className="mob-sheet-title">{sheet.name}</p>
             {openRow ? (
@@ -211,7 +213,7 @@ export default function MobileCrime() {
               </>
             ) : null}
 
-            <button type="button" className="mob-row mob-row--quiet" onClick={() => setSheet(null)}>Close</button>
+            <button type="button" className="mob-row mob-row--quiet" onClick={closeSheet}>Close</button>
           </div>
         </div>
       ) : null}

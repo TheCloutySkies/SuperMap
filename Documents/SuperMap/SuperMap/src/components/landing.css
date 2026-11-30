@@ -1,0 +1,152 @@
+/* The landing page: one XP window on the desktop's own blue, with nothing else
+   on screen, so a first visit reads as a page rather than an empty shell. It
+   carries its own palette so it looks the same on a phone. */
+
+.land-page {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0));
+  background: radial-gradient(1100px 620px at 50% -12%, #6f9fe0 0%, #3b6fb5 46%, #1c4278 100%);
+  color: #1a1a1a;
+  font: 15px/1.5 Tahoma, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.land-window {
+  width: 100%;
+  max-width: 880px;
+  border: 1px solid #0831d9;
+  border-radius: 8px 8px 4px 4px;
+  background: #ece9d8;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.land-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #0a5ad6 0%, #1c6fe0 45%, #0b46ad 92%, #0a3f9e 100%);
+  color: #ffffff;
+}
+.land-title-mark {
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(90deg, #ffffff 0 3px, transparent 3px 5px, #ffffff 5px 9px, transparent 9px 11px, #ffffff 11px 14px);
+}
+.land-title-text {
+  margin: 0;
+  font: 700 15px/1 Trebuchet MS, Tahoma, "Segoe UI", sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.land-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+
+.land-kicker {
+  margin: 0;
+  color: #5a5a4e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.land-lede {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.land-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.land-cell {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border: 1px solid #c8c4b2;
+  border-radius: 6px;
+  background: #ffffff;
+}
+.land-cell .xp-icon { grid-row: 1 / span 2; }
+.land-cell-title {
+  font-weight: 700;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.land-cell-text {
+  color: #4a4a44;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.land-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid #c8c4b2;
+  margin-top: 2px;
+}
+.land-btn {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid #7f9db9;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f1e8 48%, #e3e0d1 100%);
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.land-btn:hover { border-color: #0a5ad6; }
+.land-btn:active { background: linear-gradient(180deg, #e3e0d1 0%, #f2f1e8 100%); }
+.land-btn--primary {
+  border-color: #0a3f9e;
+  background: linear-gradient(180deg, #4a90e2 0%, #1c6fe0 50%, #0b46ad 100%);
+  color: #ffffff;
+}
+.land-btn--ghost {
+  border-style: dashed;
+  background: transparent;
+  color: #1a3f6e;
+}
+
+.land-note {
+  margin: 0;
+  color: #5a5a4e;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* A phone has the width of one column: the window fills it, with no side haze. */
+@media (max-width: 560px) {
+  .land-page { padding: 12px 8px calc(12px + env(safe-area-inset-bottom, 0)); }
+  .land-body { padding: 14px; gap: 10px; }
+  .land-lede { font-size: 15px; }
+  .land-grid { grid-template-columns: minmax(0, 1fr); }
+  .land-btn { flex: 1 1 100%; }
+}

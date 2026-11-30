@@ -23,3 +23,21 @@ export function rememberWelcome({ always, seen = true }) {
     localStorage.setItem(KEY, always ? 'always' : 'once')
   } catch { /* private mode */ }
 }
+
+/** The landing page's flag: one browser meets the page once, then the desk. */
+const LANDING_KEY = 'supermap.landing.v1'
+
+export function landedOnce() {
+  try {
+    return localStorage.getItem(LANDING_KEY) === '1'
+  } catch {
+    // Private mode cannot remember, so it must not keep showing the page either.
+    return true
+  }
+}
+
+export function rememberLanded() {
+  try {
+    localStorage.setItem(LANDING_KEY, '1')
+  } catch { /* private mode */ }
+}

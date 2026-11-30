@@ -28,7 +28,8 @@ import Taskbar from './components/xp/Taskbar'
 import StartMenu from './components/xp/StartMenu'
 import DesktopIcons from './components/xp/DesktopIcons'
 import WelcomeWindow from './components/xp/WelcomeWindow'
-import { shouldShowWelcome } from './lib/welcomePrefs'
+import LandingPage from './components/LandingPage'
+import { landedOnce, shouldShowWelcome } from './lib/welcomePrefs'
 import XpDialog from './components/xp/XpDialog'
 import AppletWindow from './components/xp/AppletWindow'
 import {
@@ -338,14 +339,21 @@ function App() {
   const [xpMaximized, setXpMaximized] = useState(true)
   const [welcomeOpen, setWelcomeOpen] = useState(() => shouldShowWelcome())
 
-  // First visit lands on the dashboard, so nobody meets an empty desktop.
+  // The landing page meets a browser once, before either shell opens, so a first
+  // visit reads as a page rather than an empty desk. Deep links skip it.
+  const [landed] = useState(() => landedOnce())
+  const showLanding = !landed && !user && !sharedCaseId && location.pathname === '/'
+
+  // First visit lands on the dashboard, so nobody meets an empty desktop — but
+  // the landing page has the floor while it is showing.
   useEffect(() => {
     if (location.pathname !== '/') return
+    if (showLanding) return
     try {
       if (localStorage.getItem('supermap.xp.welcomed')) return
     } catch { /* private mode */ }
     navigate('/dashboard', { replace: true })
-  }, [location.pathname, navigate])
+  }, [location.pathname, navigate, showLanding])
   const xpTitle = activeView === 'home'
     ? 'Good Palantir'
     : activeView === 'accounts'
@@ -591,6 +599,9 @@ function App() {
     }
     return { label: 'View', items: [] }
   })()
+
+  // The landing page stands above both shells, so a phone meets it too.
+  if (showLanding) return <LandingPage />
 
   // Phones get the phone app; the desktop shell is for pointer devices.
   if (phoneShell) return <MobileApp />

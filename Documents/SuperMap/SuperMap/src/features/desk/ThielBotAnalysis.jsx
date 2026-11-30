@@ -19,6 +19,7 @@ import './thielbot.css'
 export default function ThielBotAnalysis() {
   const navigate = useNavigate()
   const [version, setVersion] = useState(0)
+  const [seed, setSeed] = useState(null)
 
   useEffect(() => {
     startHomePolling()
@@ -28,11 +29,15 @@ export default function ThielBotAnalysis() {
     const stopConsole = subscribeConsole(bump)
     const stopDiscovery = startDiscoverySources()
     window.addEventListener('supermap:discovery-changed', bump)
+    // A record's "Ask about this" arrives here as a question already written.
+    const onAsk = (event) => setSeed(event.detail || null)
+    window.addEventListener('supermap:ask-desk', onAsk)
     return () => {
       stopHome()
       stopConsole()
       stopDiscovery()
       window.removeEventListener('supermap:discovery-changed', bump)
+      window.removeEventListener('supermap:ask-desk', onAsk)
     }
   }, [])
 
@@ -67,7 +72,7 @@ export default function ThielBotAnalysis() {
         </div>
       </header>
       <div className="thielbot-body">
-        <AskDesk index={index} onOpen={openRecord} />
+        <AskDesk index={index} onOpen={openRecord} seed={seed} />
       </div>
     </div>
   )

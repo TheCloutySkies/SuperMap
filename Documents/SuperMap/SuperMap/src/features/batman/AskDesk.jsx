@@ -5,28 +5,42 @@
  * overview searches, and a cited id is resolved against the index already in
  * memory: a chip opens the record it came from without a second fetch.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Sparkles, Plus } from 'lucide-react'
 import { askDesk, providerLabel } from './askDeskClient'
 import { requestAddToCase } from './caseStore'
 
-export default function AskDesk({ index, onOpen }) {
+export default function AskDesk({ index, onOpen, seed }) {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState(null)
   const [pending, setPending] = useState(false)
+  const askedSeed = useRef(null)
 
-  const submit = useCallback(async (event) => {
-    event.preventDefault()
-    const q = question.trim()
-    if (!q || pending) return
+  const ask = useCallback(async (text) => {
+    const q = String(text || '').trim()
+    if (!q) return
     setPending(true)
     try {
-      const answer = await askDesk(q, { index })
-      setResult(answer)
+      setResult(await askDesk(q, { index }))
     } finally {
       setPending(false)
     }
-  }, [question, pending, index])
+  }, [index])
+
+  // A record's "Ask about this" arrives with the question already written, so
+  // the panel answers it rather than asking the visitor to type it again.
+  useEffect(() => {
+    const text = String(seed?.question || '').trim()
+    if (!text || askedSeed.current === text) return
+    askedSeed.current = text
+    setQuestion(text)
+    ask(text)
+  }, [seed, ask])
+
+  const submit = (event) => {
+    event.preventDefault()
+    if (!pending) ask(question)
+  }
 
   const fileCited = useCallback(() => {
     const record = result?.records?.[0]

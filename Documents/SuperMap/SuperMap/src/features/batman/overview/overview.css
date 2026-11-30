@@ -248,3 +248,8 @@
   font-family: var(--gm-mono); font-size: 10px; color: var(--gm-dim); text-transform: uppercase;
 }
 .batman-mode .gm-ask-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 11px; }
+
+
+/* A merged copy's id is long and has no link: let it wrap instead of pushing
+   the record panel sideways. */
+.batman-mode .gm-copy-id { overflow-wrap: anywhere; font-size: 10px; }

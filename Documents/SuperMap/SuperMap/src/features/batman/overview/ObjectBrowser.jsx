@@ -3,11 +3,13 @@
  * Every displayed value is tethered to the published source that produced it.
  */
 import { useState } from 'react'
-import { ExternalLink, Link2, MapPin, Plus } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ExternalLink, Link2, MapPin, Plus, Sparkles } from 'lucide-react'
 import {
   OBJECT_KINDS, relatedObjects, sourceMentions, theaterFromLabel, theaterLabel,
 } from './discoveryIndex'
 import { requestAddToCase } from '../caseStore'
+import { pathFromView } from '../../../lib/appRoutes'
 
 /**
  * What produced a record, in words that can be checked: the extractor, the
@@ -39,6 +41,8 @@ function toCaseItem(row) {
     source: row.source,
     url: row.url,
     id: row.sourceId || row.id,
+    // Two copies of one thing filed from two doors are the same node, not two.
+    canonicalKey: row.canonicalKey || row.id,
     tags: row.tags,
     timestampMs: row.t,
     lat: row.lat,
@@ -49,6 +53,7 @@ function toCaseItem(row) {
 }
 
 export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
+  const navigate = useNavigate()
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)
   if (!object) return null
@@ -56,6 +61,26 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
   const meta = OBJECT_KINDS.find((entry) => entry.id === object.kind)
   const related = relatedObjects(index, object)
   const mentions = sourceMentions(index, object)
+  const copies = object.alsoReportedBy || []
+
+  /** The same thing was published more than once; this row is the one kept. */
+  const openRow = (row) => {
+    if (!row) return
+    // A case opens at its own door and a place on the map; anything else is a
+    // record, and reads in this panel.
+    if (row.kind === 'case' && row.ref?.caseId) { navigate(pathFromView('batman-cases')); return }
+    if (row.lat != null && row.lon != null) { onOpenInMap?.(row); return }
+    onOpen?.(row)
+  }
+
+  /** ThielBot Analysis at full width, with the question already written. */
+  const askAboutThis = () => {
+    window.dispatchEvent(new CustomEvent('supermap:ask-desk', {
+      detail: { question: `What does the desk hold on ${object.title}?`, recordId: object.id },
+    }))
+    navigate(pathFromView('thielbot'))
+  }
+
   const theaterLine = object.theaterFrom === 'none'
     ? (object.lat != null
       ? 'Global — its coordinates fall outside every theater box.'
@@ -76,6 +101,9 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
     ['Coordinates', object.lat != null ? `${object.lat.toFixed(4)}, ${object.lon?.toFixed(4)}` : '—'],
     ['Confidence', `${Math.round(object.confidence * 100)}%`],
     ['Record id', object.sourceId || object.id],
+    ...(copies.length
+      ? [['Also reported by', `${copies.length} other published ${copies.length === 1 ? 'copy' : 'copies'}`]]
+      : []),
     ...(object.tags?.length ? [['Tags', object.tags.join(', ')]] : []),
   ]
 
@@ -129,7 +157,7 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
               <ul className="gm-mentions">
                 {mentions.map((row) => (
                   <li key={row.id}>
-                    <button type="button" onClick={() => onOpen(row)}>
+                    <button type="button" onClick={() => openRow(row)}>
                       <Link2 size={13} strokeWidth={1.5} aria-hidden />
                       <span>{row.title}</span>
                       <em>{row.source}</em>
@@ -151,13 +179,31 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
           )}
         </section>
 
+        {copies.length ? (
+          <section className="gm-detail-section">
+            <h3>Also reported by <span className="gm-num">{copies.length}</span></h3>
+            <p className="gm-hint">
+              The same thing was published more than once. This row is the one kept, and the rest were
+              merged into it, so a search counts it once.
+            </p>
+            <ul className="gm-sources">
+              {copies.map((id) => (
+                <li key={id}>
+                  <span className="gm-source-label">Merged copy</span>
+                  <span className="gm-num gm-copy-id">{id}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <section className="gm-detail-section">
           <h3>Relationships <span className="gm-num">{related.length}</span></h3>
           {related.length ? (
             <ul className="gm-related">
               {related.map((row) => (
                 <li key={row.id}>
-                  <button type="button" onClick={() => onOpen(row)}>
+                  <button type="button" onClick={() => openRow(row)}>
                     <Link2 size={13} strokeWidth={1.5} aria-hidden />
                     <span>{row.title}</span>
                     <em>{OBJECT_KINDS.find((entry) => entry.id === row.kind)?.label || row.kind}</em>
@@ -202,6 +248,9 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
       <footer className="gm-detail-actions">
         <button type="button" className="gm-btn gm-btn-primary" onClick={() => requestAddToCase(toCaseItem(object))}>
           <Plus size={14} strokeWidth={1.5} aria-hidden /> Add to case
+        </button>
+        <button type="button" className="gm-btn" onClick={askAboutThis}>
+          <Sparkles size={14} strokeWidth={1.5} aria-hidden /> Ask about this
         </button>
         <button type="button" className="gm-btn" onClick={() => requestAddToCase({ ...toCaseItem(object), type: 'signal' })}>Open in graph</button>
         <button type="button" className="gm-btn" onClick={() => onOpenInMap?.(object)} disabled={object.lat == null}>Open in map</button>

@@ -96,10 +96,13 @@ export function nodeOf({
     id: newId('n'),
     kind: NODE_KIND_IDS.includes(kind) ? kind : 'text',
     title: String(title || '').trim().slice(0, 180) || 'Untitled',
-    ref: ref && (ref.url || ref.source) ? {
+    ref: ref && (ref.url || ref.source || ref.canonicalKey) ? {
       source: String(ref.source || '').slice(0, 60),
       sourceId: ref.sourceId ? String(ref.sourceId).slice(0, 120) : null,
       url: ref.url ? String(ref.url).slice(0, 500) : null,
+      // The desk's own key for the thing: two copies of one record filed from
+      // different doors are the same node, not two.
+      canonicalKey: ref.canonicalKey ? String(ref.canonicalKey).slice(0, 200) : null,
     } : null,
     data: trimData(data),
     lat: Number.isFinite(Number(lat)) ? Number(lat) : null,
@@ -169,6 +172,7 @@ export function nodeFromItem(item, kind) {
       source: item?.source || item?.feed || item?.type || 'site',
       sourceId: item?.id || item?.guid || null,
       url: item?.url || item?.link || null,
+      canonicalKey: item?.canonicalKey || item?.ref?.canonicalKey || null,
     },
     data: {
       summary: item?.summary || item?.description || item?.contentSnippet || '',

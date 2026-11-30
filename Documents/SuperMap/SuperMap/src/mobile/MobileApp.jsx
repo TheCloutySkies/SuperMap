@@ -10,6 +10,8 @@ import { setLayoutPref } from '../lib/layoutPref'
 import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
 import { useKeyboardInset } from '../lib/viewportInset'
 import { useSheetBack } from '../lib/sheetBack'
+import XpIcon from '../components/xp/XpIcon'
+import { modeIcon } from '../components/xp/doorIcons'
 import MobileHome from './MobileHome'
 import MobileNews from './MobileNews'
 import MobileWeather from './MobileWeather'
@@ -30,11 +32,11 @@ const MobileMaps = lazy(() => import('./MobileMaps'))
 const THEME_GLYPH = { dark: '☼', light: '☾' }
 
 const TABS = [
-  { id: 'home', label: 'Home', path: '/dashboard', views: ['home', 'desktop'] },
-  { id: 'maps', label: 'Maps', path: '/maps', views: ['community-map', 'osint-map', 'conflict-map', 'explore-map', 'geolocate-map', 'flock-map', 'live-webcams', 'print-map'] },
-  { id: 'news', label: 'News', path: '/news', views: ['news-feeds', 'recent-videos', 'osint-x', 'broadcasts'] },
-  { id: 'cases', label: 'Batman Mode', path: '/batman/cases', views: ['batman-cases', 'batman-overview', 'batman'] },
-  { id: 'account', label: 'Account', path: '/accounts', views: ['accounts', 'settings', 'reports', 'search-results'] },
+  { id: 'home', label: 'Home', icon: 'dashboard', path: '/dashboard', views: ['home', 'desktop'] },
+  { id: 'maps', label: 'Maps', icon: 'maps', path: '/maps', views: ['community-map', 'osint-map', 'conflict-map', 'explore-map', 'geolocate-map', 'flock-map', 'live-webcams', 'print-map'] },
+  { id: 'news', label: 'News', icon: 'news', path: '/news', views: ['news-feeds', 'recent-videos', 'osint-x', 'broadcasts'] },
+  { id: 'cases', label: 'Batman Mode', icon: 'batman', path: '/batman/cases', views: ['batman-cases', 'batman-overview', 'batman'] },
+  { id: 'account', label: 'Account', icon: 'accounts', path: '/accounts', views: ['accounts', 'settings', 'reports', 'search-results'] },
 ]
 
 function tabFor(viewId) {
@@ -137,7 +139,10 @@ export default function MobileApp() {
             aria-current={row.id === tabHighlight ? 'page' : undefined}
             onClick={() => navigate(row.path)}
           >
-            <span>{row.label}</span>
+            <span className="mob-tab-icon" aria-hidden="true">
+              <XpIcon name={row.icon} size={20} />
+            </span>
+            <span className="mob-tab-label">{row.label}</span>
           </button>
         ))}
       </nav>
@@ -151,7 +156,7 @@ export default function MobileApp() {
                 <button
                   key={mode.id}
                   type="button"
-                  className="mob-row"
+                  className="mob-row mob-row--icon"
                   onClick={() => {
                   // Leave the sheet's history entry behind before navigating,
                   // so its popstate cannot undo the destination.
@@ -161,7 +166,10 @@ export default function MobileApp() {
                   navigate(path || '/dashboard', { replace: true })
                 }}
                 >
-                  {mode.label}
+                  <span className="mob-row-icon" aria-hidden="true">
+                    <XpIcon name={modeIcon(mode.id)} size={20} />
+                  </span>
+                  <span className="mob-row-title">{mode.label}</span>
                 </button>
               ))}
             </div>

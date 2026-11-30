@@ -8,6 +8,7 @@ import { readHomeSnapshot, HOME_STATE } from '../lib/homeBootstrap'
 import { subscribeHome, startHomePolling } from '../lib/homeStore'
 import { useSheetBack } from '../lib/sheetBack'
 import DataFreshness from '../components/DataFreshness'
+import XpIcon from '../components/xp/XpIcon'
 
 function ago(ms) {
   if (!ms) return '—'
@@ -50,7 +51,10 @@ export default function MobileHome() {
   return (
     <div className="mob-stack">
       <section className="mob-card">
-        <p className="mob-card-kicker">Situation</p>
+        <div className="mob-card-head">
+          <XpIcon name="system-properties" size={20} />
+          <p className="mob-card-kicker">Situation</p>
+        </div>
         <h2 className="mob-card-title">{threat?.threat_level || 'Waiting for the wire'}</h2>
         {threat ? (
           <>
@@ -66,7 +70,10 @@ export default function MobileHome() {
       </section>
 
       <section className="mob-card">
-        <p className="mob-card-kicker">Headlines</p>
+        <div className="mob-card-head">
+          <XpIcon name="list-file" size={20} />
+          <p className="mob-card-kicker">Headlines</p>
+        </div>
         {headlines.length ? (
           <ul className="mob-list">
             {headlines.map((row) => (
@@ -81,7 +88,10 @@ export default function MobileHome() {
       </section>
 
       <section className="mob-card">
-        <p className="mob-card-kicker">Hazards</p>
+        <div className="mob-card-head">
+          <XpIcon name="laptop" size={20} />
+          <p className="mob-card-kicker">Hazards</p>
+        </div>
         <p className="mob-card-text">
           Earthquakes, storms, wildfires and other warnings from the live desk. {quakes.length
             ? `${quakes.length} on the wire, the strongest near ${quakes[0]?.place || 'the region'}.`
@@ -92,7 +102,10 @@ export default function MobileHome() {
       </section>
 
       <section className="mob-card">
-        <p className="mob-card-kicker">Cases</p>
+        <div className="mob-card-head">
+          <XpIcon name="folder-closed-alt" size={20} />
+          <p className="mob-card-kicker">Cases</p>
+        </div>
         <p className="mob-card-text">Gather what matters into a case, then read it as a board, a timeline or a report.</p>
         <button type="button" className="mob-action" onClick={() => navigate('/batman/cases')}>Open cases</button>
       </section>

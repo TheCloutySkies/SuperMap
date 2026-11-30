@@ -12,10 +12,12 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
+  getRedirectResult,
   onAuthStateChanged,
   signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
 } from 'firebase/auth'
@@ -38,12 +40,27 @@ import { readVaultLock, setVaultUnlocked } from './vaultLock'
 import { accountHandle, accountNumber, personHandle, personNumber } from './accountIdentity'
 import { getModeVisibility, setModeVisibility } from './menuCatalog'
 import { deleteOwnedContent, subscribeConversations } from './socialData'
+import { usePhoneShell } from '../../lib/layoutPref'
 import AccountWorkspace from './AccountWorkspace'
 import PublicProfile from './PublicProfile'
 import './accounts.css'
 
 function getFirebase() {
   return getAccountsFirebase()
+}
+
+/**
+ * A phone never opens the popup Google sign-in asks for: Safari blocks it and
+ * the iOS in-app browsers cannot show one at all. There the account page sends
+ * the browser to Google and comes back with the result instead.
+ */
+function prefersRedirectSignIn() {
+  if (typeof window === 'undefined') return false
+  try {
+    if (window.matchMedia('(max-width: 900px)').matches) return true
+    if (window.matchMedia('(pointer: coarse)').matches) return true
+  } catch { /* no matchMedia: keep the popup */ }
+  return /iP(hone|ad|od)/.test(navigator.userAgent || '')
 }
 
 const AccountsContext = createContext(null)
@@ -310,6 +327,25 @@ export function AccountsProvider({ children }) {
     if (!firebaseReady) writeLocal(local)
   }, [local])
 
+  // Back from Google on a phone. The popup flow answers where it was opened;
+  // the redirect flow answers here, and a failure is worth saying out loud
+  // rather than leaving the sign-in card sitting there with no reason.
+  useEffect(() => {
+    if (!firebaseReady) return undefined
+    const f = getFirebase()
+    let cancelled = false
+    getRedirectResult(f.auth)
+      .then((result) => {
+        if (cancelled || !result?.user) return
+        setOverlay('workspace')
+        showToast({ tone: 'success', message: 'Signed in with Google' })
+      })
+      .catch((error) => {
+        if (!cancelled) showToast({ tone: 'danger', message: friendlyAuthError(error) })
+      })
+    return () => { cancelled = true }
+  }, [showToast])
+
   useEffect(() => {
     if (!firebaseReady || !user) return undefined
     const f = getFirebase()
@@ -393,7 +429,13 @@ export function AccountsProvider({ children }) {
     const f = getFirebase()
     if (!f) return { ok: false, error: 'Google sign-in is unavailable.' }
     try {
-      await signInWithPopup(f.auth, new GoogleAuthProvider())
+      const provider = new GoogleAuthProvider()
+      if (prefersRedirectSignIn()) {
+        // This leaves the page; the answer is read by the effect below on return.
+        await signInWithRedirect(f.auth, provider)
+        return { ok: true }
+      }
+      await signInWithPopup(f.auth, provider)
       setOverlay('workspace')
       return { ok: true }
     } catch (error) {
@@ -577,12 +619,24 @@ export function AccountsProvider({ children }) {
 
   const signOutUser = useCallback(async () => {
     const f = getFirebase()
-    if (f) await signOut(f.auth)
-    else setLocal((s) => ({ ...s, user: null }))
+    // The screen is what the visitor asked to leave, so it clears whatever the
+    // server says: a failed sign-out call (offline, a stale token) used to leave
+    // the account page looking signed in.
+    let reached = true
+    if (f) {
+      try {
+        await signOut(f.auth)
+      } catch {
+        reached = false
+      }
+    } else {
+      setLocal((s) => ({ ...s, user: null }))
+    }
     setRemoteVault([])
     setUser(null)
     setOverlay(null)
-  }, [])
+    if (!reached) showToast({ tone: 'danger', message: 'Signed out on this device; the server could not be reached.' })
+  }, [showToast])
 
   const createSavedItem = useCallback(async (input) => {
     if (!user) {
@@ -884,11 +938,20 @@ export function SaveMapRecipeButton(props) {
 }
 
 export function AccountsOverlay() {
-  const { overlay, publicProfile, closePublicProfile, toast, setToast } = useSuperMapAccount()
+  const { overlay, setOverlay, publicProfile, closePublicProfile, toast, setToast } = useSuperMapAccount()
+  const phone = usePhoneShell()
+
+  // On a phone the Account tab already is the workspace, so a full-screen copy
+  // of it drew the page twice right after signing in. Close it and let the tab
+  // be the page; the sign-in card still opens as a sheet from other screens.
+  useEffect(() => {
+    if (phone && overlay === 'workspace') setOverlay(null)
+  }, [phone, overlay, setOverlay])
+
   return (
     <>
       {overlay === 'auth' ? <AuthModal /> : null}
-      {overlay === 'workspace' ? <AccountWorkspace /> : null}
+      {overlay === 'workspace' && !phone ? <AccountWorkspace /> : null}
       {publicProfile ? <PublicProfile seed={publicProfile} onClose={closePublicProfile} /> : null}
       <XpBalloon toast={toast} onClose={() => setToast(null)} />
     </>
@@ -896,7 +959,22 @@ export function AccountsOverlay() {
 }
 
 function AuthModal() {
-  const { setOverlay, signInEmail, signUpEmail, signInGoogle, signInAnonymous } = useSuperMapAccount()
+  const { setOverlay } = useSuperMapAccount()
+  return (
+    <div className="sm-modal-scrim" role="dialog" aria-modal="true">
+      <AuthPanel onClose={() => setOverlay(null)} />
+    </div>
+  )
+}
+
+/**
+ * The sign-in card without its scrim. The desktop opens it in a modal; a phone
+ * shows it in place on the Account tab, because the phone shell has no Start
+ * menu to open it from. `onClose` is passed only where there is something to
+ * close, so the in-page card has no close button.
+ */
+export function AuthPanel({ onClose }) {
+  const { signInEmail, signUpEmail, signInGoogle, signInAnonymous } = useSuperMapAccount()
   const [mode, setMode] = useState('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -916,60 +994,61 @@ function AuthModal() {
   }
 
   return (
-    <div className="sm-modal-scrim" role="dialog" aria-modal="true">
-      <div className="sm-auth-card">
-        <button type="button" className="sm-modal-close" onClick={() => setOverlay(null)} aria-label="Close">
+    <div className="sm-auth-card">
+      {onClose ? (
+        <button type="button" className="sm-modal-close" onClick={onClose} aria-label="Close">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
         </button>
-        <div className="sm-auth-brand">
-          <span className="sm-auth-mark">◈</span>
-          <div>
-            <h2>Good Palantir Membership</h2>
-            <p className="sm-auth-free">Don't worry it's 100% free.</p>
-          </div>
+      ) : null}
+      <div className="sm-auth-brand">
+        <span className="sm-auth-mark">◈</span>
+        <div>
+          <h2>Good Palantir Membership</h2>
+          <p className="sm-auth-free">Don't worry it's 100% free.</p>
         </div>
-        <menu role="tablist" className="sm-auth-tabs xp-tabs" aria-label="Membership">
-          <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>Sign in</button>
-          <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Create account</button>
-        </menu>
-        <form onSubmit={handleSubmit} className="sm-auth-form">
-          {mode === 'signup' ? (
-            <label>
-              Display name
-              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Callsign or name" autoComplete="nickname" />
-            </label>
-          ) : null}
-          <label>
-            Email
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
-          </label>
-          <label>
-            Password
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
-          </label>
-          {error ? <p className="sm-auth-error">{error}</p> : null}
-          <button type="submit" className="sm-primary-btn" disabled={busy}>
-            {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
-          </button>
-        </form>
-        <button type="button" className="sm-google-btn" onClick={async () => {
-          setError('')
-          const result = await signInGoogle()
-          if (!result.ok) setError(result.error || 'Google sign-in failed.')
-        }}>
-          <GoogleMark />
-          Continue with Google
-        </button>
-        <button type="button" className="sm-ghost-btn sm-anon-btn" onClick={async () => {
-          setError('')
-          const result = await signInAnonymous()
-          if (!result.ok) setError(result.error || 'Anonymous sign-in failed.')
-        }}>
-          Continue without an email
-        </button>
       </div>
+      <menu role="tablist" className="sm-auth-tabs xp-tabs" aria-label="Membership">
+        {/* Switching tabs is a new attempt: the last error belongs to the last one. */}
+        <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'active' : ''} onClick={() => { setMode('signin'); setError('') }}>Sign in</button>
+        <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError('') }}>Create account</button>
+      </menu>
+      <form onSubmit={handleSubmit} className="sm-auth-form">
+        {mode === 'signup' ? (
+          <label>
+            Display name
+            <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Callsign or name" autoComplete="nickname" />
+          </label>
+        ) : null}
+        <label>
+          Email
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
+        </label>
+        <label>
+          Password
+          <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
+        </label>
+        {error ? <p className="sm-auth-error">{error}</p> : null}
+        <button type="submit" className="sm-primary-btn" disabled={busy}>
+          {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+        </button>
+      </form>
+      <button type="button" className="sm-google-btn" onClick={async () => {
+        setError('')
+        const result = await signInGoogle()
+        if (!result.ok) setError(result.error || 'Google sign-in failed.')
+      }}>
+        <GoogleMark />
+        Continue with Google
+      </button>
+      <button type="button" className="sm-ghost-btn sm-anon-btn" onClick={async () => {
+        setError('')
+        const result = await signInAnonymous()
+        if (!result.ok) setError(result.error || 'Anonymous sign-in failed.')
+      }}>
+        Continue without an email
+      </button>
     </div>
   )
 }

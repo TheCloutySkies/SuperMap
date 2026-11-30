@@ -289,6 +289,28 @@ html[data-mob-theme] .mob-app :is(button, a, summary, input, select, textarea) {
 .mob-map { position: absolute; inset: 0; }
 .mob-account { height: 100%; display: flex; flex-direction: column; }
 .mob-account .xp-page { height: 100%; }
+
+/* Signed out, the Account tab is the sign-in card itself: it scrolls, and the
+   card fills the width instead of floating as a desktop modal would. */
+.mob-account--signin {
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.mob-account--signin .sm-auth-card {
+  width: 100%;
+  max-width: none;
+  padding: 18px 16px 20px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.mob-account--signin .sm-auth-brand h2 { font-size: 20px; }
+.mob-account--signin .sm-auth-tabs { margin: 12px 0; }
+.mob-account--signin :is(input, select, textarea) { font-size: 16px; }
+.mob-account--signin :is(button) { min-height: 40px; }
+.mob-account-note { margin: 0 2px; font-size: 13px; line-height: 1.45; color: var(--mob-dim); }
+.mob-account--wait { padding: 16px; }
 .mob-foot { margin: 4px 0 0; color: var(--mob-dim); font-size: 13px; }
 
 /* Weather: the hour, the next day of hours, the week. */

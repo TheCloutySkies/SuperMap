@@ -1,0 +1,41 @@
+# Good Palantir publishes no page for a search engine and nothing for a model
+# to train on.
+#
+# Every path is disallowed for every agent, and the one exception is the single
+# paragraph at /llms.txt. The app itself renders behind a sign-in and its data
+# lives in Firestore, so there is nothing else here to index or to collect.
+#
+# The groups below say the same thing for the crawlers that would otherwise be
+# allowed by omission. They change nothing about the wildcard group; they are
+# written out so that anyone reading this file sees the opt-out by name.
+
+User-agent: *
+Disallow: /
+Allow: /llms.txt$
+
+# AI crawlers: no fetch, no train, no answer. One group, many agents.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: FacebookBot
+User-agent: cohere-ai
+User-agent: Diffbot
+User-agent: YouBot
+User-agent: ImagesiftBot
+User-agent: Omgilibot
+User-agent: Timpibot
+User-agent: Webzio-Extended
+Disallow: /
+Allow: /llms.txt$

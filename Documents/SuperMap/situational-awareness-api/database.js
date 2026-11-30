@@ -2,6 +2,7 @@ const Database = require('better-sqlite3')
 const path = require('path')
 const crypto = require('crypto')
 const dataPaths = require('./services/dataPaths')
+const { cleanEntityName } = require('./services/entityExtraction')
 
 dataPaths.logOnce()
 const dbPath = dataPaths.sqlitePath()
@@ -90,7 +91,8 @@ function ensureTag(name) {
 
 function ensureEntity(name, type = 'place', aliases = null) {
   if (!name || typeof name !== 'string') return null
-  const n = name.trim()
+  // "Spain's" and "Spain’s" are the same place as "Spain": one id, one row.
+  const n = cleanEntityName(name)
   if (!n) return null
   const id = crypto.createHash('sha256').update(`${type}:${n.toLowerCase()}`).digest('hex').slice(0, 24)
   db.prepare(

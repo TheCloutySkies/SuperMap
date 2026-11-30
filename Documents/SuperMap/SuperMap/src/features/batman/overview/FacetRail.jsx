@@ -85,7 +85,9 @@ export default function FacetRail({ records, filters, onToggle, onClear, active 
       </section>
 
       <FacetGroup title="Source" entries={sources} selected={filters.source} onToggle={(value) => onToggle('source', value)} />
-      <FacetGroup title="Theater" entries={theaters} selected={filters.theater} onToggle={(value) => onToggle('theater', value)} format={theaterLabel} />
+      {/* Every theater is a block an analyst works from — Europe included — so
+          none may fall below a short-list cut. */}
+      <FacetGroup title="Theater" entries={theaters} selected={filters.theater} onToggle={(value) => onToggle('theater', value)} format={theaterLabel} limit={12} />
       <FacetGroup title="Tags" entries={tags} selected={filters.tag} onToggle={(value) => onToggle('tag', value)} />
 
       <section className="gm-facet">

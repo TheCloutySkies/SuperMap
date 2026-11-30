@@ -4,8 +4,27 @@
  */
 import { useState } from 'react'
 import { ExternalLink, Link2, MapPin, Plus } from 'lucide-react'
-import { OBJECT_KINDS, relatedObjects, theaterLabel } from './discoveryIndex'
+import {
+  OBJECT_KINDS, relatedObjects, sourceMentions, theaterFromLabel, theaterLabel,
+} from './discoveryIndex'
 import { requestAddToCase } from '../caseStore'
+
+/**
+ * What produced a record, in words that can be checked: the extractor, the
+ * location it published, and how its theater was decided.
+ */
+const EXTRACTORS = {
+  article: 'the published news feed',
+  xpost: 'the published X feed',
+  event: 'the published event feed',
+  signal: 'the live signal sources',
+  person: 'the entity graph, from people named in published text',
+  org: 'the entity graph, from organisations named in published text',
+  location: 'the entity graph, from places named in published text',
+  document: 'your account vault',
+  pin: 'a community pin',
+  case: 'your own case file',
+}
 
 function stamp(ms) {
   if (!Number.isFinite(ms) || ms <= 0) return '—'
@@ -36,6 +55,12 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
 
   const meta = OBJECT_KINDS.find((entry) => entry.id === object.kind)
   const related = relatedObjects(index, object)
+  const mentions = sourceMentions(index, object)
+  const theaterLine = object.theaterFrom === 'none'
+    ? (object.lat != null
+      ? 'Global — its coordinates fall outside every theater box.'
+      : 'No location was published with this record, so it sits in Global.')
+    : `${theaterLabel(object.theater)} — from ${theaterFromLabel(object.theaterFrom)}${object.theaterBecause ? ` (${object.theaterBecause})` : ''}.`
   const noteKey = `bm:notes:${object.id}`
   const currentNote = note || (() => { try { return localStorage.getItem(noteKey) || '' } catch { return '' } })()
   const saveNote = () => {
@@ -76,6 +101,57 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
         </section>
 
         <section className="gm-detail-section">
+          <h3>Where this came from</h3>
+          <dl className="gm-properties">
+            <div><dt>Extracted by</dt><dd>{EXTRACTORS[object.kind] || 'a published source'}</dd></div>
+            <div>
+              <dt>Location</dt>
+              <dd className="gm-num">
+                {object.lat != null && object.lon != null
+                  ? `${object.lat.toFixed(4)}, ${object.lon.toFixed(4)}`
+                  : 'none published'}
+              </dd>
+            </div>
+            <div><dt>Theater</dt><dd>{theaterLine}</dd></div>
+            {object.aliases?.length ? (
+              <div><dt>Also written</dt><dd>{object.aliases.join(', ')}</dd></div>
+            ) : null}
+            {object.ref?.entity ? (
+              <div>
+                <dt>Mentions</dt>
+                <dd>{object.ref.entity.eventCount} ingested event{object.ref.entity.eventCount === 1 ? '' : 's'}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {mentions.length ? (
+            <>
+              <p className="gm-hint">Read out of these published records:</p>
+              <ul className="gm-mentions">
+                {mentions.map((row) => (
+                  <li key={row.id}>
+                    <button type="button" onClick={() => onOpen(row)}>
+                      <Link2 size={13} strokeWidth={1.5} aria-hidden />
+                      <span>{row.title}</span>
+                      <em>{row.source}</em>
+                    </button>
+                    {/^https?:\/\//.test(row.url || '') ? (
+                      <a
+                        href={row.url} target="_blank" rel="noopener noreferrer"
+                        aria-label={`Open ${row.title} at its source`}
+                      >
+                        <ExternalLink size={12} strokeWidth={1.5} aria-hidden />
+                      </a>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="gm-hint">No published story in the index names this record yet.</p>
+          )}
+        </section>
+
+        <section className="gm-detail-section">
           <h3>Relationships <span className="gm-num">{related.length}</span></h3>
           {related.length ? (
             <ul className="gm-related">
@@ -111,12 +187,6 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
                     <MapPin size={13} strokeWidth={1.5} aria-hidden /> Show on map
                   </button>
                 )}
-              </li>
-            ) : null}
-            {object.ref?.entity ? (
-              <li>
-                <span className="gm-source-label">Derived from</span>
-                <span className="gm-num">{object.ref.entity.eventCount} ingested events</span>
               </li>
             ) : null}
           </ul>

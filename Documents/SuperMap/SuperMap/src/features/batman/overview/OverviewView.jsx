@@ -227,6 +227,7 @@ export default function OverviewView({ onGoCases }) {
         />
         <ResultsGrid
           rows={active ? results : []} active={active} indexSize={index.records.length}
+          filters={filters}
           selectedId={selected?.id || null} onSelect={setSelected} onClear={clear}
         />
         <ObjectBrowser object={selected} index={index} onOpen={setSelected} onOpenInMap={openInMap} />

@@ -1,7 +1,7 @@
 /** Dense, sortable results table. Empty until the user searches or narrows. */
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { OBJECT_KINDS, theaterLabel } from './discoveryIndex'
+import { OBJECT_KINDS, theaterLabel, theaterOrigins } from './discoveryIndex'
 import { requestAddToCase } from '../caseStore'
 
 const PAGE_SIZE = 80
@@ -22,9 +22,13 @@ const COLUMNS = [
   { id: 'confidence', label: 'Confidence', mono: true },
 ]
 
-export default function ResultsGrid({ rows, active, selectedId, onSelect, onClear, indexSize }) {
+export default function ResultsGrid({ rows, active, selectedId, onSelect, onClear, indexSize, filters }) {
   const [sort, setSort] = useState({ field: 't', dir: 'desc' })
   const [page, setPage] = useState(0)
+
+  // One theater selected: say where that block's locations were read from.
+  const theaterScope = filters?.theater?.length === 1 ? filters.theater[0] : null
+  const origins = useMemo(() => theaterOrigins(rows), [rows])
 
   const sorted = useMemo(() => {
     const list = rows.slice()
@@ -70,6 +74,15 @@ export default function ResultsGrid({ rows, active, selectedId, onSelect, onClea
         <h2>Results <span className="gm-num">{rows.length}</span></h2>
         <span className="gm-hint">Showing {visible.length} of {rows.length}</span>
       </div>
+      {theaterScope ? (
+        <p className="gm-origin-strip">
+          <span>{theaterLabel(theaterScope)} is read from</span>
+          {origins.map((entry) => (
+            <em key={entry.value}>{entry.label} <b className="gm-num">{entry.count}</b></em>
+          ))}
+          <span className="gm-hint">Open a row to see the published record it came out of.</span>
+        </p>
+      ) : null}
       <div className="gm-table-wrap">
         <table className="gm-table">
           <thead>

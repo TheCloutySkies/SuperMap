@@ -149,6 +149,32 @@
   color: var(--gm-accent); word-break: break-all; font: inherit; font-size: 11px;
   background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
 }
+/* Where a block's location was extracted from, and the records that name it. */
+.batman-mode .gm-origin-strip {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px;
+  margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--gm-border);
+  color: var(--gm-dim); font-size: 10px; line-height: 1.5;
+}
+.batman-mode .gm-origin-strip > span:first-child { color: var(--gm-ink); font-size: 11px; }
+.batman-mode .gm-origin-strip em {
+  font-style: normal; color: var(--gm-dim);
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius); padding: 1px 6px;
+}
+.batman-mode .gm-origin-strip .gm-hint { flex-basis: 100%; }
+.batman-mode .gm-mentions { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.batman-mode .gm-mentions li { display: flex; gap: 4px; align-items: center; }
+.batman-mode .gm-mentions li > button {
+  display: flex; gap: 7px; align-items: center; flex: 1; min-width: 0; text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: var(--gm-radius);
+  color: var(--gm-ink); padding: 5px 6px; font: inherit; font-size: 11px; cursor: pointer;
+}
+.batman-mode .gm-mentions li > button:hover { background: var(--gm-surface-2); border-color: var(--gm-border); }
+.batman-mode .gm-mentions li > button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batman-mode .gm-mentions li > button em { color: var(--gm-dim); font-size: 10px; font-style: normal; flex: none; }
+.batman-mode .gm-mentions li > a {
+  flex: none; display: inline-flex; padding: 6px; color: var(--gm-accent);
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius);
+}
 .batman-mode .gm-detail-section textarea { width: 100%; margin-bottom: 6px; }
 .batman-mode .gm-detail-actions { padding: 12px 14px; border-top: 1px solid var(--gm-border); display: flex; flex-wrap: wrap; gap: 6px; }
 .batman-mode .gm-console-foot {

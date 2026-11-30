@@ -56,6 +56,21 @@ function extractPeople(text) {
 }
 
 /**
+ * Extraction writes "Spain", "Spain's" and "Spain’s" as three places. One place
+ * has to be one row, so the possessive, a leading article and stray punctuation
+ * come off before the name is stored or hashed into an entity id.
+ */
+function cleanEntityName(name) {
+  return String(name || '')
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/'s$/i, '')
+    .replace(/^the\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
  * Extract entities from text. Returns [{ type, name }].
  * Uses compromise for places and organizations; type inferred heuristically.
  */
@@ -64,12 +79,13 @@ function extractEntities(text) {
   const entities = []
   const seen = new Set()
 
-  const add = (name, type) => {
-    const key = `${type}:${name.toLowerCase().trim()}`
+  const add = (raw, type) => {
+    const name = cleanEntityName(raw)
+    if (name.length < 2) return
+    const key = `${type}:${name.toLowerCase()}`
     if (seen.has(key)) return
     seen.add(key)
-    if (name.trim().length < 2) return
-    entities.push({ type, name: name.trim() })
+    entities.push({ type, name })
   }
 
   const places = extractPlaces(text)
@@ -89,5 +105,6 @@ module.exports = {
   extractPlaces,
   extractOrganizations,
   extractPeople,
+  cleanEntityName,
   ENTITY_TYPES,
 }

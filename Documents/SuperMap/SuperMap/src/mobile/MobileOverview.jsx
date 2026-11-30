@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   OBJECT_KINDS, facetCounts, getDiscoveryIndex, readLocalVault,
-  searchIndex, setDiscoveryVault, startDiscoverySources, subscribePins, theaterLabel,
+  searchIndex, setDiscoveryVault, sourceMentions, startDiscoverySources, subscribePins,
+  theaterFromLabel, theaterLabel,
 } from '../features/batman/overview/discoveryIndex'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import { requestAddToCase } from '../features/batman/caseStore'
@@ -51,6 +52,11 @@ export default function MobileOverview() {
   const kindCounts = useMemo(() => Object.fromEntries(
     OBJECT_KINDS.map((entry) => [entry.id, index.records.filter((row) => row.kind === entry.id).length]),
   ), [index])
+  // The published records the open object was read out of, newest first.
+  const mentions = useMemo(
+    () => (selected ? sourceMentions(index, selected, 5) : []),
+    [index, selected],
+  )
   const sources = useMemo(
     () => facetCounts(index.records, 'source').slice(0, 8).map((entry) => ({
       ...entry,
@@ -185,6 +191,33 @@ export default function MobileOverview() {
             {selected.url ? (
               <a className="mob-row" href={selected.url} target="_blank" rel="noopener noreferrer">Open original</a>
             ) : null}
+            <div className="mob-batman-origin">
+              <p className="mob-card-kicker">Where this came from</p>
+              <p className="mob-card-meta">
+                {selected.theaterFrom === 'none'
+                  ? (selected.lat != null
+                    ? 'Global — its coordinates fall outside every theater box.'
+                    : 'No location was published with this record, so it sits in Global.')
+                  : `${theaterLabel(selected.theater)} — from ${theaterFromLabel(selected.theaterFrom)}${selected.theaterBecause ? ` (${selected.theaterBecause})` : ''}.`}
+              </p>
+              {selected.aliases?.length ? (
+                <p className="mob-card-meta">Also written {selected.aliases.join(', ')}</p>
+              ) : null}
+              {mentions.length ? (
+                <>
+                  <p className="mob-card-meta">Read out of these published records</p>
+                  {mentions.map((row) => (
+                    <button
+                      key={row.id} type="button" className="mob-batman-mention"
+                      onClick={() => setSelected(row)}
+                    >
+                      <span className="mob-row-title">{row.title}</span>
+                      <span className="mob-row-meta">{row.source}</span>
+                    </button>
+                  ))}
+                </>
+              ) : null}
+            </div>
             <button
               type="button"
               className="mob-row"

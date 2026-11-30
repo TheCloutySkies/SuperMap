@@ -33,7 +33,95 @@ export const OBJECT_KINDS = Object.freeze([
 const KIND_IDS = new Set(OBJECT_KINDS.map((kind) => kind.id))
 const ACCOUNTS_KEY = 'supermap.accounts.local.v1'
 
+/**
+ * Extraction writes "Spain", "Spain's" and "Spain’s" as three separate places.
+ * One place has to read as one place, so every name is compared by this key:
+ * the possessive, a leading article and the punctuation go, never the words.
+ */
+export function cleanName(value) {
+  return String(value || '')
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/'s$/i, '')
+    .replace(/^the\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function nameKey(value) {
+  return cleanName(value)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/** How a record's theater was decided, in words an analyst can check. */
+const THEATER_FROM_LABELS = {
+  'name hint': 'the place name the extractor read',
+  country: 'the country named with it',
+  'country code': 'the country code published with it',
+  'entity graph': 'the entity graph’s own theater field',
+  'signal region': 'the published signal’s region',
+  coordinates: 'the record’s published coordinates',
+  published: 'the published record',
+  none: 'nothing published with it',
+}
+
+export function theaterFromLabel(value) {
+  return THEATER_FROM_LABELS[value] || THEATER_FROM_LABELS.none
+}
+
+/** Where every theater in this scope came from, largest first. */
+export function theaterOrigins(records) {
+  const counts = new Map()
+  for (const row of Array.isArray(records) ? records : []) {
+    const value = row.theaterFrom || 'none'
+    counts.set(value, (counts.get(value) || 0) + 1)
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count, label: theaterFromLabel(value) }))
+    .sort((a, b) => b.count - a.count)
+}
+
+const FEED_KINDS = new Set(['article', 'xpost', 'event', 'signal'])
+
+let mentionMemo = { builtAt: null, rows: [] }
+
+/** The feed records' comparable text, normalised once per index build. */
+function mentionRows(index) {
+  if (mentionMemo.builtAt === index.builtAt) return mentionMemo.rows
+  const rows = []
+  for (const row of index.records) {
+    if (!FEED_KINDS.has(row.kind)) continue
+    rows.push({ row, hay: nameKey(`${row.title} ${row.summary}`) })
+  }
+  mentionMemo = { builtAt: index.builtAt, rows }
+  return rows
+}
+
+/**
+ * The extraction trail: the published records whose text named this object.
+ * This is where a place, person or theater was read from, and each one opens.
+ */
+export function sourceMentions(index, object, limit = 6) {
+  if (!object || !index?.records) return []
+  const key = nameKey(object.title)
+  if (key.length < 3) return []
+  const out = []
+  for (const entry of mentionRows(index)) {
+    if (entry.row.id === object.id || !entry.hay.includes(key)) continue
+    out.push(entry.row)
+    if (out.length >= limit) break
+  }
+  return out
+}
+
 function num(value, fallback = null) {
+  // A missing coordinate or score is missing, not zero: Number(null) is 0,
+  // which used to place every record without coordinates at 0,0 in Africa.
+  if (value == null || value === '') return fallback
   const n = Number(value)
   return Number.isFinite(n) ? n : fallback
 }
@@ -51,6 +139,12 @@ function atOf(...values) {
 
 function record(entry) {
   if (!entry || !entry.id || !entry.title) return null
+  const lat = num(entry.lat)
+  const lon = num(entry.lon)
+  // A theater given by its feed wins; otherwise the record's own coordinates
+  // decide it, and only then is there nothing to say.
+  const computed = !entry.theater && lat != null && lon != null ? regionForPoint(lon, lat) : null
+  const theater = entry.theater || computed || 'global'
   return {
     id: String(entry.id),
     kind: KIND_IDS.has(entry.kind) ? entry.kind : 'document',
@@ -59,12 +153,21 @@ function record(entry) {
     source: String(entry.source || '').slice(0, 80),
     sourceId: entry.sourceId ? String(entry.sourceId).slice(0, 120) : null,
     url: entry.url ? String(entry.url).slice(0, 600) : null,
-    lat: num(entry.lat),
-    lon: num(entry.lon),
+    lat,
+    lon,
     t: num(entry.t),
     tags: (Array.isArray(entry.tags) ? entry.tags : []).slice(0, 8).map((tag) => String(tag).slice(0, 24)),
     confidence: Math.min(1, Math.max(0, num(entry.confidence, 0.6))),
-    theater: String(entry.theater || (entry.lat != null ? regionForPoint(entry.lon, entry.lat) : 'global')),
+    theater,
+    // Only a theater that is not Global has a reason worth reading out.
+    theaterFrom: theater === 'global'
+      ? 'none'
+      : (entry.theaterFrom || (computed ? 'coordinates' : 'published')),
+    theaterBecause: entry.theaterBecause ? String(entry.theaterBecause).slice(0, 60) : null,
+    aliases: (Array.isArray(entry.aliases) ? entry.aliases : [])
+      .map((alias) => String(alias).trim().slice(0, 60))
+      .filter((alias, i, all) => alias && alias !== String(entry.title) && all.indexOf(alias) === i)
+      .slice(0, 4),
     ref: entry.ref || null,
   }
 }
@@ -144,11 +247,36 @@ function fromSignals(signals) {
       tags: [domain?.plain || signal.domain, ...(signal.tags || [])].filter(Boolean),
       confidence: signal.confidence,
       theater: signal.region,
+      theaterFrom: signal.region ? 'signal region' : undefined,
       ref: { source: signal.source || 'signal', sourceId: signal.id, url: signal.link || null, signal },
     })
     if (item) out.push(item)
   }
   return out
+}
+
+/**
+ * The published entities snapshot can be older than the API's theater hints, so
+ * a place name that belongs to a theater is read here the same way the API
+ * reads it. Specific theaters come first, so Moscow stays in Ukraine.
+ */
+const NAME_THEATERS = [
+  ['ukraine', /ukrain|russia|moscow|kyiv|kiev|donetsk|kharkiv|odesa|belgorod/i],
+  ['mideast', /israel|gaza|iran|lebanon|syria|yemen|hezbollah|hamas/i],
+  ['pacific', /taiwan|china|beijing|japan|tokyo|korea|philippines/i],
+  ['southAsia', /india|pakistan|kashmir|afghan|kabul|bangladesh/i],
+  ['africa', /congo|sudan|nigeria|sahel|ethiopia|somalia|mali|libya|kenya/i],
+  ['americas', /united states|washington|pentagon|mexico|brazil|venezuela|colombia/i],
+  ['baltic', /poland|baltic|estonia|latvia|lithuania|stockholm|finland|nato/i],
+  ['europe', /europe|eurozone|spain|france|german|italy|portug|netherlands|belgium|austria|switzer|greece|ireland|united kingdom|britain|london|england|scotland|wales|madrid|barcelona|paris|berlin|rome|lisbon|vienna|amsterdam|athens|dublin|prague|budapest|warsaw|zurich|milan|munich|brussels|copenhagen|oslo|helsinki|reykjavik|cyprus|malta/i],
+]
+
+/** The theater a published name is known to sit in, for records the API left Global. */
+export function theaterForName(name) {
+  const value = String(name || '')
+  if (value.length < 2) return null
+  for (const [theater, pattern] of NAME_THEATERS) if (pattern.test(value)) return theater
+  return null
 }
 
 /** Map the database's entity types onto the navigator's object kinds. */
@@ -161,25 +289,90 @@ export function entityKind(type) {
 }
 
 function fromEntities(payload) {
-  const out = []
   const rows = Array.isArray(payload?.entities) ? payload.entities : (Array.isArray(payload) ? payload : [])
+  const groups = new Map()
   for (const row of rows) {
     const kind = entityKind(row?.type)
     if (!kind || !row.name) continue
+    const key = nameKey(row.name)
+    if (key.length < 2) continue
+    const groupKey = `${kind}:${key}`
+    const group = groups.get(groupKey) || {
+      key: groupKey, kind, names: new Map(), spellings: new Set(), aliases: new Set(), types: new Set(),
+      events: 0, lastSeen: null, lat: null, lon: null, theater: null,
+      theaterFrom: null, theaterBecause: null,
+    }
+    const display = cleanName(row.name)
+    if (display) group.names.set(display, (group.names.get(display) || 0) + 1)
+    // Keep the spellings that were published ("Spain's", "Spain’s") so the
+    // record can say which names folded into this one — one line per name, not
+    // one per apostrophe glyph.
+    const spelling = String(row.name)
+      .replace(/[\u2018\u2019\u02bc]/g, "'")
+      .replace(/[\s,.;:]+$/, '')
+      .trim()
+    if (spelling) group.spellings.add(spelling)
+    for (const alias of Array.isArray(row.aliases) ? row.aliases : []) {
+      const clean = cleanName(alias)
+      if (clean && nameKey(clean) === key) group.aliases.add(clean)
+    }
+    group.events += num(row.eventCount, 0)
+    const seen = num(row.lastSeen)
+    if (seen != null && (group.lastSeen == null || seen > group.lastSeen)) group.lastSeen = seen
+    if (group.lat == null && num(row.lat) != null) group.lat = num(row.lat)
+    if (group.lon == null && num(row.lon) != null) group.lon = num(row.lon)
+    if (num(row.lat) != null && !group.theaterFrom) {
+      group.theaterFrom = 'coordinates'
+      group.theaterBecause = null
+    }
+    if (row.theater && row.theater !== 'global' && !group.theater) {
+      group.theater = row.theater
+      group.theaterFrom = row.theaterFrom || 'entity graph'
+      group.theaterBecause = row.theaterBecause || null
+    }
+    if (row.type) group.types.add(String(row.type))
+    groups.set(groupKey, group)
+  }
+
+  const out = []
+  for (const group of groups.values()) {
+    const title = [...group.names.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0]?.[0] || ''
+    if (!title) continue
+    // A record's own coordinates decide its theater before its name does.
+    if (!group.theater && group.theaterFrom !== 'coordinates') {
+      const hinted = theaterForName(title)
+      if (hinted) {
+        group.theater = hinted
+        group.theaterFrom = 'name hint'
+        group.theaterBecause = title
+      }
+    }
+    const type = [...group.types][0] || 'place'
+    const aliases = [...group.spellings]
+      .filter((name) => name !== title && nameKey(name) === nameKey(title))
+      .slice(0, 3)
     const item = record({
-      id: `entity:${row.id || `${row.type}:${row.name}`}`,
-      kind,
-      title: row.name,
-      summary: `${row.type}${row.eventCount ? ` · ${row.eventCount} published event${row.eventCount === 1 ? '' : 's'}` : ''}${row.aliases?.length ? ` · also ${row.aliases.slice(0, 3).join(', ')}` : ''}`,
+      id: `entity:${group.key}`,
+      kind: group.kind,
+      title,
+      summary: `${type}${group.events ? ` · ${group.events} published event${group.events === 1 ? '' : 's'}` : ''}${aliases.length ? ` · also ${aliases.join(', ')}` : ''}`,
       source: 'extracted from published reports',
-      sourceId: row.id,
-      lat: row.lat,
-      lon: row.lon,
-      t: row.lastSeen,
-      tags: [row.type, ...(row.aliases || []).slice(0, 3)],
-      confidence: Math.min(0.95, 0.55 + Math.min(5, row.eventCount || 0) * 0.08),
-      theater: row.theater,
-      ref: { source: 'entity graph', sourceId: row.id, url: null, entity: row },
+      sourceId: group.key,
+      lat: group.lat,
+      lon: group.lon,
+      t: group.lastSeen,
+      tags: [type, ...[...group.aliases].filter((alias) => alias !== title).slice(0, 3)],
+      confidence: Math.min(0.95, 0.55 + Math.min(5, group.events) * 0.08),
+      theater: group.theater,
+      theaterFrom: group.theaterFrom,
+      theaterBecause: group.theaterBecause,
+      aliases,
+      ref: {
+        source: 'entity graph',
+        sourceId: group.key,
+        url: null,
+        entity: { id: group.key, name: title, type, eventCount: group.events, aliases },
+      },
     })
     if (item) out.push(item)
   }
@@ -193,11 +386,12 @@ function fromAttributedSources(payload) {
   const features = Array.isArray(payload?.news?.features) ? payload.news.features : []
   const posts = Array.isArray(payload?.osintX) ? payload.osintX : []
   const add = (name, source, tag) => {
-    const clean = String(name || '').replace(/^@/, '').trim()
-    if (clean.length < 2 || clean.length > 80 || seen.has(clean.toLowerCase())) return
-    seen.add(clean.toLowerCase())
+    const clean = cleanName(String(name || '').replace(/^@/, ''))
+    const key = nameKey(clean)
+    if (key.length < 2 || clean.length > 80 || seen.has(key)) return
+    seen.add(key)
     const item = record({
-      id: `org:ref:${clean.toLowerCase()}`,
+      id: `org:ref:${key}`,
       kind: 'org',
       title: clean,
       summary: `Mentioned as ${source} in the published feed.`,
@@ -354,6 +548,31 @@ export function readLocalVault() {
   return readVault()
 }
 
+/**
+ * "EMSC" and "emsc" are one outlet, the same way a place and its possessive
+ * are one place: a source is folded onto its most published spelling.
+ */
+function foldSourceCase(records) {
+  const spellings = new Map()
+  for (const row of records) {
+    if (!row.source) continue
+    const key = row.source.toLowerCase()
+    const entry = spellings.get(key) || new Map()
+    entry.set(row.source, (entry.get(row.source) || 0) + 1)
+    spellings.set(key, entry)
+  }
+  const best = new Map()
+  for (const [key, entry] of spellings) {
+    const pick = [...entry.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
+    if (pick) best.set(key, pick[0])
+  }
+  for (const row of records) {
+    const pick = row.source ? best.get(row.source.toLowerCase()) : null
+    if (pick) row.source = pick
+  }
+  return records
+}
+
 let cached = { key: '', records: [], fuse: null }
 
 /** Build (or reuse) the index from the current store state. */
@@ -387,7 +606,7 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
   ]) {
     if (item && !deduped.has(item.id)) deduped.set(item.id, item)
   }
-  const records = [...deduped.values()].sort((a, b) => (b.t || 0) - (a.t || 0))
+  const records = foldSourceCase([...deduped.values()].sort((a, b) => (b.t || 0) - (a.t || 0)))
   cached = {
     key,
     records,

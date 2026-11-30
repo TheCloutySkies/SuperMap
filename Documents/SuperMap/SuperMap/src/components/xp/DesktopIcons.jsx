@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import XpIcon from './XpIcon'
+import { modeIcon } from './doorIcons'
 import { visibleModes } from '../../features/accounts/menuCatalog'
 import { useSuperMapAccount } from '../../features/accounts/SuperMapAccounts'
 import { PANEL_PREVIEWS } from '../operations/panels/panelRegistry'
@@ -31,20 +32,6 @@ const SHORTCUTS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', view: 'home' },
   { id: 'vault', label: 'My Vault', icon: 'vault', vault: true },
 ]
-
-const MODE_ICONS = {
-  HOME: 'dashboard',
-  MAPS: 'maps',
-  CRIME: 'crime',
-  WEATHER: 'weather',
-  BATMAN: 'batman',
-  FEEDS: 'news',
-  BULLETIN: 'bulletin',
-  TOOLS: 'tools',
-  RESOURCES: 'resources',
-  REPORTS: 'reports',
-  SETTINGS: 'settings',
-}
 
 const ARROWS = {
   ArrowLeft: [-1, 0],
@@ -80,7 +67,7 @@ export default function DesktopIcons({ onMode, onView, onOpenApplet, onRefresh }
     ...visibleModes().filter((mode) => mode.id !== 'HOME').map((mode) => ({
       id: mode.id.toLowerCase(),
       label: mode.label,
-      icon: MODE_ICONS[mode.id] || 'folder',
+      icon: modeIcon(mode.id),
       mode: mode.id,
     })),
     ...previews,

@@ -239,7 +239,7 @@ export default function CasesWorkspace() {
           <p>
             A case holds the people, articles, posts, places and tracks around one question, the links
             between them, a timeline and a report. Create one above, or send evidence from anywhere in
-            Batman Mode with <b>Add to Batman Mode case</b>.
+            Batman Mode with <b>Add to case</b>.
           </p>
         </section>
       ) : (

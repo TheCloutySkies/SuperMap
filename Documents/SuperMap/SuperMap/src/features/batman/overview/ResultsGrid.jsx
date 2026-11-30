@@ -127,6 +127,8 @@ export default function ResultsGrid({ rows, active, selectedId, onSelect, onClea
                       requestAddToCase({
                         title: row.title, summary: row.summary, type: row.kind,
                         source: row.source, url: row.url, id: row.sourceId || row.id,
+                        // Two copies of one record are one node, not two.
+                        canonicalKey: row.canonicalKey || row.id,
                         tags: row.tags, timestampMs: row.t, lat: row.lat, lon: row.lon,
                       })
                     }}

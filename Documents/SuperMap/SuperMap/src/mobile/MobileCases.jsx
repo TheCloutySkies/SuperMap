@@ -128,7 +128,7 @@ export default function MobileCases() {
               ))}
             </ul>
           ) : (
-            <p className="mob-card-text">Nothing in this case yet. Add what you saved on the map or in GPN.</p>
+            <p className="mob-card-text">Nothing in this case yet. Add what you saved on the map or in GPN, or a record from Batman Mode Overview.</p>
           )}
 
           <button
@@ -194,7 +194,8 @@ export default function MobileCases() {
         <section className="mob-card">
           <p className="mob-card-kicker">Cases</p>
           <p className="mob-card-text">
-            No cases yet. A story, a pin or a saved place can be added to a case from its ⋯ menu, and it appears here.
+            No cases yet. A story, a pin or a saved place can be added to a case from its ⋯ menu, or a
+            record from Batman Mode Overview, and it appears here.
           </p>
         </section>
       )}

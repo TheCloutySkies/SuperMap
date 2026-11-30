@@ -164,13 +164,20 @@ export default function OverviewView({ onGoCases }) {
   return (
     <div className="gm-console">
       <div className="gm-app-tabs" role="tablist" aria-label="Batman Mode applications">
-        <button type="button" className="is-on" role="tab" aria-selected="true">Search</button>
+        <button
+          type="button"
+          className={lensOpen ? '' : 'is-on'}
+          role="tab"
+          aria-selected={!lensOpen}
+          onClick={() => setLensOpen(false)}
+        >
+          Search
+        </button>
         <button type="button" role="tab" aria-selected={lensOpen} onClick={() => setLensOpen(true)}>Situation</button>
         <button type="button" role="tab" aria-selected="false" onClick={() => {
           const withCoords = index.records.filter((row) => row.lat != null)
           if (withCoords.length) openInMap(withCoords[0])
         }}>Map</button>
-        <button type="button" role="tab" aria-selected="false" onClick={() => selected && setSelected(selected)}>Browser</button>
         <button type="button" className="gm-app-cases" onClick={onGoCases}>Cases</button>
       </div>
 

@@ -23,7 +23,7 @@ export const OBJECT_KINDS = Object.freeze([
   { id: 'event', label: 'Events', icon: 'MapPin' },
   { id: 'signal', label: 'Signals', icon: 'Radio' },
   { id: 'person', label: 'People', icon: 'User' },
-  { id: 'org', label: 'Organizations', icon: 'Building2' },
+  { id: 'org', label: 'Organisations', icon: 'Building2' },
   { id: 'location', label: 'Locations', icon: 'Globe' },
   { id: 'document', label: 'Documents', icon: 'FolderOpen' },
   { id: 'pin', label: 'Community pins', icon: 'Crosshair' },

@@ -19,6 +19,9 @@ import './overview/overview.css'
 
 const VIEW_KEY = 'supermap.batman.view.v1'
 
+/** The tab strip says words; the view id and the stored order stay lowercase. */
+const VIEW_LABELS = { overview: 'Overview', cases: 'Cases', reports: 'Reports' }
+
 function savedView() {
   try {
     return localStorage.getItem(VIEW_KEY) === 'cases' ? 'cases' : 'overview'
@@ -31,7 +34,7 @@ function initialView(view) {
   if (view === 'batman-cases') return 'cases'
   if (view === 'batman-overview') return 'overview'
   if (view === 'batman-reports' || view === 'report-maker') return 'reports'
-  return savedView() // /batman and the legacy /strategic alias honor the last view
+  return savedView() // a bare mode path honors the view last opened
 }
 
 export default function BatmanView({ view }) {
@@ -53,7 +56,7 @@ export default function BatmanView({ view }) {
           <p>Explore what is published, then build the case. {user ? `Signed in as ${user.email || user.uid}.` : 'Sign in to save cases to your account.'}</p>
         </div>
         <DraggableTabs
-          tabs={viewOrder}
+          tabs={viewOrder.map((id) => ({ id, label: VIEW_LABELS[id] || id }))}
           active={tab}
           onChange={choose}
           onReorder={reorderViews}

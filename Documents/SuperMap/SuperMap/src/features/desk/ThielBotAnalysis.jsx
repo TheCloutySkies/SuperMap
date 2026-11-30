@@ -16,7 +16,7 @@ import '../batman/batman.css'
 import '../batman/overview/overview.css'
 import './thielbot.css'
 
-export default function ThielBotAnalysis() {
+export default function ThielBotAnalysis({ embedded = false }) {
   const navigate = useNavigate()
   const [version, setVersion] = useState(0)
   const [seed, setSeed] = useState(null)
@@ -62,15 +62,19 @@ export default function ThielBotAnalysis() {
 
   return (
     <div className="batman-mode xp-dark-island thielbot">
-      <header className="batman-head">
-        <div className="batman-title">
-          <h1><Scale size={16} strokeWidth={1.5} aria-hidden /> ThielBot Analysis</h1>
-          <p>
-            Ask about what the desk publishes. Every answer cites the records it was read from —
-            {' '}{index.records.length} indexed, all from published sources.
-          </p>
-        </div>
-      </header>
+      {/* On a phone the shell already says where you are, so the panel drops
+          its own title rather than printing it twice. */}
+      {embedded ? null : (
+        <header className="batman-head">
+          <div className="batman-title">
+            <h1><Scale size={16} strokeWidth={1.5} aria-hidden /> ThielBot Analysis</h1>
+            <p>
+              Ask about what the desk publishes. Every answer cites the records it was read from —
+              {' '}{index.records.length} indexed, all from published sources.
+            </p>
+          </div>
+        </header>
+      )}
       <div className="thielbot-body">
         <AskDesk index={index} onOpen={openRecord} seed={seed} />
       </div>

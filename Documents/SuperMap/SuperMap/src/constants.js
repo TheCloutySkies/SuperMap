@@ -21,7 +21,10 @@ export const STRATEGIC_VIEW_ID = 'strategic'
 /** Batman: the investigation workspace — cases, evidence board, timeline, report. */
 export const BATMAN_VIEW_ID = 'batman'
 export function isBatmanView(viewId) {
-  return viewId === BATMAN_VIEW_ID || viewId === 'batman-overview' || viewId === 'batman-cases'
+  // Reports is a view inside the mode, so /batman/reports is the mode too; without
+  // it the shell did not render at all and the Reports tab emptied the page.
+  return viewId === BATMAN_VIEW_ID || viewId === 'batman-overview'
+    || viewId === 'batman-cases' || viewId === 'batman-reports'
 }
 
 export function resolveCrimeViewId(viewId) {

@@ -138,14 +138,20 @@ export function edgeOf({
 /** The node kind a source item becomes when it is sent to a case. */
 export function kindForItem(item) {
   const type = String(item?.type || item?.kind || '').toLowerCase()
-  if (type.includes('x') || type.includes('tweet') || type.includes('post')) return 'xpost'
+  // A kind both lists share is kept as it is: a person filed from the record
+  // panel is a person in the case, not a note about one. Without this, "text"
+  // matched the x/tweet rule below and was filed as an X post.
+  if (NODE_KIND_IDS.includes(type)) return type
+  // The desk's own ids that are not node kinds still name a thing.
+  if (type.includes('pin') || type.includes('place')) return 'location'
+  if (type === 'case') return item?.url ? 'link' : 'text'
+  if (type.includes('xpost') || type.includes('tweet') || type.includes('twitter') || type.includes('post')) return 'xpost'
   if (type.includes('aircraft')) return 'aircraft'
   if (type.includes('ship') || type.includes('vessel')) return 'vessel'
-  if (type.includes('pin') || type === 'location' || type === 'place') return 'location'
   if (type.includes('event') || type.includes('conflict')) return 'event'
   if (type.includes('signal')) return 'signal'
   if (type.includes('video')) return 'link'
-  if (type.includes('news') || type.includes('article') || item?.url) return 'article'
+  if (type.includes('news') || type.includes('article') || type.includes('document') || item?.url) return 'article'
   return 'text'
 }
 

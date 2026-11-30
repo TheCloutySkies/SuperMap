@@ -4,6 +4,7 @@
  * Same discovery store and case actions as the desktop view.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   OBJECT_KINDS, facetCounts, getDiscoveryIndex, readLocalVault,
   searchIndex, setDiscoveryVault, sourceMentions, startDiscoverySources, subscribePins,
@@ -21,6 +22,7 @@ function when(ms) {
 }
 
 export default function MobileOverview() {
+  const navigate = useNavigate()
   const { user, vault } = useSuperMapAccount()
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('')
@@ -191,6 +193,22 @@ export default function MobileOverview() {
             {selected.url ? (
               <a className="mob-row" href={selected.url} target="_blank" rel="noopener noreferrer">Open original</a>
             ) : null}
+            {selected.lat != null && selected.lon != null ? (
+              <button
+                type="button"
+                className="mob-row"
+                onClick={() => {
+                  // The record opens where it is read: on the map under its pin.
+                  window.dispatchEvent(new CustomEvent('supermap:show-place', {
+                    detail: { lat: selected.lat, lon: selected.lon, title: selected.title },
+                  }))
+                  closeDetail()
+                  navigate('/maps/osint')
+                }}
+              >
+                Show on map
+              </button>
+            ) : null}
             <div className="mob-batman-origin">
               <p className="mob-card-kicker">Where this came from</p>
               <p className="mob-card-meta">
@@ -225,6 +243,8 @@ export default function MobileOverview() {
                 requestAddToCase({
                   title: selected.title, summary: selected.summary, type: selected.kind,
                   source: selected.source, url: selected.url, id: selected.sourceId || selected.id,
+                  // Two copies of one record are one node, not two.
+                  canonicalKey: selected.canonicalKey || selected.id,
                   tags: selected.tags, timestampMs: selected.t, lat: selected.lat, lon: selected.lon,
                 })
                 closeDetail()

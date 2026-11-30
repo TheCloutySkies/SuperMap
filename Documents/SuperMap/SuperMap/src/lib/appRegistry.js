@@ -67,7 +67,7 @@ export const DOORS = Object.freeze([
   { id: 'weather', title: 'Weather', path: '/weather', aliases: [], mode: APP_MODES.WEATHER },
   { id: 'batman-overview', title: 'Batman Overview', path: '/batman/overview', aliases: ['/batman'], mode: APP_MODES.BATMAN },
   { id: 'batman-cases', title: 'Cases', path: '/batman/cases', aliases: [], mode: APP_MODES.BATMAN },
-  { id: 'batman-reports', title: 'Mode reports', path: '/batman/reports', aliases: [], mode: APP_MODES.BATMAN },
+  { id: 'batman-reports', title: 'Case reports', path: '/batman/reports', aliases: [], mode: APP_MODES.BATMAN },
   { id: 'thielbot', title: 'ThielBot Analysis', path: '/thielbot', aliases: ['/strategic', '/situation'], mode: APP_MODES.BATMAN },
   { id: 'news-feeds', title: 'News', path: '/news', aliases: ['/news/osint'], mode: APP_MODES.FEEDS },
   { id: 'recent-videos', title: 'Recent videos', path: '/news/videos', aliases: [], mode: APP_MODES.FEEDS },

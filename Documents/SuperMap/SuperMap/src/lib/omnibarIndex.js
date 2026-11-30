@@ -97,6 +97,16 @@ export const OMNIBAR_CORE_ENTRIES = Object.freeze([
     weight: 10,
   },
   {
+    id: 'mode-thielbot',
+    label: 'ThielBot Analysis',
+    category: 'Mode',
+    keywords: ['thielbot', 'thielbot analysis', 'ask', 'question', 'answer', 'desk', 'assistant', 'cited records'],
+    synonyms: ['ask the desk', 'strategic', 'situation'],
+    action: 'navigate',
+    viewId: 'thielbot',
+    weight: 9,
+  },
+  {
     id: 'mode-strategic',
     label: 'Strategic signals',
     category: 'Mode',

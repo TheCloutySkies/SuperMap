@@ -162,24 +162,35 @@
 .batman-mode .batman-ai-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .batman-mode .batman-ai-notes li { background: var(--gm-surface); border: 1px solid var(--gm-border); border-radius: var(--gm-radius); padding: 8px 10px; font-size: 12px; }
 
-/* Case picker and shared case */
-.batman-mode .batman-modal-scrim { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: rgba(5,8,12,.8); }
-.batman-mode .batman-modal {
-  width: min(460px, 92vw); max-height: 84vh; overflow: auto; padding: 16px; border-radius: var(--gm-radius);
-  border: 1px solid var(--gm-border); background: var(--gm-surface); color: var(--gm-ink); display: flex; flex-direction: column; gap: 10px;
+/* Case picker and shared case: the picker is a portal on <body> and the shared
+   page sits in its own shell, both outside the mode's wrapper, so they carry the
+   console's palette instead of inheriting it — otherwise the modal arrived
+   unstyled at the end of the page. */
+.batman-modal-scrim, .batman-modal, .batman-shared-shell {
+  --gm-bg: #0e1116; --gm-surface: #151a21; --gm-surface-2: #1b2129;
+  --gm-border: #2a323d; --gm-ink: #e6eaef; --gm-dim: #9aa7b4;
+  --gm-accent: #4a90d9; --gm-danger: #c0392b; --gm-radius: 3px;
+  --gm-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
 }
-.batman-mode .batman-modal-head { display: flex; justify-content: space-between; align-items: center; }
-.batman-mode .batman-modal-head h3 { font-size: 13px; }
-.batman-mode .batman-modal-item { margin: 0; font-size: 12px; color: var(--gm-dim); }
-.batman-mode .batman-new-case { display: flex; gap: 6px; }
-.batman-mode .batman-case-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.batman-mode .batman-case-pick button {
+.batman-modal-scrim { position: fixed; inset: 0; z-index: 10001; display: grid; place-items: center; background: rgba(5,8,12,.8); }
+.batman-modal {
+  width: min(460px, 92vw); max-height: 84vh; overflow: auto; padding: 16px; border-radius: var(--gm-radius);
+  border: 1px solid var(--gm-border); background: var(--gm-surface); color: var(--gm-ink);
+  font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.batman-modal-head { display: flex; justify-content: space-between; align-items: center; }
+.batman-modal-head h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.batman-modal-item { margin: 0; font-size: 12px; color: var(--gm-dim); }
+.batman-new-case { display: flex; gap: 6px; }
+.batman-case-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.batman-case-pick button {
   width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px;
   border-radius: var(--gm-radius); border: 1px solid var(--gm-border); background: var(--gm-bg); color: var(--gm-ink); cursor: pointer;
 }
-.batman-mode .batman-case-pick button:hover { border-color: var(--gm-accent); }
-.batman-mode .batman-case-pick em { color: var(--gm-dim); font-size: 11px; }
-.batman-mode .batman-shared-shell { position: fixed; inset: 0; z-index: 9995; overflow: auto; background: var(--gm-bg); }
+.batman-case-pick button:hover { border-color: var(--gm-accent); }
+.batman-case-pick em { color: var(--gm-dim); font-size: 11px; }
+.batman-shared-shell { position: fixed; inset: 0; z-index: 9995; overflow: auto; background: var(--gm-bg); }
 
 /* Reused strategic components inside Batman Mode: neutralise the old console glow. */
 .batman-mode .console-head, .batman-mode .console-body, .batman-mode .console-main { background: transparent; }
@@ -198,3 +209,15 @@
   .batman-mode .batman-inspector { max-height: none; }
   .batman-mode .batman-head { padding: 10px; }
 }
+
+
+/* The Reports desk is the XP paper form, not a console panel: it sits on a
+   sheet so its dark-blue headings stay readable inside the noir shell, and the
+   phone shows the same sheet. */
+.bm-reports {
+  min-height: 100%;
+  padding: 12px 16px;
+  background: #ece9df;
+  color: #16181d;
+}
+.bm-reports .xp-list-title, .bm-reports .xp-list-desc { color: #16181d; }

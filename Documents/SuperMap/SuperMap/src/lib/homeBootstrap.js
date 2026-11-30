@@ -114,6 +114,40 @@ export async function apiGetJson(path, { timeoutMs = HOME_FETCH_TIMEOUT_MS, etag
   throw lastError || new Error('Request failed')
 }
 
+/**
+ * POST JSON to the API, trying each candidate base.
+ * Same bases and the same retry as a GET, because a sleeping Render instance
+ * answers neither one until it has woken.
+ * @returns {Promise<{ data?: any, base?: string }>}
+ */
+export async function apiPostJson(path, body, { timeoutMs = HOME_FETCH_TIMEOUT_MS, signal } = {}) {
+  const bases = apiBases()
+  let lastError = null
+  for (const base of bases) {
+    const ctrl = new AbortController()
+    const unlink = linkSignal(signal, ctrl)
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+    try {
+      const res = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+        signal: ctrl.signal,
+        cache: 'no-store',
+        mode: 'cors',
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return { data: await res.json(), base }
+    } catch (err) {
+      lastError = err
+    } finally {
+      clearTimeout(timer)
+      unlink()
+    }
+  }
+  throw lastError || new Error('Request failed')
+}
+
 /** Fire-and-forget wake so a Render cold start overlaps JS/React boot. */
 export function wakeApiEarly() {
   if (typeof fetch !== 'function') return

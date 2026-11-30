@@ -14,6 +14,7 @@ import {
 import FacetRail from './FacetRail'
 import ResultsGrid from './ResultsGrid'
 import ObjectBrowser from './ObjectBrowser'
+import AskDesk from '../AskDesk'
 import StrategicLens from './StrategicLens'
 import DataFreshness from '../../../components/DataFreshness'
 import { subscribeHome, startHomePolling } from '../../../lib/homeStore'
@@ -219,6 +220,8 @@ export default function OverviewView({ onGoCases }) {
         <div className="gm-situation-meta"><DataFreshness /></div>
         {lensOpen ? <StrategicLens onAddToCase={requestAddToCase} /> : null}
       </section>
+
+      <AskDesk index={index} onOpen={setSelected} />
 
       <div className="gm-panes">
         <FacetRail

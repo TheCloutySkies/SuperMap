@@ -1,0 +1,7 @@
+/* ThielBot Analysis — the desk's own door, at full width. Scoped to .thielbot. */
+.thielbot { display: flex; flex-direction: column; min-height: 100%; }
+.thielbot .thielbot-body { padding: 0 16px 24px; max-width: 900px; }
+.thielbot .gm-ask { border-bottom: 0; }
+.thielbot .gm-ask-form { padding: 12px 0; }
+.thielbot .gm-ask-answer { padding: 12px 0 0; }
+.thielbot .gm-ask-text { font-size: 14px; line-height: 1.6; }

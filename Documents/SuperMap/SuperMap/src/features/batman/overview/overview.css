@@ -223,3 +223,28 @@
   }
   .batman-mode .batman-board { min-height: 60vh; }
 }
+
+
+/* ThielBot Analysis panel: one question, the answer, and what it cited */
+.batman-mode .gm-ask { border-bottom: 1px solid var(--gm-border); background: var(--gm-surface); }
+.batman-mode .gm-ask-form {
+  display: flex; gap: 8px; align-items: center; padding: 9px 16px;
+  border: 0; background: none;
+}
+.batman-mode .gm-ask-form > svg { color: var(--gm-accent); flex: none; }
+.batman-mode .gm-ask-form input { flex: 1; min-width: 0; padding: 7px 10px; }
+.batman-mode .gm-ask-form button[disabled] { opacity: .55; cursor: default; }
+.batman-mode .gm-ask-answer { padding: 0 16px 10px; display: flex; flex-direction: column; gap: 7px; }
+.batman-mode .gm-ask-text { margin: 0; font-size: 12px; line-height: 1.55; color: var(--gm-ink); white-space: pre-line; }
+.batman-mode .gm-ask-cites { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.batman-mode .gm-chip {
+  border: 1px solid var(--gm-border); background: var(--gm-surface-2); color: var(--gm-ink);
+  border-radius: var(--gm-radius); padding: 3px 8px; cursor: pointer; font: inherit; font-size: 11px;
+  max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.batman-mode .gm-chip:hover { border-color: var(--gm-accent); }
+.batman-mode .gm-badge {
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius); padding: 2px 7px;
+  font-family: var(--gm-mono); font-size: 10px; color: var(--gm-dim); text-transform: uppercase;
+}
+.batman-mode .gm-ask-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 11px; }

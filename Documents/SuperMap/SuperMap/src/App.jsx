@@ -39,6 +39,7 @@ import { refreshHomeNow } from './lib/homeStore'
 import CrimeIntelligenceView from './components/CrimeIntelligenceView'
 import WeatherView from './components/WeatherView'
 import BatmanView from './features/batman/BatmanView'
+import ThielBotAnalysis from './features/desk/ThielBotAnalysis'
 import CasePickerHost from './features/batman/CasePicker'
 import SharedCaseView from './features/batman/SharedCaseView'
 import MapView from './components/MapView'
@@ -128,7 +129,9 @@ function App() {
   const footerMode = appMode
 
   useEffect(() => {
-    document.title = isBatmanView(activeView) ? 'Batman Mode · Good Palantir' : 'Good Palantir'
+    document.title = isBatmanView(activeView)
+      ? 'Batman Mode · Good Palantir'
+      : activeView === 'thielbot' ? 'ThielBot Analysis · Good Palantir' : 'Good Palantir'
   }, [activeView])
 
   useEffect(() => {
@@ -429,6 +432,7 @@ function App() {
   const isWeatherPage = isWeatherView(activeView)
   const isStrategicPage = activeView === 'strategic' // legacy alias; routes redirect to Batman Overview
   const isBatmanPage = isBatmanView(activeView)
+  const isDeskAnalysis = activeView === 'thielbot'
   const isFeedView = ['news-feeds', 'recent-videos', 'osint-x', 'advanced-search', 'broadcasts'].includes(activeView)
   const isSettingsView = activeView === 'settings'
   const tabVisibility = getTabVisibility()
@@ -714,6 +718,11 @@ function App() {
             <BatmanView key={activeView} view={activeView} />
           </div>
         )}
+        {isDeskAnalysis && (
+          <div className="main-content-scroll main-content-scroll--batman">
+            <ThielBotAnalysis />
+          </div>
+        )}
         {activeView === 'osint-x' && (
           <OsintXView keywordFilter={searchQuery} onClearFilter={() => setSearchQuery('')} onPinnedToMap={handlePinnedToMap} />
         )}
@@ -876,7 +885,7 @@ function App() {
             onRefresh={() => refreshHomeNow({ force: true })}
             onAbout={() => setWelcomeOpen(true)}
           />
-          <main className={`main${isMobileLayout ? ' main--mobile' : ''}${footerTransition ? ' main--y2k-transition' : ''} ${activeView === 'home' ? 'main--operations' : ''} ${isMapView ? 'main--map xp-dark-island' : ''} ${isBatmanPage ? 'main--batman xp-dark-island' : ''} ${isCrimeView ? 'main--crime' : ''}`}>
+          <main className={`main${isMobileLayout ? ' main--mobile' : ''}${footerTransition ? ' main--y2k-transition' : ''} ${activeView === 'home' ? 'main--operations' : ''} ${isMapView ? 'main--map xp-dark-island' : ''} ${(isBatmanPage || isDeskAnalysis) ? 'main--batman xp-dark-island' : ''} ${isCrimeView ? 'main--crime' : ''}`}>
             {mainContent}
           </main>
         </XpWindow>

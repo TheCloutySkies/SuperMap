@@ -83,6 +83,7 @@ const VIEW_TO_PATH = Object.freeze({
   settings: '/settings',
   accounts: '/accounts',
   'search-results': '/search',
+  thielbot: '/thielbot',
 })
 
 const PATH_TO_VIEW = Object.freeze({
@@ -109,6 +110,7 @@ const PATH_TO_VIEW = Object.freeze({
   '/settings': 'settings',
   '/accounts': 'accounts',
   '/search': 'search-results',
+  '/thielbot': 'thielbot',
 })
 
 const FEED_VIEW_IDS = new Set([
@@ -216,6 +218,7 @@ export function modeFromView(viewId) {
   if (resolved === CRIME_VIEW_ID) return APP_MODES.CRIME
   if (resolved === WEATHER_VIEW_ID) return APP_MODES.WEATHER
   if (BATMAN_VIEW_IDS.has(resolved)) return APP_MODES.BATMAN
+  if (resolved === 'thielbot') return APP_MODES.BATMAN
   if (MAP_VIEW_IDS.has(resolved)) return APP_MODES.MAPS
   if (FEED_VIEW_IDS.has(resolved) || resolved === 'search-results') return APP_MODES.FEEDS
   if (resolved === 'home') return APP_MODES.HOME

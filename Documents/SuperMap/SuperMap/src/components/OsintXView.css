@@ -666,3 +666,27 @@ button.x-eng {
 .xp-window-body .osint-x-view .x-feed-loading,
 .xp-window-body .osint-x-view .x-feed-empty { color: #444; }
 .xp-window-body .osint-x-view .x-feed-status--error { color: #a4262c; }
+
+
+/* One picture on the light face: the cell used to stretch to the post's full
+   width with the photo letterboxed inside a cream box. The cell now takes the
+   picture's own width and stays centred. */
+.xp-window-body .osint-x-view .x-post-media-grid--1 {
+  display: flex;
+  justify-content: center;
+  max-height: none;
+  background: #f4f2e8;
+}
+.xp-window-body .osint-x-view .x-post-media-grid--1 .x-post-media-cell {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  border: 1px solid #aca899;
+}
+.xp-window-body .osint-x-view .x-post-media-grid--1 .x-post-media-cell img {
+  width: auto;
+  max-width: 100%;
+  max-height: 320px;
+  border: 0;
+}

@@ -28,11 +28,14 @@ export default function AskDesk({ index, onOpen, seed }) {
   }, [index])
 
   // A record's "Ask about this" arrives with the question already written, so
-  // the panel answers it rather than asking the visitor to type it again.
+  // the panel answers it rather than asking the visitor to type it again. A
+  // suggestion carries its own stamp, so asking the same example twice asks twice.
   useEffect(() => {
     const text = String(seed?.question || '').trim()
-    if (!text || askedSeed.current === text) return
-    askedSeed.current = text
+    if (!text) return
+    const key = `${seed?.at || ''}::${text}`
+    if (askedSeed.current === key) return
+    askedSeed.current = key
     setQuestion(text)
     ask(text)
   }, [seed, ask])

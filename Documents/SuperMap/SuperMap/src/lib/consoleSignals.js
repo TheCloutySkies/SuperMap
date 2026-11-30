@@ -52,7 +52,7 @@ export const DOMAINS = {
   hydro: { label: 'River / flood', short: 'River', plain: 'flooding', hex: '#38bdf8', icon: '🌊', source: 'USGS Water · NWS', weight: 1.1 },
   advisory: { label: 'Travel risk', short: 'Advisory', plain: 'travel warnings', hex: '#fb7185', icon: '⚠', source: 'State Dept · FCDO', weight: 1 },
   airspace: { label: 'Airspace', short: 'Airspace', plain: 'airspace closures', hex: '#c4b5fd', icon: '✈', source: 'FAA NAS', weight: 1 },
-  orbital: { label: 'Orbital', short: 'Orbital', plain: 'satellites', hex: '#22d3ee', icon: '🛰', source: 'CelesTrak · Launch Library', weight: 0.35 },
+  orbital: { label: 'NASA EONET', short: 'EONET', plain: 'natural events', hex: '#22d3ee', icon: '🛰', source: 'NASA EONET · Launch Library', weight: 0.35 },
   balloons: { label: 'Radiosondes', short: 'Sondes', plain: 'weather balloons', hex: '#2dd4bf', icon: '🎈', source: 'SondeHub', weight: 0.15 },
   assessments: { label: 'Assessments', short: 'Briefs', plain: 'war analysis', hex: '#8b9bb4', icon: '📋', source: 'ISW · Critical Threats', weight: 0.5 },
 }
@@ -93,7 +93,7 @@ export const REGIONS = {
   oceania: { label: 'Oceania', bbox: [110, -50, 180, 1], center: [150, -25], zoom: 3 },
   americas: { label: 'Americas', bbox: [-170, -58, -25, 73], center: [-95, 25], zoom: 2.4 },
   cyber: { label: 'Cyberspace', center: [-97, 38], zoom: 3, virtual: true },
-  orbital: { label: 'Orbital', center: [0, 8], zoom: 1.2, virtual: true },
+  orbital: { label: 'NASA EONET', center: [0, 8], zoom: 1.2, virtual: true },
 }
 
 /** Specific before broad, so a point lands in the tightest theater. */
@@ -111,7 +111,7 @@ export const REGION_OPTIONS = [
   { id: 'americas', label: 'Americas' },
   { id: 'oceania', label: 'Oceania' },
   { id: 'cyber', label: 'Cyberspace' },
-  { id: 'orbital', label: 'Orbital' },
+  { id: 'orbital', label: 'NASA EONET' },
 ]
 
 export function regionForPoint(lon, lat) {

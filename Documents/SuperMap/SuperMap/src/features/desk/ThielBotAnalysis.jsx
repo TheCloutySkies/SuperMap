@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Scale } from 'lucide-react'
 import AskDesk from '../batman/AskDesk'
-import { getDiscoveryIndex, startDiscoverySources } from '../batman/overview/discoveryIndex'
+import { OBJECT_KINDS, getDiscoveryIndex, startDiscoverySources } from '../batman/overview/discoveryIndex'
 import { subscribeHome, startHomePolling } from '../../lib/homeStore'
 import { subscribeConsole, startConsole } from '../../lib/consoleStore'
 import '../batman/batman.css'
@@ -46,6 +46,25 @@ export default function ThielBotAnalysis({ embedded = false }) {
     [version],
   )
 
+  /**
+   * What the desk can be asked about, counted by kind. The panel on the right
+   * reads this rather than a fixed list, so it never promises a source the
+   * index does not hold.
+   */
+  const heldKinds = useMemo(() => {
+    const counts = new Map()
+    for (const row of index.records) counts.set(row.kind, (counts.get(row.kind) || 0) + 1)
+    return OBJECT_KINDS
+      .map((kind) => ({ ...kind, count: counts.get(kind.id) || 0 }))
+      .filter((kind) => kind.count > 0)
+  }, [index])
+
+  const examples = [
+    'What changed in Ukraine this week?',
+    'Which sources reported the latest strikes?',
+    'Where is the highest risk place on the desk?',
+  ]
+
   // A cited record opens where it is read: on the map when it has coordinates,
   // and in the overview's browser when it does not.
   const openRecord = (row) => {
@@ -76,7 +95,41 @@ export default function ThielBotAnalysis({ embedded = false }) {
         </header>
       )}
       <div className="thielbot-body">
-        <AskDesk index={index} onOpen={openRecord} seed={seed} />
+        <div className="thielbot-ask">
+          <AskDesk index={index} onOpen={openRecord} seed={seed} />
+        </div>
+        <aside className="thielbot-holds" aria-label="What the desk holds">
+          <h2>What the desk holds</h2>
+          <p className="thielbot-holds-sub">
+            Every answer is read from these {index.records.length} published records. Nothing
+            else is searched, and nothing is invented.
+          </p>
+          {heldKinds.length ? (
+            <ul className="thielbot-holds-list">
+              {heldKinds.map((kind) => (
+                <li key={kind.id}>
+                  <span className="thielbot-holds-count">{kind.count}</span>
+                  <span className="thielbot-holds-label">{kind.label}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="thielbot-holds-empty">The index is still filling. Ask again in a moment.</p>
+          )}
+          <div className="thielbot-holds-examples">
+            <h3>Try</h3>
+            {examples.map((text) => (
+              <button
+                key={text}
+                type="button"
+                className="thielbot-example"
+                onClick={() => setSeed({ question: text, at: Date.now() })}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        </aside>
       </div>
     </div>
   )

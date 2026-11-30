@@ -1,7 +1,128 @@
-/* ThielBot Analysis — the desk's own door, at full width. Scoped to .thielbot. */
-.thielbot { display: flex; flex-direction: column; min-height: 100%; }
-.thielbot .thielbot-body { padding: 0 16px 24px; max-width: 900px; }
+/* ThielBot Analysis — the desk's own door, at full width. Scoped to .thielbot.
+   Two columns: the question and its answer on the left, what the index holds on
+   the right, so the window is a page rather than one bar over a dark void. */
+
+.thielbot {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.thielbot .thielbot-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 22rem);
+  align-items: start;
+  gap: 16px;
+  padding: 0 16px 24px;
+}
+
+.thielbot .thielbot-ask {
+  min-width: 0;
+}
+
 .thielbot .gm-ask { border-bottom: 0; }
 .thielbot .gm-ask-form { padding: 12px 0; }
 .thielbot .gm-ask-answer { padding: 12px 0 0; }
 .thielbot .gm-ask-text { font-size: 14px; line-height: 1.6; }
+
+/* The right column: what the index actually holds, counted by kind. */
+.thielbot .thielbot-holds {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--y2k-border);
+  background: var(--y2k-surface);
+}
+
+.thielbot .thielbot-holds h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--y2k-text);
+}
+
+.thielbot .thielbot-holds-sub {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--y2k-text-muted);
+}
+
+.thielbot .thielbot-holds-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.thielbot .thielbot-holds-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--y2k-border);
+}
+
+.thielbot .thielbot-holds-list li:last-child { border-bottom: 0; }
+
+.thielbot .thielbot-holds-count {
+  min-width: 2.4rem;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--y2k-accent);
+}
+
+.thielbot .thielbot-holds-label {
+  font-size: 12px;
+  color: var(--y2k-text);
+}
+
+.thielbot .thielbot-holds-empty {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--y2k-text-muted);
+}
+
+.thielbot .thielbot-holds-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.thielbot .thielbot-holds-examples h3 {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--y2k-text-dim);
+}
+
+.thielbot .thielbot-example {
+  appearance: none;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--y2k-text);
+  background: var(--y2k-surface-raised);
+  border: 1px solid var(--y2k-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.thielbot .thielbot-example:hover {
+  border-color: var(--y2k-accent);
+  color: var(--y2k-accent-hover);
+}
+
+@media (max-width: 1000px) {
+  .thielbot .thielbot-body {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

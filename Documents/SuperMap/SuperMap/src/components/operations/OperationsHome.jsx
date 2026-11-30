@@ -315,7 +315,7 @@ export default function OperationsHome({
           ) : null}
 
           {showOrbital ? (
-            <Panel index="07" title="Orbital" {...layout.props('orbital')} onOpen={go('batman-overview')}>
+            <Panel index="07" title="NASA EONET" {...layout.props('orbital')} onOpen={go('batman-overview')}>
               <Suspense fallback={<Skeleton />}><SpaceWidget initialData={piece(home?.space, Boolean(home?.space?.eonet || home?.space?.apod))} bootstrapState={bootstrapState} /></Suspense>
               <Suspense fallback={<Skeleton />}><NextLaunchWidget bootstrapState={bootstrapState} /></Suspense>
             </Panel>

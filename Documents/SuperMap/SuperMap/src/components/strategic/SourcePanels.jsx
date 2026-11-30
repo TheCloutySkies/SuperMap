@@ -129,7 +129,7 @@ export default function SourcePanels({ payloads = {}, sources = {} }) {
           )}
         </Panel>
 
-        <Panel title="Orbital" hint="CelesTrak · Launch Library">
+        <Panel title="NASA EONET" hint="EONET · Launch Library">
           {launches?.launches?.length ? (
             <ul className="console-links">
               {launches.launches.slice(0, 4).map((launch) => (

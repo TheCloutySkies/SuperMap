@@ -50,6 +50,17 @@
 .main--operations,
 .main--operations > * { overflow: hidden; }
 
+/* A view opened straight into the frame — Settings, Accounts, Resources, the X
+   feed, search results — owns its scroll too. Without this the frame's
+   overflow:hidden cut the rest of a long page off at the taskbar. */
+.main:not(.main--map):not(.main--operations) > :not(.main-content-scroll):not(.main-feed-view):not(.map-view-wrapper) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* Grid/flex children that contain scrolling content need explicit floors. */
 .batman-board-wrap,
 .batman-inspector,

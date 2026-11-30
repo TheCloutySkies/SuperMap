@@ -540,3 +540,8 @@ html[data-mob-theme="dark"] .sm-pals-line { color: #9db4c8; }
   background: #fff;
 }
 .sm-account-page .sm-messages-standin h3 { color: #003399; }
+
+
+/* The thought box is a grid, so its Post button stretched to the window's full
+   width. A form is a grid here, so the button starts rather than stretches. */
+.sm-thought-form .sm-primary-btn { justify-self: start; }

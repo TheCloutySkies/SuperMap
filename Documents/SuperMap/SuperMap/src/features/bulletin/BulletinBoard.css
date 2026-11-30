@@ -15,8 +15,10 @@
   padding: 28px 22px 64px;
 }
 
-.bb-error { max-width: 980px; margin: 0 auto 12px; color: #8a2430; }
-.bb section { max-width: 980px; margin: 0 auto 22px; }
+/* The board is the whole page: a 980px reading column left a void on the right
+   of a wide desktop window, while the strip above it ran edge to edge. */
+.bb-error { margin: 0 0 12px; color: #8a2430; }
+.bb section { margin: 0 0 22px; }
 
 .bb-group, .bb-subject, .bb-back, .bb-compose button, .bb-home button {
   font: inherit;
@@ -172,3 +174,14 @@ button.bb-author:hover { background: #ead9c0; }
 .app--device-mobile .bb-last { width: auto; }
 .app--device-mobile .bb-home li button { grid-template-columns: 28px 1fr; }
 .app--device-mobile .bb-home-meta { grid-column: 2; }
+
+
+/* Inside a listview the group is a row, not a button: Windows' own chrome made
+   the group cell a box that ended wherever its text did. */
+.xp-window-body .bb-group {
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}

@@ -815,6 +815,27 @@ export default function WeatherView({ initialLat, initialLon, onLocationChange }
             </form>
             {searchError && <p className="weather-desk-status weather-desk-status--err">{searchError}</p>}
           </div>
+          <aside className="weather-desk-gate-aside" aria-label="What a forecast loads">
+            <h3>What this desk loads</h3>
+            <ul>
+              <li>
+                <strong>Conditions now</strong>
+                <span>Temperature, wind, humidity and visibility for the point you choose.</span>
+              </li>
+              <li>
+                <strong>Hourly and 7-day</strong>
+                <span>A 24-hour or 72-hour chart, then the high, the low and the rain chance for each day.</span>
+              </li>
+              <li>
+                <strong>Radar and alerts</strong>
+                <span>The precipitation radar over this point, with any active warning that names it.</span>
+              </li>
+            </ul>
+            <p className="weather-desk-gate-hint">
+              Search a city above, or let the window place you. The only thing that leaves this
+              browser is the coordinate the forecast is requested for.
+            </p>
+          </aside>
         </div>
       )}
 

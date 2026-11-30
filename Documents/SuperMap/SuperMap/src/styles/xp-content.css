@@ -70,7 +70,10 @@ body .xp-window-body .window-body {
   border-bottom: 1px solid var(--xp-shadow);
 }
 .xp-listview-head button {
-  flex: 1 1 auto;
+  /* Equal basis, not content basis: a long group name in one row used to widen
+     its cell and push every value column right, out from under its header. */
+  flex: 1 1 0;
+  min-width: 0;
   padding: 3px 6px;
   border: 0;
   border-right: 1px solid var(--xp-shadow);
@@ -88,7 +91,9 @@ body .xp-window-body .window-body {
   border-bottom: 1px solid #f1efe2;
   cursor: default;
 }
-.xp-listview-row span { flex: 1 1 auto; padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Only the row's own cells share the tracks; a cell's own markup keeps its
+   layout (the bulletin's emoji + name + description inside one cell). */
+.xp-listview-row > span { flex: 1 1 0; min-width: 0; padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xp-listview-row span.is-mono { font-variant-numeric: tabular-nums; }
 .xp-listview-row:hover { background: #e8f0f8; }
 .xp-listview-row.is-selected { background: var(--xp-sel); color: #fff; }

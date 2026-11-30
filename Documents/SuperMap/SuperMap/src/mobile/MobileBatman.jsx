@@ -1,21 +1,37 @@
 /**
- * Batman Mode on a phone: a dedicated Overview, Cases, and a New case form.
- * It reads the same discovery index and case store as the desktop; only the
- * presentation is phone-sized. The two views live in the URL, so the header
- * title and the Back button agree with the screen.
+ * Batman Mode on a phone: Overview, Cases, Case reports, ThielBot Analysis and
+ * the New case form. It reads the same discovery index and case store as the
+ * desktop; only the presentation is phone-sized. The open view lives in the
+ * URL, so the header title and the Back button agree with the screen.
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { localCases, createCase, subscribeCases } from '../features/batman/caseStore'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
+import ReportsPanelView from '../features/batman/ReportsPanel'
+import ThielBotAnalysis from '../features/desk/ThielBotAnalysis'
 import MobileOverview from './MobileOverview'
 import MobileCases from './MobileCases'
+import { AI_ASSISTANT_NAME } from '../constants'
+import '../features/batman/batman.css'
+
+/** Every view of the mode, so no Batman address falls back to another screen. */
+const VIEWS = [
+  { id: 'overview', view: 'batman-overview', path: '/batman/overview', chip: 'Overview' },
+  { id: 'cases', view: 'batman-cases', path: '/batman/cases', chip: 'Cases' },
+  { id: 'reports', view: 'batman-reports', path: '/batman/reports', chip: 'Reports' },
+  { id: 'ask', view: 'thielbot', path: '/thielbot', chip: AI_ASSISTANT_NAME },
+]
+
+function viewIdOf(view) {
+  return VIEWS.find((row) => row.view === view)?.id || 'overview'
+}
 
 export default function MobileBatman({ view }) {
   const navigate = useNavigate()
   const { user } = useSuperMapAccount()
   const owner = user?.uid || 'local'
-  const tab = view === 'batman-cases' ? 'cases' : 'overview'
+  const tab = viewIdOf(view)
   const [cases, setCases] = useState(() => localCases(owner))
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
@@ -44,25 +60,19 @@ export default function MobileBatman({ view }) {
 
   return (
     <div className="mob-stack">
-      <div className="mob-chips" role="tablist" aria-label="Batman Mode views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'overview'}
-          className={`mob-chip${tab === 'overview' ? ' is-on' : ''}`}
-          onClick={() => navigate('/batman/overview')}
-        >
-          Overview
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'cases'}
-          className={`mob-chip${tab === 'cases' ? ' is-on' : ''}`}
-          onClick={() => navigate('/batman/cases')}
-        >
-          Cases ({cases.length})
-        </button>
+      <div className="mob-chips mob-chips--wrap" role="tablist" aria-label="Batman Mode views">
+        {VIEWS.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === row.id}
+            className={`mob-chip${tab === row.id ? ' is-on' : ''}`}
+            onClick={() => navigate(row.path)}
+          >
+            {row.id === 'cases' ? `${row.chip} (${cases.length})` : row.chip}
+          </button>
+        ))}
         <button type="button" className="mob-chip mob-chip--action" onClick={() => setCreating((open) => !open)}>
           {creating ? 'Cancel' : 'New case'}
         </button>
@@ -87,7 +97,10 @@ export default function MobileBatman({ view }) {
         </form>
       ) : null}
 
-      {tab === 'overview' ? <MobileOverview /> : <MobileCases />}
+      {tab === 'overview' ? <MobileOverview />
+        : tab === 'cases' ? <MobileCases />
+          : tab === 'reports' ? <ReportsPanelView />
+            : <ThielBotAnalysis embedded />}
     </div>
   )
 }

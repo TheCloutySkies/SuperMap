@@ -184,6 +184,11 @@
 .mob-chip.is-on { border-color: var(--mob-accent); color: var(--mob-accent); background: var(--mob-chip-on); }
 .mob-chip--action { margin-left: auto; }
 
+/* A short rail of views wraps instead of scrolling: a chip that scrolls out of
+   sight is a control the phone cannot reach, and Batman Mode's "New case" was
+   one. Long lists (types, sources) still scroll. */
+.mob-chips--wrap { flex-wrap: wrap; overflow-x: visible; }
+
 .mob-stories { list-style: none; margin: 0; padding: 0; }
 .mob-stories li { border-bottom: 1px solid var(--mob-line); }
 .mob-story {
@@ -248,10 +253,19 @@
 }
 .mob-tab.is-on { color: var(--mob-accent); border-top-color: var(--mob-accent); }
 
+/* iOS spends its first tap on a control deciding whether a second one means
+   zoom, and flashes a grey box that reads as "nothing happened". Both go. */
+html[data-mob-theme] .mob-app :is(button, a, summary, input, select, textarea) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .mob-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  /* Above the tab bar (10000): a sheet is modal, and its last rows sat under
+     the bar, so a tap on "Add to case" or "Close" hit the bar instead. */
+  z-index: 10001;
   display: flex;
   align-items: flex-end;
   padding-bottom: var(--kb-inset, 0px);
@@ -262,7 +276,7 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  max-height: calc(82dvh - var(--kb-inset, 0px));
+  max-height: calc(92dvh - var(--kb-inset, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0));

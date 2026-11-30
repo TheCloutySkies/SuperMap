@@ -117,6 +117,11 @@ export async function persistCase(caseDoc) {
   if (!guard.ok) return guard
   const next = { ...caseDoc, updatedAtMs: Date.now() }
   upsertLocal(next)
+  // Cases are part of the discovery index, so a write that only touched the
+  // store left the record panel saying "0 items in this case" until a reload.
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('supermap:discovery-changed'))
+  }
   const firestore = db()
   const ownerUid = String(next.ownerUid || '')
   if (!firestore || !ownerUid || ownerUid === LOCAL_OWNER) return { ok: true, savedLocally: true }

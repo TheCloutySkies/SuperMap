@@ -496,6 +496,55 @@ let vault = []
 let pinnedUid = null
 let entityListener = null
 let homeListener = null
+/** The desk index the collector publishes, or null while there is none to read. */
+let publishedIndex = null
+let indexListener = null
+
+/**
+ * A published row is built on the server, so it carries no `ref` and no
+ * `aliases`, and it writes its theater reason as a word rather than a phrase.
+ * Fill those in here, so a record panel never shows a hole where a field is.
+ */
+function fromPublished(row) {
+  if (!row?.id || !row.title) return null
+  return {
+    id: String(row.id),
+    kind: KIND_IDS.has(row.kind) ? row.kind : 'document',
+    title: String(row.title),
+    summary: String(row.summary || ''),
+    source: String(row.source || ''),
+    sourceId: row.sourceId ? String(row.sourceId) : null,
+    url: row.url || null,
+    lat: num(row.lat),
+    lon: num(row.lon),
+    t: num(row.t),
+    tags: (Array.isArray(row.tags) ? row.tags : []).map((tag) => String(tag)),
+    confidence: Math.min(1, Math.max(0, num(row.confidence, 0.6))),
+    theater: row.theater || 'global',
+    theaterFrom: row.theaterFrom || 'published',
+    theaterBecause: row.theaterBecause || null,
+    aliases: [],
+    // The key and the copies are what the record panel says "also reported by"
+    // from, so they survive the trip out of the snapshot.
+    canonicalKey: String(row.canonicalKey || row.id),
+    alsoReportedBy: (Array.isArray(row.alsoReportedBy) ? row.alsoReportedBy : []).map((id) => String(id)),
+    mentionKeys: (Array.isArray(row.mentions) ? row.mentions : []).map((key) => String(key)),
+    ref: { source: row.source || 'published index', sourceId: row.sourceId || row.id, url: row.url || null },
+  }
+}
+
+/** Read the published index once the manifest names it, and again on each version. */
+function loadPublishedIndex() {
+  return loadSnapshot('index').then((data) => {
+    if (!data || !Array.isArray(data.records) || !data.records.length) return null
+    if (publishedIndex && publishedIndex.builtAt && publishedIndex.builtAt === data.builtAt) {
+      return publishedIndex
+    }
+    publishedIndex = data
+    window.dispatchEvent(new CustomEvent('supermap:discovery-changed'))
+    return publishedIndex
+  }).catch(() => null)
+}
 
 /** Entities: published snapshot first, API cache second. Never an upstream call. */
 export function startDiscoverySources() {
@@ -509,6 +558,13 @@ export function startDiscoverySources() {
       window.dispatchEvent(new CustomEvent('supermap:discovery-changed'))
     })
   }
+  if (!indexListener) {
+    indexListener = subscribeSnapshot(({ state }) => {
+      if (state !== 'ready') return
+      loadPublishedIndex()
+    })
+  }
+  if (!publishedIndex) loadPublishedIndex()
   if (!entityListener) {
     entityListener = subscribeSnapshot(({ state, manifest }) => {
       if (state !== 'ready' || !manifest?.sources?.entities?.file) return
@@ -580,6 +636,8 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
   const home = getHomeState().payload
   const consoleState = getConsoleState()
   const key = JSON.stringify([
+    publishedIndex?.builtAt || null,
+    publishedIndex?.records?.length || 0,
     home?.savedAt || null,
     home?.news?.features?.length || 0,
     home?.osintX?.length || 0,
@@ -594,16 +652,32 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
     localCases(userUid).length,
   ])
   if (!force && cached.key === key) return cached
+  // The published build is the desk's own answer, and the same rows ThielBot
+  // Analysis answers from. What it cannot hold is a visitor's own vault, pins,
+  // cases and live signals, so those are the only records added on top of it.
+  const published = publishedIndex
+    ? publishedIndex.records.map(fromPublished).filter(Boolean)
+    : []
+  const sources = published.length
+    ? [
+      ...published,
+      ...fromCases(userUid),
+      ...fromPins(pins),
+      ...fromVault(vault),
+      ...fromSignals(consoleState.signals),
+    ]
+    // Nothing published yet: build the same index in the browser, as before.
+    : [
+      ...fromCases(userUid),
+      ...fromPins(pins),
+      ...fromVault(vault),
+      ...fromAttributedSources(home),
+      ...fromEntities(entitiesPayload),
+      ...fromSignals(consoleState.signals),
+      ...fromHome(home),
+    ]
   const deduped = new Map()
-  for (const item of [
-    ...fromCases(userUid),
-    ...fromPins(pins),
-    ...fromVault(vault),
-    ...fromAttributedSources(home),
-    ...fromEntities(entitiesPayload),
-    ...fromSignals(consoleState.signals),
-    ...fromHome(home),
-  ]) {
+  for (const item of sources) {
     if (item && !deduped.has(item.id)) deduped.set(item.id, item)
   }
   const records = foldSourceCase([...deduped.values()].sort((a, b) => (b.t || 0) - (a.t || 0)))
@@ -611,6 +685,9 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
     key,
     records,
     builtAt: Date.now(),
+    // The published inverted index, when there is one: a query that misses in
+    // Fuse but hits an exact token still finds its records.
+    tokens: published.length ? (publishedIndex.tokens || null) : null,
     fuse: new Fuse(records, {
       keys: [
         { name: 'title', weight: 3 },
@@ -636,6 +713,38 @@ export function searchIndex(index, query, limit = 400) {
     return index.records
       .filter((row) => `${row.title} ${row.summary} ${row.tags.join(' ')}`.toLowerCase().includes(needle))
       .slice(0, limit)
+  }
+  // The published index says which records each word is in, which is what makes
+  // a word common to a person's reports find the person as well as the reports.
+  const words = q.toLowerCase().match(/[a-z0-9]{4,}/g) || []
+  if (index.tokens && words.length) {
+    const scores = new Map()
+    const bump = (id, score) => scores.set(id, (scores.get(id) || 0) + score)
+    for (const word of words) for (const id of index.tokens[word] || []) bump(id, 3)
+    const needle = q.toLowerCase()
+    for (const row of index.records) {
+      if (`${row.title} ${row.summary}`.toLowerCase().includes(needle)) bump(row.id, 4)
+    }
+    // A place, person or organisation the query names also brings the records
+    // that mention it, which is the same expansion the API answers with.
+    const key = nameKey(q)
+    const entity = index.records.find((row) => (
+      ['person', 'org', 'location'].includes(row.kind) && nameKey(row.title) === key
+    ))
+    if (entity) {
+      for (const row of index.records) {
+        if ((row.mentionKeys || []).includes(key)) bump(row.id, 3)
+      }
+    }
+    if (scores.size) {
+      const byId = new Map(index.records.map((row) => [row.id, row]))
+      return [...scores.entries()]
+        .map(([id, score]) => ({ row: byId.get(id), score }))
+        .filter((entry) => entry.row)
+        .sort((a, b) => b.score - a.score || (b.row.t || 0) - (a.row.t || 0))
+        .slice(0, limit)
+        .map((entry) => entry.row)
+    }
   }
   return index.fuse.search(q, { limit }).map((entry) => entry.item)
 }

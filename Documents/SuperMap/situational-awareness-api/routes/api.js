@@ -48,6 +48,8 @@ router.use('/console', require('./consoleSources'))
 router.use('/batman', require('./batman'))
 // Entity graph from the SQLite ingest tables — read-only, published by the collector.
 router.use('/entities', require('./entities'))
+// The canonical desk index, and the reads that sit on top of it.
+router.use('/desk', require('./desk'))
 
 /**
  * Display routes serve the seeded snapshot. A visitor may not trigger an upstream

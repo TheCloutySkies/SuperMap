@@ -79,6 +79,8 @@ const GATE_HOURS = {
   // Entity graph: derived from ingested SQLite rows, no upstream call.
   entities: 4,
   home: 4,
+  // The canonical desk index: built from the sources above, no upstream call.
+  index: 4,
 }
 
 /** Ordered: dependencies first, `home` assembled last from what is already cached. */
@@ -123,6 +125,9 @@ const REGISTRY = [
   { name: 'strategic-radiation', path: '/api/strategic/radiation', timeoutMs: 90000, optional: true },
   { name: 'strategic-balloons', path: '/api/strategic/balloons', timeoutMs: 60000, optional: true },
   { name: 'home', path: '/api/home?refresh=1', timeoutMs: 120000 },
+  // The desk index is built from what `home` and `entities` already answered, so
+  // it runs last and costs no upstream call of its own.
+  { name: 'index', path: '/api/desk/index', timeoutMs: 90000 },
 ]
 
 /**
@@ -258,6 +263,7 @@ async function bootApi() {
 
 function countOf(data) {
   if (Array.isArray(data)) return data.length
+  if (Array.isArray(data?.records)) return data.records.length
   if (Array.isArray(data?.features)) return data.features.length
   if (Array.isArray(data?.events)) return data.events.length
   if (Array.isArray(data?.items)) return data.items.length
@@ -270,6 +276,8 @@ function countOf(data) {
 function hasContent(name, data) {
   if (data == null) return false
   if (name === 'threat-summary') return !!(data.summary && !data._warming)
+  // An index with no rows would leave every desk search empty: keep the last good.
+  if (name === 'index') return Array.isArray(data.records) && data.records.length > 0
   if (name === 'home') {
     return Boolean(
       data.threatSummary?.summary

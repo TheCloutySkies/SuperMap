@@ -1,24 +1,11 @@
 import { BATMAN_VIEW_ID, CRIME_VIEW_ID, WEATHER_VIEW_ID, STRATEGIC_VIEW_ID, resolveCrimeViewId, CRIME_VIEW_ALIASES } from '../constants'
+import { APP_MODES, DOORS, doorById } from './appRegistry'
+
+export { APP_MODES }
 
 export const BATMAN_OVERVIEW_VIEW_ID = 'batman-overview'
 export const BATMAN_CASES_VIEW_ID = 'batman-cases'
 const BATMAN_VIEW_IDS = new Set([BATMAN_VIEW_ID, BATMAN_OVERVIEW_VIEW_ID, BATMAN_CASES_VIEW_ID])
-
-/** Mode ids used by the mode rail, the phone shell and App. */
-export const APP_MODES = {
-  HOME: 'HOME',
-  MAPS: 'MAPS',
-  CRIME: 'CRIME',
-  WEATHER: 'WEATHER',
-  STRATEGIC: 'STRATEGIC',
-  BATMAN: 'BATMAN',
-  FEEDS: 'FEEDS',
-  BULLETIN: 'BULLETIN',
-  TOOLS: 'TOOLS',
-  RESOURCES: 'RESOURCES',
-  REPORTS: 'REPORTS',
-  SETTINGS: 'SETTINGS',
-}
 
 /** Map tool URL segment → activeView id. `/maps` alone → community-map. */
 const MAP_TOOL_TO_VIEW = Object.freeze({
@@ -51,66 +38,28 @@ const VIEW_TO_MAP_TOOL = Object.freeze({
   'print-map': 'print',
 })
 
+/**
+ * Where each view id lives. Every door answers for its own path; what is left
+ * here is the desktop, the old ids a link may still carry, and the crime
+ * aliases the crime view resolves through rather than opening twice.
+ */
 const VIEW_TO_PATH = Object.freeze({
   desktop: '/',
-  home: '/dashboard',
-  'community-map': '/maps',
-  'osint-map': '/maps/osint',
-  'conflict-map': '/maps/conflict',
-  'explore-map': '/maps/explore',
-  'geolocate-map': '/maps/geolocate',
-  'flock-map': '/maps/flock',
-  'live-webcams': '/maps/webcams',
-  'print-map': '/maps/print',
-  [CRIME_VIEW_ID]: '/crime',
+  ...Object.fromEntries(DOORS.map((door) => [door.id, door.path])),
+  [BATMAN_VIEW_ID]: '/batman/overview',
+  [STRATEGIC_VIEW_ID]: '/thielbot', // the old desk id now opens ThielBot Analysis
   'crime-intel': '/crime',
   'crime-map': '/crime',
-  [WEATHER_VIEW_ID]: '/weather',
-  [STRATEGIC_VIEW_ID]: '/batman/overview', // legacy alias → Batman Mode Overview
-  [BATMAN_VIEW_ID]: '/batman/overview',
-  [BATMAN_OVERVIEW_VIEW_ID]: '/batman/overview',
-  [BATMAN_CASES_VIEW_ID]: '/batman/cases',
-  'batman-reports': '/batman/reports',
-  'news-feeds': '/news',
-  'recent-videos': '/news/videos',
-  'osint-x': '/news/x',
-  broadcasts: '/news/broadcasts',
-  tools: '/tools',
-  resources: '/resources',
-  'report-maker': '/reports',
-  forensics: '/forensics',
-  bulletin: '/bulletin',
-  settings: '/settings',
-  accounts: '/accounts',
-  'search-results': '/search',
-  thielbot: '/thielbot',
 })
 
+/**
+ * Where each path lands. A door answers for its own path and for every path it
+ * was published under before, so an old link never falls through to the desktop.
+ */
 const PATH_TO_VIEW = Object.freeze({
   '/': 'desktop',
-  '/dashboard': 'home',
-  '/maps': 'community-map',
-  '/crime': CRIME_VIEW_ID,
-  '/weather': WEATHER_VIEW_ID,
-  '/strategic': BATMAN_OVERVIEW_VIEW_ID, // old desk URL now lands in Batman Mode
-  '/batman': BATMAN_OVERVIEW_VIEW_ID,
-  '/batman/overview': BATMAN_OVERVIEW_VIEW_ID,
-  '/batman/cases': BATMAN_CASES_VIEW_ID,
-  '/batman/reports': 'batman-reports',
-  '/news': 'news-feeds',
-  '/news/osint': 'news-feeds',
-  '/news/videos': 'recent-videos',
-  '/news/x': 'osint-x',
-  '/news/broadcasts': 'broadcasts',
-  '/tools': 'tools',
-  '/resources': 'resources',
-  '/reports': 'report-maker',
-  '/forensics': 'forensics',
-  '/bulletin': 'bulletin',
-  '/settings': 'settings',
-  '/accounts': 'accounts',
-  '/search': 'search-results',
-  '/thielbot': 'thielbot',
+  ...Object.fromEntries(DOORS.map((door) => [door.path, door.id])),
+  ...Object.fromEntries(DOORS.flatMap((door) => (door.aliases || []).map((alias) => [alias, door.id]))),
 })
 
 const FEED_VIEW_IDS = new Set([
@@ -157,6 +106,23 @@ export function viewFromPath(pathname) {
   }
   if (path.startsWith('/batman/shared/')) return { viewId: BATMAN_VIEW_ID }
   return { viewId: 'home', unknown: true }
+}
+
+/**
+ * The address a path should end up at, or null when it is already there.
+ *
+ * An alias is not an error and not a page of its own: this is what lets the
+ * router swap it for its door's path rather than sending the visitor home.
+ * @param {string} pathname
+ * @returns {string|null}
+ */
+export function canonicalPath(pathname) {
+  const path = normalizePath(pathname)
+  const viewId = PATH_TO_VIEW[path]
+  if (!viewId) return null
+  const door = doorById(viewId)
+  if (!door || door.path === path) return null
+  return door.path
 }
 
 /**
@@ -215,22 +181,33 @@ export function pathFromMode(mode) {
  */
 export function modeFromView(viewId) {
   const resolved = resolveCrimeViewId(viewId)
-  if (resolved === CRIME_VIEW_ID) return APP_MODES.CRIME
-  if (resolved === WEATHER_VIEW_ID) return APP_MODES.WEATHER
+  // A door carries its own mode, so a door added to the registry needs no line
+  // here. Only the ids that are not doors are named below.
+  const door = doorById(resolved)
+  if (door) return door.mode
   if (BATMAN_VIEW_IDS.has(resolved)) return APP_MODES.BATMAN
-  if (resolved === 'thielbot') return APP_MODES.BATMAN
-  if (MAP_VIEW_IDS.has(resolved)) return APP_MODES.MAPS
-  if (FEED_VIEW_IDS.has(resolved) || resolved === 'search-results') return APP_MODES.FEEDS
-  if (resolved === 'home') return APP_MODES.HOME
   if (resolved === 'desktop') return APP_MODES.HOME
-  if (resolved === 'forensics') return APP_MODES.TOOLS
-  if (resolved === 'tools') return APP_MODES.TOOLS
-  if (resolved === 'resources') return APP_MODES.RESOURCES
-  if (resolved === 'report-maker') return APP_MODES.REPORTS
-  if (resolved === 'bulletin') return APP_MODES.BULLETIN
-  if (resolved === 'settings') return APP_MODES.SETTINGS
-  if (resolved === 'accounts') return APP_MODES.SETTINGS
+  if (FEED_VIEW_IDS.has(resolved)) return APP_MODES.FEEDS
   return APP_MODES.HOME
+}
+
+/**
+ * Every door answers for the path it says it does, and every path it was
+ * published under still reaches it. This is the check that keeps the two
+ * tables in step with the registry.
+ */
+if (import.meta.env.DEV) {
+  for (const door of DOORS) {
+    if (VIEW_TO_PATH[door.id] !== door.path) {
+      console.warn('[appRoutes]', door.id, 'is listed as', VIEW_TO_PATH[door.id], 'but says', door.path)
+    }
+    if (viewFromPath(door.path).viewId !== door.id) {
+      console.warn('[appRoutes]', door.path, 'does not land on', door.id)
+    }
+    for (const alias of door.aliases || []) {
+      if (canonicalPath(alias) !== door.path) console.warn('[appRoutes]', alias, 'does not reach', door.path)
+    }
+  }
 }
 
 export { MAP_VIEW_IDS, FEED_VIEW_IDS, MAP_TOOL_TO_VIEW, BATMAN_VIEW_IDS }

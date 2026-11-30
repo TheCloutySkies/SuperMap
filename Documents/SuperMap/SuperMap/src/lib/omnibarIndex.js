@@ -7,6 +7,7 @@ import { CRIME_VIEW_ID, WEATHER_VIEW_ID, AI_ASSISTANT_NAME } from '../constants'
 import { TOOLS_LIST } from '../components/toolsList'
 import { RESOURCE_SECTIONS } from '../components/ResourcesView'
 import { WIDGET_SEARCH_INDEX } from '../components/widgetSearchIndex'
+import { doorById } from './appRegistry'
 
 /** @typedef {'Mode'|'Maps'|'Crime'|'Feeds'|'Tools'|'Resources'|'Home'|'Reports'|'Settings'|'News'|'OSINT'|'X'|'Jump'} OmnibarCategory */
 
@@ -412,6 +413,15 @@ function widgetsAsEntries() {
 }
 
 /** Full static index — rebuilt once at module load. */
+/* A jump target that is no door lands on the desktop instead, which reads as a
+   broken link. Every entry that names a view id is checked on the first render. */
+if (import.meta.env.DEV) {
+  for (const entry of OMNIBAR_CORE_ENTRIES) {
+    if (!entry.viewId || doorById(entry.viewId)) continue
+    console.warn('[omnibar]', entry.id, 'jumps to', entry.viewId, 'which is no door')
+  }
+}
+
 export const OMNIBAR_INDEX = Object.freeze([
   ...OMNIBAR_CORE_ENTRIES,
   ...toolsAsEntries(),

@@ -16,6 +16,7 @@ import {
 } from './constants'
 import {
   APP_MODES,
+  canonicalPath,
   pathFromView,
   pathFromMode,
   viewFromPath,
@@ -135,8 +136,13 @@ function App() {
   }, [activeView])
 
   useEffect(() => {
-    if (route.unknown && !sharedCaseId) navigate('/', { replace: true })
-  }, [route.unknown, sharedCaseId, navigate])
+    if (sharedCaseId) return
+    // An unknown path has nowhere to go; a path a door was published under
+    // before is replaced by that door's own path, in the address bar.
+    if (route.unknown) { navigate('/', { replace: true }); return }
+    const canonical = canonicalPath(location.pathname)
+    if (canonical) navigate(`${canonical}${location.search}`, { replace: true })
+  }, [route.unknown, sharedCaseId, location.pathname, location.search, navigate])
 
   const [configured, setConfigured] = useState(() => hasConfigured())
   const [basemapId, setBasemapId] = useState('arcgis-topo')
@@ -430,7 +436,6 @@ function App() {
   const isLiveMapView = isMapView && !isPrintView && !isCommunityMap
   const isCrimeView = isCrimeIntelligenceView(activeView)
   const isWeatherPage = isWeatherView(activeView)
-  const isStrategicPage = activeView === 'strategic' // legacy alias; routes redirect to Batman Overview
   const isBatmanPage = isBatmanView(activeView)
   const isDeskAnalysis = activeView === 'thielbot'
   const isFeedView = ['news-feeds', 'recent-videos', 'osint-x', 'advanced-search', 'broadcasts'].includes(activeView)
@@ -714,7 +719,7 @@ function App() {
           </div>
         )}
         {isBatmanPage && (
-          <div className={`main-content-scroll main-content-scroll--batman ${isStrategicPage ? 'main-content-scroll--strategic' : ''}`}>
+          <div className="main-content-scroll main-content-scroll--batman">
             <BatmanView key={activeView} view={activeView} />
           </div>
         )}

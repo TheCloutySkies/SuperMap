@@ -10,6 +10,7 @@ import { Grid2X2, House, CloudSun, Vault, Settings } from 'lucide-react'
 import { useSuperMapAccount } from '../../features/accounts/SuperMapAccounts'
 import { HOME_STATE, getHomeState, subscribeHome } from '../../lib/homeStore'
 import { presenceLabel, presenceValue } from '../../features/accounts/messageBits'
+import { doorTitle } from '../../lib/appRegistry'
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -95,8 +96,8 @@ export default function Taskbar({
           <button
             type="button"
             className="xp-tray-quick-btn"
-            title="Dashboard"
-            aria-label="Dashboard"
+            title={doorTitle('home')}
+            aria-label={doorTitle('home')}
             onClick={() => onQuickLaunch?.('home')}
           >
             <House size={14} strokeWidth={1.9} aria-hidden />
@@ -104,8 +105,8 @@ export default function Taskbar({
           <button
             type="button"
             className="xp-tray-quick-btn"
-            title="Weather"
-            aria-label="Weather"
+            title={doorTitle('weather')}
+            aria-label={doorTitle('weather')}
             onClick={() => onQuickLaunch?.('weather')}
           >
             <CloudSun size={14} strokeWidth={1.9} aria-hidden />
@@ -123,8 +124,8 @@ export default function Taskbar({
           <button
             type="button"
             className="xp-tray-quick-btn"
-            title="Settings"
-            aria-label="Settings"
+            title={doorTitle('settings')}
+            aria-label={doorTitle('settings')}
             onClick={() => onSettings?.()}
           >
             <Settings size={14} strokeWidth={1.9} aria-hidden />

@@ -1,20 +1,18 @@
-import { APP_MODES } from '../../lib/appRoutes'
+import { MODES } from '../../lib/appRegistry'
 
 export const MODE_VISIBILITY_KEY = 'supermap.modeVisibility.v1'
 
-/** Shared by the left rail and the circular menu. Home and Settings stay pinned. */
-export const MODE_CATALOG = [
-  { id: APP_MODES.HOME, label: 'Home', icon: '⌂', pinned: true },
-  { id: APP_MODES.MAPS, label: 'Maps', icon: '◎' },
-  { id: APP_MODES.CRIME, label: 'Crime', icon: '📉' },
-  { id: APP_MODES.WEATHER, label: 'Weather', icon: '☁' },
-  { id: APP_MODES.BATMAN, label: 'Batman Mode', icon: '🦇' },
-  { id: APP_MODES.FEEDS, label: 'News', icon: '☰' },
-  { id: APP_MODES.BULLETIN, label: 'Bulletin', icon: '▤' },
-  { id: APP_MODES.TOOLS, label: 'Tools', icon: '⚒' },
-  { id: APP_MODES.RESOURCES, label: 'Resources', icon: '▣' },
-  { id: APP_MODES.SETTINGS, label: 'Settings', icon: '⚙', pinned: true },
-]
+/**
+ * Shared by the left rail and the circular menu. The names, glyphs and pinned
+ * flags come from the door registry, so a mode cannot be called one thing on
+ * the rail and another in the start menu. Home and Settings stay pinned.
+ */
+export const MODE_CATALOG = MODES.map((mode) => ({
+  id: mode.id,
+  label: mode.label,
+  icon: mode.icon,
+  pinned: Boolean(mode.pinned),
+}))
 
 export function getModeVisibility() {
   try {

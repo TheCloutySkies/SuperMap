@@ -8,6 +8,7 @@ import { visibleModes } from '../../features/accounts/menuCatalog'
 import { useSuperMapAccount } from '../../features/accounts/SuperMapAccounts'
 import { presenceLabel } from '../../features/accounts/messageBits'
 import { getLayoutPref, setLayoutPref } from '../../lib/layoutPref'
+import { doorTitle } from '../../lib/appRegistry'
 
 export default function StartMenu({ open, onClose, onMode, onView, onRefresh }) {
   const menuRef = useRef(null)
@@ -75,7 +76,7 @@ export default function StartMenu({ open, onClose, onMode, onView, onRefresh }) 
           ))}
           <div className="xp-start-sep" />
           <button type="button" role="menuitem" className="xp-start-item" onClick={() => { onView('report-maker'); onClose() }}>
-            <b>Reports</b>
+            <b>{doorTitle('report-maker')}</b>
           </button>
           <button type="button" role="menuitem" className="xp-start-item" onClick={() => { onView('advanced-search'); onClose() }}>
             <b>Search</b>
@@ -83,7 +84,7 @@ export default function StartMenu({ open, onClose, onMode, onView, onRefresh }) 
         </div>
         <div className="xp-start-side">
           <button type="button" role="menuitem" className="xp-start-item" onClick={() => { onView('home'); onClose() }}>
-            <em>Dashboard</em>
+            <em>{doorTitle('home')}</em>
           </button>
           <button type="button" role="menuitem" className="xp-start-item" onClick={() => { onMode('SETTINGS'); onClose() }}>
             <em>Settings</em>

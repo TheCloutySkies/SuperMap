@@ -27,7 +27,8 @@ export default function MobileOverview() {
   const [version, setVersion] = useState(0)
   const [selected, setSelected] = useState(null)
   const [limit, setLimit] = useState(PAGE)
-  const closeDetail = useSheetBack(Boolean(selected), () => setSelected(null))
+  // The hook hands back both doors; a tap needs the one that closes.
+  const { close: closeDetail } = useSheetBack(Boolean(selected), () => setSelected(null))
 
   useEffect(() => {
     setDiscoveryVault(vault || readLocalVault(), user?.uid || null)
@@ -167,7 +168,7 @@ export default function MobileOverview() {
 
       {active && rows.length > limit ? (
         <button type="button" className="mob-row mob-row--quiet" onClick={() => setLimit((n) => n + PAGE)}>
-          Show {Math.min(PAGE, rows.length - limit)} more of {rows.length}
+          Show {Math.min(PAGE, rows.length - limit)} more · {rows.length - limit} left
         </button>
       ) : null}
 

@@ -228,6 +228,8 @@
   min-height: var(--mob-tab-h);
   padding: 4px 2px;
   border: 0;
+  /* The global button rule rounds every control; a tab is a full-width slab. */
+  border-radius: 0;
   border-top: 2px solid transparent;
   background: transparent;
   color: var(--mob-dim);
@@ -371,6 +373,21 @@
 .mob-post-who { display: flex; justify-content: space-between; gap: 8px; color: var(--mob-dim); font-size: 13px; }
 .mob-post-body { display: block; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mob-field { display: flex; flex-direction: column; gap: 6px; color: var(--mob-dim); font-size: 14px; font-weight: 600; }
+/* A one-line field is a field too: without this it keeps the browser default. */
+.mob-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: var(--mob-field);
+  color: var(--mob-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+}
 .mob-field textarea {
   min-height: 96px;
   padding: 10px;
@@ -517,3 +534,41 @@ html[data-mob-theme="dark"] .mob-app .mob-sheet-backdrop { background: rgba(0, 0
 @media (prefers-reduced-motion: reduce) {
   .mob-app * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+
+/* The messenger fills the screen, but its layer sits at 9996: the tab bar goes
+   above it so a chat can always be left by tapping another tab. */
+html[data-mob-theme] .mob-app .mob-tabs {
+  position: relative;
+  z-index: 10000;
+  background: var(--mob-surface);
+}
+
+/* The pin sheet is drawn for a desktop pane. On a phone it fits the screen and
+   the symbol grid drops to three columns, so the last row is not cut. */
+.mob-map .draft-pin {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: auto;
+  max-height: min(64vh, 460px);
+  gap: 10px;
+}
+.mob-map .draft-pin-symbols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+
+/* A checkbox is not a text field: the field rule strips its mark, so the native
+   box comes back and the setting can be read at a glance. */
+html[data-mob-theme] .mob-app :is(input[type="checkbox"], input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mob-line);
+  border-radius: 3px;
+  background: var(--mob-field);
+  accent-color: var(--mob-accent);
+  appearance: auto;
+}
+html[data-mob-theme] .mob-app input[type="radio"] { border-radius: 50%; }

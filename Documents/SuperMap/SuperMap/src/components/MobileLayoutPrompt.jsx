@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { STORAGE_KEYS, getVisualsPrefs, setVisualsPrefs } from '../constants'
+import { setLayoutPref } from '../lib/layoutPref'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import './MobileLayoutPrompt.css'
 
@@ -54,7 +55,11 @@ export default function MobileLayoutPrompt({ onChoice }) {
   const chooseLayout = (layoutMode) => {
     const prefs = getVisualsPrefs()
     setVisualsPrefs({ ...prefs, layoutMode })
-    markSeen(STORAGE_KEYS.ACCOUNT_PROMPT_PENDING)
+    // The shell reads its own key, so the choice has to be written there too or
+    // the button does nothing.
+    setLayoutPref(layoutMode)
+    markSeen(STORAGE_KEYS.MOBILE_PROMPT_SEEN)
+    markSeen(STORAGE_KEYS.ACCOUNT_PROMPT_SEEN)
     onChoice?.(layoutMode)
     if (user) finish()
     else setStep('login-ask')

@@ -149,4 +149,9 @@
   .land-lede { font-size: 15px; }
   .land-grid { grid-template-columns: minmax(0, 1fr); }
   .land-btn { flex: 1 1 100%; }
+  /* The list runs past a screen, so the three ways in come before it, not after. */
+  .land-lede { order: 1; }
+  .land-actions { order: 2; margin-top: 0; padding-top: 0; border-top: 0; }
+  .land-note { order: 3; }
+  .land-grid { order: 4; }
 }

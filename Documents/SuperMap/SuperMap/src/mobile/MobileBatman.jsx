@@ -1,18 +1,21 @@
 /**
  * Batman Mode on a phone: a dedicated Overview, Cases, and a New case form.
  * It reads the same discovery index and case store as the desktop; only the
- * presentation is phone-sized.
+ * presentation is phone-sized. The two views live in the URL, so the header
+ * title and the Back button agree with the screen.
  */
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { localCases, createCase, subscribeCases } from '../features/batman/caseStore'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import MobileOverview from './MobileOverview'
 import MobileCases from './MobileCases'
 
 export default function MobileBatman({ view }) {
+  const navigate = useNavigate()
   const { user } = useSuperMapAccount()
   const owner = user?.uid || 'local'
-  const [tab, setTab] = useState(() => (view === 'batman-cases' ? 'cases' : 'overview'))
+  const tab = view === 'batman-cases' ? 'cases' : 'overview'
   const [cases, setCases] = useState(() => localCases(owner))
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
@@ -34,7 +37,9 @@ export default function MobileBatman({ view }) {
     setTitle('')
     setCreating(false)
     setStatus('')
-    setTab('cases')
+    // The store does not announce a create, so read it back for the counter.
+    setCases(localCases(owner))
+    navigate('/batman/cases')
   }
 
   return (
@@ -45,7 +50,7 @@ export default function MobileBatman({ view }) {
           role="tab"
           aria-selected={tab === 'overview'}
           className={`mob-chip${tab === 'overview' ? ' is-on' : ''}`}
-          onClick={() => setTab('overview')}
+          onClick={() => navigate('/batman/overview')}
         >
           Overview
         </button>
@@ -54,7 +59,7 @@ export default function MobileBatman({ view }) {
           role="tab"
           aria-selected={tab === 'cases'}
           className={`mob-chip${tab === 'cases' ? ' is-on' : ''}`}
-          onClick={() => setTab('cases')}
+          onClick={() => navigate('/batman/cases')}
         >
           Cases ({cases.length})
         </button>

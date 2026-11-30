@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import WmoIcon from '../components/WmoIcon'
 import { compassFromDeg, wmoLabel } from '../components/weatherWmo'
 import { getApiBase } from '../lib/homeBootstrap'
+import { geocodePlaceQuery } from '../lib/placeGeocoding'
 
 const API_BASE = getApiBase()
 const LOCATION_KEY = 'supermap-weather-location'
@@ -34,9 +35,9 @@ function readStoredLocation() {
   }
 }
 
-function storeLocation(lat, lon) {
+function storeLocation(lat, lon, label = '') {
   try {
-    sessionStorage.setItem(LOCATION_KEY, JSON.stringify({ lat, lon, label: '' }))
+    sessionStorage.setItem(LOCATION_KEY, JSON.stringify({ lat, lon, label }))
   } catch {
     /* private mode */
   }
@@ -97,15 +98,30 @@ export default function MobileWeather() {
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const [placeQuery, setPlaceQuery] = useState('')
+  const [placeRows, setPlaceRows] = useState([])
+  const [searching, setSearching] = useState(false)
 
-  const applyLocation = useCallback((lat, lon) => {
-    storeLocation(lat, lon)
-    setLoc({ lat, lon, label: '' })
+  const applyLocation = useCallback((lat, lon, label = '') => {
+    storeLocation(lat, lon, label)
+    setLoc({ lat, lon, label })
     setForecast(null)
     setAlerts([])
     setError('')
     setGeo('ready')
   }, [])
+
+  // Location can be refused, blocked or still asking; a city search is the way
+  // out of all three, and it reuses the desk's own place geocoding.
+  async function searchPlace(event) {
+    event.preventDefault()
+    const q = placeQuery.trim()
+    if (!q || searching) return
+    setSearching(true)
+    const rows = await geocodePlaceQuery(q, { count: 5 }).catch(() => [])
+    setSearching(false)
+    setPlaceRows(Array.isArray(rows) ? rows : [])
+  }
 
   useEffect(() => {
     if (loc || geo !== 'asking' || !canLocate()) return undefined
@@ -170,26 +186,60 @@ export default function MobileWeather() {
 
   if (!loc) {
     const message = geo === 'denied'
-      ? 'The forecast needs a place. Allow location for this site, then ask again.'
+      ? 'The forecast needs a place. Allow location for this site, search a city below, or open Weather on the desktop.'
       : geo === 'unsupported'
-        ? 'This browser has no location to read. Open Weather on the desktop to pick a city.'
+        ? 'This browser has no location to read. Search a city below instead.'
         : geo === 'error'
-          ? 'The location read did not finish. Try once more.'
-          : 'Asking the phone where it is.'
+          ? 'The location read did not finish. Try once more, or search a city below.'
+          : 'Asking the phone where it is. A city below works just as well.'
     return (
       <div className="mob-stack">
         <section className="mob-card">
           <p className="mob-card-kicker">Weather</p>
           <h2 className="mob-card-title">{geo === 'asking' ? 'Locating…' : 'Location needed'}</h2>
           <p className="mob-card-text">{message}</p>
+          {/* Always tappable: a second ask is how a blocked permission is retried. */}
           <button
             type="button"
             className="mob-action"
-            onClick={() => setGeo('asking')}
-            disabled={geo === 'asking' || geo === 'unsupported'}
+            onClick={() => { setError(''); setGeo(canLocate() ? 'asking' : 'unsupported') }}
           >
             Use my location
           </button>
+
+          <form className="mob-field" onSubmit={searchPlace}>
+            <input
+              type="search"
+              value={placeQuery}
+              onChange={(event) => setPlaceQuery(event.target.value)}
+              placeholder="Or search a city"
+              aria-label="Search a city"
+            />
+            <button type="submit" className="mob-action" disabled={searching || !placeQuery.trim()}>
+              {searching ? 'Searching…' : 'Find a city'}
+            </button>
+          </form>
+
+          {placeRows.length ? (
+            <ul className="mob-list">
+              {placeRows.map((row) => (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    className="mob-row"
+                    onClick={() => {
+                      applyLocation(row.lat, row.lon, row.display_name || row.name)
+                      setPlaceRows([])
+                      setPlaceQuery('')
+                    }}
+                  >
+                    <span className="mob-row-title">{row.name}</span>
+                    <span className="mob-row-meta">{row.display_name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
       </div>
     )

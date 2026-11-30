@@ -29,12 +29,27 @@ function headlinesOf(home) {
   }))
 }
 
+/** A quake arrives as a USGS feature or already flattened; read either. */
+function quakeMag(quake) {
+  const value = quake?.magnitude ?? quake?.mag ?? quake?.properties?.mag ?? quake?.properties?.magnitude
+  return value == null || value === '' || Number.isNaN(Number(value)) ? null : Number(value)
+}
+
+function quakePlace(quake) {
+  return quake?.place || quake?.properties?.place || quake?.title || quake?.properties?.title || 'Earthquake'
+}
+
+function quakeTime(quake) {
+  return Number(quake?.time ?? quake?.properties?.time ?? quake?.timestamp ?? 0)
+}
+
 export default function MobileHome() {
   const navigate = useNavigate()
   const [home, setHome] = useState(() => readHomeSnapshot() || null)
   const [state, setState] = useState(HOME_STATE.SEED)
   const [hazardOpen, setHazardOpen] = useState(false)
-  const closeHazards = useSheetBack(hazardOpen, () => setHazardOpen(false))
+  // The hook hands back both doors; a tap needs the one that closes.
+  const { close: closeHazards } = useSheetBack(hazardOpen, () => setHazardOpen(false))
 
   useEffect(() => {
     startHomePolling()
@@ -60,7 +75,11 @@ export default function MobileHome() {
           <>
             <p className="mob-card-text">{threat.narrative || threat.summary || ''}</p>
             <p className="mob-card-meta">
-              {Number(threat.average_score || 0).toFixed(1)}/5 average · {threat.high_risk_count ?? 0} high risk · {ago(Number(threat.timestamp) || 0)}
+              {[
+                `${Number(threat.average_score || 0).toFixed(1)}/5 average`,
+                `${threat.high_risk_count ?? 0} high risk`,
+                Number(threat.timestamp) ? ago(Number(threat.timestamp)) : '',
+              ].filter(Boolean).join(' · ')}
             </p>
           </>
         ) : (
@@ -94,7 +113,7 @@ export default function MobileHome() {
         </div>
         <p className="mob-card-text">
           Earthquakes, storms, wildfires and other warnings from the live desk. {quakes.length
-            ? `${quakes.length} on the wire, the strongest near ${quakes[0]?.place || 'the region'}.`
+            ? `${quakes.length} on the wire, the strongest near ${quakePlace(quakes[0])}.`
             : 'Nothing on the wire right now.'}
         </p>
         <button type="button" className="mob-action" onClick={() => setHazardOpen(true)}>Hazard details</button>
@@ -121,10 +140,13 @@ export default function MobileHome() {
             {quakes.length ? (
               <ul className="mob-list">
                 {quakes.slice(0, 8).map((quake, index) => (
-                  <li key={quake.id || index}>
-                    <span className="mob-row-title">{quake.place || quake.title || 'Earthquake'}</span>
+                  <li key={quake.id || quake.properties?.id || index}>
+                    <span className="mob-row-title">{quakePlace(quake)}</span>
                     <span className="mob-row-meta">
-                      {quake.magnitude != null ? `M ${quake.magnitude} · ` : ''}{ago(Number(quake.time || quake.timestamp) || 0)}
+                      {[
+                        quakeMag(quake) != null ? `M ${quakeMag(quake).toFixed(1)}` : '',
+                        ago(quakeTime(quake)),
+                      ].filter(Boolean).join(' · ')}
                     </span>
                   </li>
                 ))}

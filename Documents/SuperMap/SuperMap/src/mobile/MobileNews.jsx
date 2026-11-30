@@ -135,7 +135,7 @@ export default function MobileNews() {
           {rows.slice(0, limit).map((row) => (
             <li key={row._key}>
               <button type="button" className="mob-story" onClick={() => setPicked(row)}>
-                {row.image && !saveData ? <img src={row.image} alt="" loading="lazy" /> : <span className="mob-story-blank" aria-hidden />}
+                {row.image && !saveData ? <img src={row.image} alt="" loading="lazy" /> : null}
                 <span className="mob-story-copy">
                   <span className="mob-story-title">{row.title || 'Untitled'}</span>
                   <span className="mob-story-meta">{row.source}{timeOf(row) ? ` · ${timeOf(row)}` : ''}</span>

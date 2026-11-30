@@ -37,6 +37,11 @@ function signed(value, digits = 1) {
   return `${n > 0 ? '+' : ''}${n.toFixed(digits)}%`
 }
 
+/** YoY only when the feed sends it; a lone dash reads as a broken figure. */
+function yoy(value) {
+  return Number.isFinite(Number(value)) ? ` · YoY ${signed(Number(value))}` : ''
+}
+
 export default function MobileCrime() {
   const [stats, setStats] = useState(null)
   const [states, setStates] = useState([])
@@ -123,7 +128,7 @@ export default function MobileCrime() {
             <div className="mob-stat">
               <span className="mob-stat-label">Violent rate</span>
               <span className="mob-stat-value">{num(n2024?.violentRate, 1)}</span>
-              <span className="mob-stat-hint">per 100k · YoY {signed(stats?.trends?.violentYoY)}</span>
+              <span className="mob-stat-hint">per 100k{yoy(stats?.trends?.violentYoY)}</span>
             </div>
             <div className="mob-stat">
               <span className="mob-stat-label">Homicide rate</span>
@@ -133,7 +138,7 @@ export default function MobileCrime() {
             <div className="mob-stat">
               <span className="mob-stat-label">Property rate</span>
               <span className="mob-stat-value">{num(n2024?.propertyRate, 1)}</span>
-              <span className="mob-stat-hint">per 100k · YoY {signed(stats?.trends?.propertyYoY)}</span>
+              <span className="mob-stat-hint">per 100k{yoy(stats?.trends?.propertyYoY)}</span>
             </div>
             <div className="mob-stat">
               <span className="mob-stat-label">Coverage</span>
@@ -174,7 +179,7 @@ export default function MobileCrime() {
                 <div className="mob-stat">
                   <span className="mob-stat-label">Violent</span>
                   <span className="mob-stat-value">{num(openRow.violentRate, 1)}</span>
-                  <span className="mob-stat-hint">per 100k · {signed(openRow.violentChange)} YoY</span>
+                  <span className="mob-stat-hint">per 100k{yoy(openRow.violentChange)}</span>
                 </div>
                 <div className="mob-stat">
                   <span className="mob-stat-label">Homicide</span>
@@ -184,7 +189,7 @@ export default function MobileCrime() {
                 <div className="mob-stat">
                   <span className="mob-stat-label">Property</span>
                   <span className="mob-stat-value">{num(openRow.propertyRate, 1)}</span>
-                  <span className="mob-stat-hint">per 100k · {signed(openRow.propertyChange)} YoY</span>
+                  <span className="mob-stat-hint">per 100k{yoy(openRow.propertyChange)}</span>
                 </div>
                 <div className="mob-stat">
                   <span className="mob-stat-label">Population</span>

@@ -168,6 +168,7 @@ export default function MobileBulletin() {
 
   return (
     <div className="mob-stack">
+      <p className="mob-foot">The account's own board: groups, threads and replies.</p>
       {boards.length ? (
         <ul className="mob-list mob-list--cards">
           {boards.map((row) => (
@@ -188,7 +189,6 @@ export default function MobileBulletin() {
           <p className="mob-card-text">No groups yet. They appear here as soon as the board has one.</p>
         </section>
       )}
-      <p className="mob-foot">The account's own board: groups, threads and replies.</p>
     </div>
   )
 }

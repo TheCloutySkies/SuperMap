@@ -240,6 +240,26 @@ html[data-mob-theme="dark"] .mob-app .msn-layer {
   color: #e9ecef;
 }
 html[data-mob-theme="dark"] .mob-app .msn-window { background: #23272b; box-shadow: 3px 3px 14px rgba(0, 0, 0, 0.6); }
+/* The XP control glyphs are images painted for a light bar; on the dark one they
+   show as three blank squares, so they are drawn here instead. */
+html[data-mob-theme="dark"] .mob-app .msn-window .title-bar-controls button {
+  position: relative;
+  background: #39424a;
+  border: 1px solid #5a646d;
+  border-radius: 3px;
+}
+html[data-mob-theme="dark"] .mob-app .msn-window .title-bar-controls button::after {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e9ecef;
+  font: 700 12px/1 Tahoma, Verdana, sans-serif;
+}
+html[data-mob-theme="dark"] .mob-app .msn-window .title-bar-controls button:nth-child(1)::after { content: '–'; }
+html[data-mob-theme="dark"] .mob-app .msn-window .title-bar-controls button:nth-child(2)::after { content: '□'; }
+html[data-mob-theme="dark"] .mob-app .msn-window .title-bar-controls button:nth-child(3)::after { content: '✕'; color: #ff9a9a; }
 html[data-mob-theme="dark"] .mob-app .msn-window .window-body { background: #1e2226; color: #e9ecef; }
 html[data-mob-theme="dark"] .mob-app .msn-menubar { background: #23272b; border-bottom-color: #34393e; }
 html[data-mob-theme="dark"] .mob-app .msn-menubar button { color: #e9ecef; }

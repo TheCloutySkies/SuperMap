@@ -603,8 +603,16 @@ function App() {
   // The landing page stands above both shells, so a phone meets it too.
   if (showLanding) return <LandingPage />
 
-  // Phones get the phone app; the desktop shell is for pointer devices.
-  if (phoneShell) return <MobileApp />
+  // Phones get the phone app; the desktop shell is for pointer devices. The
+  // case picker listens on the window, so the phone needs it mounted too.
+  if (phoneShell) {
+    return (
+      <>
+        <MobileApp />
+        <CasePickerHost />
+      </>
+    )
+  }
 
   const mainContent = (
     <>

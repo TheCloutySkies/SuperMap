@@ -3613,6 +3613,10 @@ export default function MapView({
           destination="mine"
           onChange={(patch) => setDraftPin((current) => (current ? { ...current, ...patch } : current))}
           onSave={saveDraftPin}
+          onCancel={() => {
+            clearDraftMarker(draftMarkerRef)
+            setDraftPin(null)
+          }}
           onRemove={() => {
             clearDraftMarker(draftMarkerRef)
             setDraftPin(null)

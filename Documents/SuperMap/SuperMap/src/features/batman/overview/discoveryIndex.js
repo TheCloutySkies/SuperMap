@@ -8,8 +8,8 @@
  * one set of facets can span all of them.
  */
 import Fuse from 'fuse.js'
-import { getConsoleState } from '../../../lib/consoleStore'
-import { getHomeState } from '../../../lib/homeStore'
+import { getConsoleState, startConsole } from '../../../lib/consoleStore'
+import { getHomeState, startHomePolling, subscribeHome } from '../../../lib/homeStore'
 import { DOMAINS, REGIONS, REGION_OPTIONS, regionForPoint } from '../../../lib/consoleSignals'
 import { dedupeStories } from '../../../lib/storyDedupe'
 import { apiGetJson } from '../../../lib/homeBootstrap'
@@ -301,10 +301,20 @@ let pins = []
 let vault = []
 let pinnedUid = null
 let entityListener = null
+let homeListener = null
 
 /** Entities: published snapshot first, API cache second. Never an upstream call. */
 export function startDiscoverySources() {
   startSnapshotPolling()
+  // Articles, X posts and events come from the home snapshot, and signals from
+  // the console. Without starting them the index holds entities only.
+  startHomePolling()
+  startConsole()
+  if (!homeListener) {
+    homeListener = subscribeHome(() => {
+      window.dispatchEvent(new CustomEvent('supermap:discovery-changed'))
+    })
+  }
   if (!entityListener) {
     entityListener = subscribeSnapshot(({ state, manifest }) => {
       if (state !== 'ready' || !manifest?.sources?.entities?.file) return
@@ -352,6 +362,9 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
   const consoleState = getConsoleState()
   const key = JSON.stringify([
     home?.savedAt || null,
+    home?.news?.features?.length || 0,
+    home?.osintX?.length || 0,
+    home?.events?.events?.length || 0,
     consoleState.version || null,
     consoleState.computedAt || null,
     entitiesPayload?.exportedAt || null,

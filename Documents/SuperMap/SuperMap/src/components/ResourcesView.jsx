@@ -145,7 +145,7 @@ export const RESOURCE_SECTIONS = [
   },
   {
     id: 'privacy',
-    title: 'Privacy & Independent Media',
+    title: '🔒 Privacy & Independent Media',
     items: [
       { name: '404 Media', url: 'https://www.404media.co/', desc: 'Privacy and tech investigations' },
       { name: 'Privacy Guides', url: 'https://www.privacyguides.org/', desc: 'Privacy tools and guides' },

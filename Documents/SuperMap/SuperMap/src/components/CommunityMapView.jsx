@@ -1114,6 +1114,12 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
             })
           }}
           onSave={saveDraft}
+          onCancel={() => {
+            awaitingRef.current = false
+            clearDraftMarker(markerRef)
+            setDraft(null)
+            setLabel('')
+          }}
           onRemove={() => {
             awaitingRef.current = false
             clearDraftMarker(markerRef)

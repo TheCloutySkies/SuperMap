@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import Draggable from 'react-draggable'
+import { isPhoneDevice } from '../lib/layoutPref'
 import './DrawHUD.css'
 
 const ICON_OPTIONS = ['📍', '⭐', '⚠️', '🔥', '🚨', '🛰️', '🛡️', '📡']
@@ -35,12 +36,17 @@ export default function DrawHUD({
       <div ref={nodeRef} className="draw-hud">
         <div className="draw-hud-title">Drawing &amp; Targeting</div>
         <div className="draw-hud-buttons">
-          <button type="button" className="metallicss" onClick={() => trigger('polygon')}>
-            Polygon
-          </button>
-          <button type="button" className="metallicss" onClick={() => trigger('line')}>
-            Line
-          </button>
+          {/* Drawing shapes needs a pointer and a wide map: a phone keeps Pin. */}
+          {isPhoneDevice() ? null : (
+            <>
+              <button type="button" className="metallicss" onClick={() => trigger('polygon')}>
+                Polygon
+              </button>
+              <button type="button" className="metallicss" onClick={() => trigger('line')}>
+                Line
+              </button>
+            </>
+          )}
           <button type="button" className="metallicss" onClick={() => trigger('trash')}>
             Trash
           </button>

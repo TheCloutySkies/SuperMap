@@ -10,6 +10,7 @@ import { setLayoutPref } from '../lib/layoutPref'
 import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
 import { useKeyboardInset } from '../lib/viewportInset'
 import { useSheetBack } from '../lib/sheetBack'
+import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import XpIcon from '../components/xp/XpIcon'
 import { modeIcon } from '../components/xp/doorIcons'
 import MobileHome from './MobileHome'
@@ -55,7 +56,14 @@ export default function MobileApp() {
   const { close: closeMenu, dismiss: dismissMenu } = useSheetBack(menu, () => setMenu(false))
   const theme = useMobileTheme()
   const dark = theme === 'dark'
+  const { setWorkspaceTab } = useSuperMapAccount()
   useKeyboardInset()
+
+  // /settings is the account workspace with its Settings pane already open, not
+  // the Profile pane it would otherwise land on.
+  useEffect(() => {
+    if (viewId === 'settings') setWorkspaceTab('settings')
+  }, [viewId, setWorkspaceTab])
 
   // The sign-in card and the public profile render outside this shell, so the
   // theme goes on <html>, and it leaves with the shell on the way out.

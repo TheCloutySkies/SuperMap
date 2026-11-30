@@ -11,6 +11,7 @@ export default function DraftPinSheet({
   onDestination,
   onSave,
   onRemove,
+  onCancel,
 }) {
   const thumbs = useMemo(
     () => MIL_SYMBOLS.map((symbol) => ({ ...symbol, src: sidcDataUrl(symbol.sidc, 28) })),
@@ -84,6 +85,8 @@ export default function DraftPinSheet({
       ) : null}
       <div className="draft-pin-actions">
         <button type="button" onClick={onRemove}>Remove pin</button>
+        {/* A sheet a thumb cannot leave is a trap: Cancel is always here. */}
+        <button type="button" onClick={onCancel}>Cancel</button>
         <button type="submit" disabled={saving || draft.locating}>{draft.locating ? 'Reading…' : (saving ? 'Saving…' : 'Save pin')}</button>
       </div>
     </form>

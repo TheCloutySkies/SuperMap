@@ -1,7 +1,10 @@
 # Handover
 
-Last touched 2026-11-30, 21:50 PST. Read this before changing anything in
+Last touched 2026-12-01. Read this before changing anything in
 `Documents/SuperMap`.
+
+This note ships with the app: it is `SuperMap/src/docs/handover.md` and is
+rendered at `/handover`, so the build always carries the note that describes it.
 
 ## What is live right now
 

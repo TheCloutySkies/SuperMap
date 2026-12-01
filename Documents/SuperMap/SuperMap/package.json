@@ -11,8 +11,11 @@
     "lint": "eslint .",
     "test:console": "node scripts/test-console-signals.mjs",
     "test:dedupe": "node scripts/test-story-dedupe.mjs",
+    "test:rules:install": "cd tests/rules && npm install --no-audit --no-fund",
+    "test:rules": "npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-supermap-rules \"node --test tests/rules/rules.test.mjs\"",
+    "test:css": "node ../scripts/check-css-balance.mjs",
     "preview": "vite preview",
-    "prebuild": "node ../scripts/build-home-seed.mjs"
+    "prebuild": "node ../scripts/build-home-seed.mjs && node ../scripts/check-css-balance.mjs"
   },
   "dependencies": {
     "@mapbox/mapbox-gl-draw": "^1.5.1",

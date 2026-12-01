@@ -830,7 +830,7 @@
   .msn-chat .msn-compose { flex: 0 0 auto; }
   .msn-window--list .window-body.msn-list,
   .msn-window--chat .window-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-
+}
 
 /* The shared emoji picker is dark by default; inside the messenger it reads as
    a Windows popup so the light windows stay light. */

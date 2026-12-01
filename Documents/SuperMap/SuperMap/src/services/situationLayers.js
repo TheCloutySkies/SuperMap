@@ -1,6 +1,14 @@
 import { fetchGdacsEvents, fetchUsgsVolcanoes } from './layerServices'
 import { ensurePinEmoji } from '../lib/mapEmoji'
-import { ensureSidcIcon, EARTHQUAKE_SIDC, WILDFIRE_SIDC } from '../lib/milSymbols'
+import {
+  DROUGHT_SIDC,
+  EARTHQUAKE_SIDC,
+  ensureSidcIcon,
+  FLOOD_SIDC,
+  TSUNAMI_SIDC,
+  VOLCANO_SIDC,
+  WILDFIRE_SIDC,
+} from '../lib/milSymbols'
 import { loadSnapshot } from '../lib/snapshotClient'
 
 const API_BASE = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
@@ -42,6 +50,25 @@ const HAZARD_GROUPS = {
   DR: 'drought',
   TS: 'tsunami',
 }
+
+/** The MIL-STD symbol each hazard group draws with, where the standard has one. */
+export const HAZARD_SIDC = {
+  earthquake: EARTHQUAKE_SIDC,
+  wildfire: WILDFIRE_SIDC,
+  drought: DROUGHT_SIDC,
+  flood: FLOOD_SIDC,
+  volcano: VOLCANO_SIDC,
+  tsunami: TSUNAMI_SIDC,
+}
+
+/** Groups with no standard symbol still need a marker, and a pin is not a bare dot. */
+const HAZARD_EMOJI = {
+  cyclone: '🌀',
+  other: '⚠️',
+}
+
+/** Only these two kinds of event publish an area as well as a centroid. */
+const AREA_GROUPS = new Set(['drought', 'wildfire'])
 
 function hazardIdentity(group, title, lon, lat) {
   return {
@@ -173,6 +200,7 @@ function disasterFeatures(collection) {
     const lon = Number(coords[0])
     const lat = Number(coords[1])
     const group = wildfire ? 'wildfire' : (HAZARD_GROUPS[code] || 'other')
+    const sidc = HAZARD_SIDC[group] || ''
     return {
       type: 'Feature',
       properties: {
@@ -185,8 +213,10 @@ function disasterFeatures(collection) {
         notes: severityNote(props),
         alert: level,
         link: disasterLink(props.url || props.link),
-        sidc: wildfire ? WILDFIRE_SIDC : '',
-        icon: wildfire ? WILDFIRE_SIDC : (level === 'red' ? 'hazard-red' : 'hazard-orange'),
+        // GDACS publishes the affected area beside the centroid for some events.
+        areaUrl: typeof props.url === 'object' && props.url?.geometry ? props.url.geometry : '',
+        sidc,
+        icon: sidc || HAZARD_EMOJI[group] || HAZARD_EMOJI.other,
         ...hazardIdentity(group, title, lon, lat),
       },
       geometry: { type: 'Point', coordinates: [lon, lat] },
@@ -213,7 +243,8 @@ function volcanoFeatures(collection) {
         date: '',
         notes: props.synopsis || '',
         link: props.link || 'https://volcanoes.usgs.gov/',
-        icon: '🌋',
+        sidc: VOLCANO_SIDC,
+        icon: VOLCANO_SIDC,
         ...hazardIdentity('volcano', title, lon, lat),
       },
       geometry: { type: 'Point', coordinates: [lon, lat] },
@@ -239,34 +270,75 @@ export async function fetchMajorHazards() {
   }
 }
 
-function paintDisc(map, id, color) {
-  if (!map || map.hasImage?.(id)) return
-  const canvas = document.createElement('canvas')
-  canvas.width = 64
-  canvas.height = 64
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.clearRect(0, 0, 64, 64)
-  ctx.beginPath()
-  ctx.arc(32, 32, 18, 0, Math.PI * 2)
-  ctx.fillStyle = color
-  ctx.fill()
-  ctx.lineWidth = 6
-  ctx.strokeStyle = '#0b1220'
-  ctx.stroke()
-  try { map.addImage(id, ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 }) } catch { /* already added */ }
+const hazardAreas = new Map()
+const AREA_LIMIT = 40
+const AREA_POOL = 4
+
+function areaFeature(feature, hazard) {
+  const geometry = feature?.geometry
+  if (!geometry || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon')) return null
+  const props = feature.properties || {}
+  if (props.Class && props.Class !== 'Poly_area') return null
+  return {
+    type: 'Feature',
+    properties: {
+      ...(hazard.properties || {}),
+      area: true,
+      areaMeasured: String(props.polygondate || ''),
+    },
+    geometry,
+  }
+}
+
+async function readHazardArea(hazard) {
+  const id = hazard.properties?.hazardId
+  const url = hazard.properties?.areaUrl
+  if (!id || !url) return []
+  if (hazardAreas.has(id)) return hazardAreas.get(id)
+  let features = []
+  try {
+    const data = await fetchJson(url)
+    features = (data?.features || []).map((feature) => areaFeature(feature, hazard)).filter(Boolean)
+  } catch {
+    features = []
+  }
+  hazardAreas.set(id, features)
+  return features
+}
+
+async function runPool(items, limit, fn) {
+  const out = new Array(items.length)
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      const index = next
+      next += 1
+      out[index] = await fn(items[index])
+    }
+  }
+  const workers = Math.min(limit, items.length)
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+  return out
+}
+
+/** The affected area GDACS draws beside a drought or wildfire centroid, where the event has one. */
+export async function fetchHazardAreas(collection) {
+  const targets = (collection?.features || [])
+    .filter((feature) => (
+      AREA_GROUPS.has(feature.properties?.hazardGroup) && feature.properties?.areaUrl
+    ))
+    .slice(0, AREA_LIMIT)
+  if (!targets.length) return EMPTY_COLLECTION
+  const batches = await runPool(targets, AREA_POOL, readHazardArea)
+  return { type: 'FeatureCollection', features: batches.flat() }
 }
 
 export function stampHazardIcons(map, collection) {
-  paintDisc(map, 'hazard-orange', '#f97316')
-  paintDisc(map, 'hazard-red', '#ef4444')
   const features = (collection?.features || []).map((feature) => {
-    const icon = feature.properties?.icon || 'hazard-orange'
-    const sidc = feature.properties?.sidc
-    const iconImage = sidc
-      ? ensureSidcIcon(map, sidc)
-      : (icon.startsWith('hazard-') ? icon : ensurePinEmoji(map, icon))
-    return { ...feature, properties: { ...(feature.properties || {}), iconImage } }
+    const props = feature.properties || {}
+    const sidc = props.sidc
+    const iconImage = sidc ? ensureSidcIcon(map, sidc) : ensurePinEmoji(map, props.icon || HAZARD_EMOJI.other)
+    return { ...feature, properties: { ...props, iconImage } }
   })
   return { type: 'FeatureCollection', features }
 }

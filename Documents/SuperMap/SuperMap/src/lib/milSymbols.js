@@ -107,6 +107,24 @@ export const WILDFIRE_SIDC = 'EHIPCH----'
 /** MIL-STD-2525C natural event: earthquake epicenter (E-N-AC). */
 export const EARTHQUAKE_SIDC = 'EHNPAC----'
 
+/** MIL-STD-2525C natural event: drought (E-N-BB). */
+export const DROUGHT_SIDC = 'EHNPBB----'
+
+/** MIL-STD-2525C natural event: flood (E-N-BC). */
+export const FLOOD_SIDC = 'EHNPBC----'
+
+/** MIL-STD-2525C natural event: volcanic eruption (E-N-AG). */
+export const VOLCANO_SIDC = 'EHNPAG----'
+
+/** MIL-STD-2525C natural event: tsunami (E-N-BM). */
+export const TSUNAMI_SIDC = 'EHNPBM----'
+
+/** MIL-STD-2525C hostile ground unit, standing in for an armed clash. */
+export const CONFLICT_SIDC = 'SHGPUCI----'
+
+/** MIL-STD-2525C land unit, the symbol this app already gives news reports. */
+export const REPORT_SIDC = 'SFGPU------'
+
 const thumbs = new Map()
 
 export function categoryLabel(id) {

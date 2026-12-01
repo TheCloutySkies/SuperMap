@@ -155,7 +155,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 180px;
+  /* A definite width, because a GDACS title can be a country list a hundred names long. */
+  width: min(280px, calc(100vw - 32px));
   max-height: 70vh;
   overflow: auto;
   padding: 10px;
@@ -207,6 +208,14 @@
   gap: 4px;
 }
 
+/* Every row on the way down must be allowed to shrink, or one long title wins. */
+.community-map-layers > *,
+.community-map-hazard-list > div,
+.community-map-hazard-items > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .community-map-hazard-list {
   margin-left: 16px;
 }
@@ -216,6 +225,8 @@
 }
 
 .community-map-hazard-items span {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -280,6 +291,46 @@
   flex-direction: column;
   gap: 6px;
   color: #e6edf3;
+}
+
+.community-popup-headline {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.community-popup-summary {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.community-popup-note {
+  margin: 0;
+  color: var(--y2k-text-muted);
+  line-height: 1.35;
+}
+
+.community-popup-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85em;
+}
+
+.community-popup-fact {
+  display: flex;
+  gap: 8px;
+  line-height: 1.3;
+}
+
+.community-popup-fact-label {
+  flex: none;
+  min-width: 60px;
+  color: var(--y2k-text-muted);
+}
+
+.community-popup-fact-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .community-popup-corroboration {

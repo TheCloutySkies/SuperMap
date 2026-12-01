@@ -5,9 +5,9 @@ import MapboxDraw from '@mapbox/mapbox-gl-draw'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css'
 import { fetchMilitaryAircraft, fetchUkraineFrontline, frontlinePopupHtml } from '../services/newLayerFetchers'
-import { fetchAcledEvents, fetchGdeltReports, fetchMajorHazards, nearestCorroboration, stampHazardIcons } from '../services/situationLayers'
+import { fetchAcledEvents, fetchGdeltReports, fetchHazardAreas, fetchMajorHazards, nearestCorroboration, stampHazardIcons } from '../services/situationLayers'
 import { ensurePinEmoji, pinIconImageId } from '../lib/mapEmoji'
-import { installCommunitySituation, setGeoSource, situationPopupHtml, CLUSTER_LAYERS, SITUATION_POINT_LAYERS } from './communitySituation'
+import { installCommunitySituation, setGeoSource, situationPopupHtml, CLUSTER_LAYERS, SITUATION_POINT_LAYERS, HAZARD_AREA_LAYERS } from './communitySituation'
 import {
   aircraftPopupHtml,
   detailIconSize,
@@ -666,6 +666,11 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
         showPopup(lngLat, situationPopupHtml(props))
         return
       }
+      const areaHit = map.queryRenderedFeatures(box, { layers: live(HAZARD_AREA_LAYERS) })[0]
+      if (areaHit) {
+        showPopup(lngLat, situationPopupHtml(areaHit.properties || {}))
+        return
+      }
       const hits = map.queryRenderedFeatures(box, { layers: ['community-pins-icon', 'community-pins-label', 'community-pins-fill', 'community-pins-line'] })
       if (hits[0]) {
         openPopup(hits[0], lngLat)
@@ -722,6 +727,7 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
     const hoverLayers = [
       ...CLUSTER_LAYERS,
       ...SITUATION_POINT_LAYERS,
+      ...HAZARD_AREA_LAYERS,
       'community-pins-icon',
       'community-pins-label',
       'community-pins-fill',
@@ -841,15 +847,25 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
       if (cancelled || !map.getSource('community-hazards')) return
       setGeoSource(map, 'community-hazards', stampHazardIcons(map, collection))
     }
+    const paintAreas = (collection) => {
+      if (cancelled || !map.getSource('community-hazard-areas')) return
+      fetchHazardAreas(collection).then((areas) => {
+        if (cancelled || !map.getSource('community-hazard-areas')) return
+        setGeoSource(map, 'community-hazard-areas', areas)
+      }).catch(() => {})
+    }
     if (!filters.hazards) {
       paint({ type: 'FeatureCollection', features: [] })
+      paintAreas({ type: 'FeatureCollection', features: [] })
       return undefined
     }
     fetchMajorHazards().then((geo) => {
       if (cancelled) return
       hazardDataRef.current = geo
       setHazardGroups(hazardCatalog(geo))
-      paint(visibleHazards(geo, hiddenHazardRef.current))
+      const visible = visibleHazards(geo, hiddenHazardRef.current)
+      paint(visible)
+      paintAreas(visible)
     }).catch(() => {})
     return () => { cancelled = true }
   }, [filters.hazards, ready])
@@ -857,8 +873,16 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
   useEffect(() => {
     const map = mapRef.current
     const loaded = hazardDataRef.current
-    if (!ready || !filters.hazards || !loaded || !map?.getSource?.('community-hazards')) return
-    setGeoSource(map, 'community-hazards', stampHazardIcons(map, visibleHazards(loaded, hiddenHazards)))
+    if (!ready || !filters.hazards || !loaded || !map?.getSource?.('community-hazards')) return undefined
+    const visible = visibleHazards(loaded, hiddenHazards)
+    setGeoSource(map, 'community-hazards', stampHazardIcons(map, visible))
+    let cancelled = false
+    // GDACS publishes the area of a drought or wildfire apart from its centroid.
+    fetchHazardAreas(visible).then((areas) => {
+      if (cancelled || !map.getSource('community-hazard-areas')) return
+      setGeoSource(map, 'community-hazard-areas', areas)
+    }).catch(() => {})
+    return () => { cancelled = true }
   }, [hiddenHazards, filters.hazards, ready])
 
   useEffect(() => {

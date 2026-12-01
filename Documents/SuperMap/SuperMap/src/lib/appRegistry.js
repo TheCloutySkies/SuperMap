@@ -76,6 +76,7 @@ export const DOORS = Object.freeze([
   { id: 'tools', title: 'Tools', path: '/tools', aliases: [], mode: APP_MODES.TOOLS },
   { id: 'forensics', title: 'Forensics', path: '/forensics', aliases: [], mode: APP_MODES.TOOLS },
   { id: 'resources', title: 'Resources', path: '/resources', aliases: [], mode: APP_MODES.RESOURCES },
+  { id: 'handover', title: 'Handover', path: '/handover', aliases: ['/notes'], mode: APP_MODES.RESOURCES },
   { id: 'report-maker', title: 'Reports', path: '/reports', aliases: [], mode: APP_MODES.REPORTS },
   { id: 'bulletin', title: 'Bulletin', path: '/bulletin', aliases: [], mode: APP_MODES.BULLETIN },
   { id: 'settings', title: 'Settings', path: '/settings', aliases: [], mode: APP_MODES.SETTINGS },

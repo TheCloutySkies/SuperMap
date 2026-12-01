@@ -62,6 +62,7 @@ import XpMenuBar from './components/xp/XpMenuBar'
 import XpErrorBox from './components/xp/XpErrorBox'
 import { useSuperMapAccount } from './features/accounts/SuperMapAccounts'
 import ResourcesView, { RESOURCE_SECTIONS } from './components/ResourcesView'
+import HandoverView from './components/HandoverView'
 import ToolsView from './components/ToolsView'
 import { TOOLS_LIST } from './components/toolsList'
 import SearchResultsView from './components/SearchResultsView'
@@ -367,7 +368,9 @@ function App() {
     ? 'Good Palantir'
     : activeView === 'accounts'
       ? `User Accounts${user?.displayName ? ` — ${user.displayName}` : ''}`
-      : (menuModes.find((mode) => mode.id === appMode)?.label || 'Good Palantir')
+      : activeView === 'handover'
+        ? 'Handover'
+        : (menuModes.find((mode) => mode.id === appMode)?.label || 'Good Palantir')
 
   useEffect(() => subscribeXpWindows(setXpState), [])
 
@@ -595,15 +598,23 @@ function App() {
     if (appMode === APP_MODES.RESOURCES) {
       return {
         label: 'Resources',
-        items: RESOURCE_SECTIONS.map((section) => ({
-          id: section.id,
-          label: section.title,
-          active: false,
-          onSelect: () => {
-            setActiveViewWithMode('resources')
-            setTimeout(() => resourcesScrollRef.current?.scrollToSection?.(section.id), 50)
+        items: [
+          ...RESOURCE_SECTIONS.map((section) => ({
+            id: section.id,
+            label: section.title,
+            active: false,
+            onSelect: () => {
+              setActiveViewWithMode('resources')
+              setTimeout(() => resourcesScrollRef.current?.scrollToSection?.(section.id), 50)
+            },
+          })),
+          {
+            id: 'handover',
+            label: 'Handover notes',
+            active: activeView === 'handover',
+            onSelect: () => setActiveViewWithMode('handover'),
           },
-        })),
+        ],
       }
     }
     return { label: 'View', items: [] }
@@ -743,6 +754,11 @@ function App() {
           </div>
         )}
         {activeView === 'resources' && <ResourcesView resourcesScrollRef={resourcesScrollRef} />}
+        {activeView === 'handover' && (
+          <div className="main-content-scroll">
+            <HandoverView />
+          </div>
+        )}
         {activeView === 'forensics' && (
           <div className="main-content-scroll main-content-scroll--tools">
             <ForensicsView />

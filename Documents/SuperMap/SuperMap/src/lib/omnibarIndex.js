@@ -137,6 +137,16 @@ export const OMNIBAR_CORE_ENTRIES = Object.freeze([
     weight: 8,
   },
   {
+    id: 'handover',
+    label: 'Handover notes',
+    category: 'Resources',
+    keywords: ['handover', 'notes', 'status', 'where the build stands', 'deploy order'],
+    synonyms: ['handover.md', 'state of the build'],
+    action: 'navigate',
+    viewId: 'handover',
+    weight: 5,
+  },
+  {
     id: 'mode-reports',
     label: 'Report Maker',
     category: 'Reports',

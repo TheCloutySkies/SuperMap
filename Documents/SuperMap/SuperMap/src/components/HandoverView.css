@@ -1,0 +1,33 @@
+/* The handover note reads as one sheet of paper on the page, the way a text
+   file opens over the desktop, so it stays legible next to the other panes.
+   The page grows with the note and the view's own scroller moves it, the same
+   way the bulletin board does, so the end of the note is always reachable. */
+.handover-page { flex: 1 0 auto; min-height: min-content; }
+.handover-title { font-weight: 700; color: #003399; letter-spacing: 0.02em; }
+.handover-crumb { color: #555; }
+
+/* The buttons are the only way off this page, so the strip stays at the top of
+   the window while the note scrolls under it. */
+.handover-page .xp-page-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--xp-face);
+}
+
+/* The sheet already sets the measure, so the text fills it rather than leaving
+   a blank strip of paper beside a narrower column. */
+.handover-sheet .md-doc { max-width: none; }
+
+.handover-sheet {
+  width: calc(100% - 16px);
+  max-width: 620px;
+  margin: 8px auto 16px;
+  padding: 14px 18px 20px;
+  background: #fff;
+  border: 1px solid #7f9db9;
+}
+
+@media (max-width: 900px) {
+  .handover-sheet { padding: 10px 12px 14px; }
+}

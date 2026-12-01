@@ -1,0 +1,45 @@
+/* A Markdown document as page text: the sizes the app's other panes use, with
+   no room for anything a browser would run. */
+.md-doc {
+  font: 13px/1.55 Tahoma, "Segoe UI", sans-serif;
+  color: #1a1a1a;
+  max-width: 76ch;
+}
+.md-doc .md-heading { margin: 16px 0 6px; color: #003399; font-weight: 700; }
+.md-doc .md-heading--1 { margin-top: 0; font-size: 18px; }
+.md-doc .md-heading--2 {
+  font-size: 14px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #d7d3c4;
+}
+.md-doc .md-heading--3 { font-size: 12px; color: #1a3f6e; }
+.md-doc p { margin: 0 0 8px; }
+.md-doc .md-list { list-style: none; margin: 0 0 10px; padding: 0; }
+.md-doc .md-item { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 3px; }
+.md-doc .md-item--d1 { padding-left: 16px; }
+.md-doc .md-item--d2 { padding-left: 32px; }
+.md-doc .md-item--d3 { padding-left: 48px; }
+.md-doc .md-item--d4 { padding-left: 64px; }
+.md-doc .md-marker { flex: 0 0 auto; min-width: 12px; text-align: right; color: #555; }
+.md-doc .md-item-text { flex: 1 1 auto; min-width: 0; }
+.md-doc code {
+  font: 11px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  background: #f4f2e8;
+  border: 1px solid #e2ded0;
+  padding: 0 3px;
+}
+.md-doc .md-code {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: #f7f6f2;
+  border: 1px solid #ddd9c9;
+  overflow: auto;
+}
+.md-doc .md-code code { background: none; border: 0; padding: 0; white-space: pre; }
+.md-doc blockquote {
+  margin: 0 0 10px;
+  padding: 2px 10px;
+  border-left: 3px solid #c8c4b2;
+  color: #444;
+}
+.md-doc .md-rule { border: 0; border-top: 1px solid #d7d3c4; margin: 14px 0; }

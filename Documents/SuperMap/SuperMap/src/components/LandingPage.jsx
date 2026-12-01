@@ -63,14 +63,15 @@ const OFFERINGS = [
 
 export default function LandingPage() {
   const navigate = useNavigate()
-  const { setOverlay, signInAnonymous } = useSuperMapAccount()
+  const { openAuth, signInAnonymous } = useSuperMapAccount()
 
   // Every door leaves the landing behind, so a Back from the desk never lands
-  // here twice.
+  // here twice. The card opens on the form the door named: this page is the one
+  // place that offers both, so it is the one that has to say which.
   function enter(kind) {
     rememberLanded()
     if (kind === 'guest') signInAnonymous().catch(() => {})
-    else setOverlay('auth')
+    else openAuth(kind)
     navigate('/dashboard')
   }
 

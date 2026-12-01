@@ -226,6 +226,13 @@ export function AccountsProvider({ children }) {
   const [remoteVault, setRemoteVault] = useState([])
   const [publicProfile, setPublicProfile] = useState(null)
 
+  // The landing page is the only door that offers both forms, so it is the only
+  // one that asks for the sign-up form by name. Every other door says "Sign in",
+  // and now opens exactly that — it used to open the sign-up card.
+  const openAuth = useCallback((mode) => {
+    setOverlay(mode === 'signup' ? 'auth:signup' : 'auth')
+  }, [])
+
   const vault = firebaseReady ? remoteVault : local.vault
   const pinLists = useMemo(
     () => vault.filter((item) => item?.payload?.kind === 'pin-list').map((item) => item.title).filter(Boolean),
@@ -414,7 +421,13 @@ export function AccountsProvider({ children }) {
         openLocalUser(existing)
         return { ok: true }
       }
-      return { ok: false, error: 'No account in this browser for that email. Create one first.' }
+      // The card turns itself to its create form on this flag, so a visitor with
+      // no account here is not left on a form that cannot succeed.
+      return {
+        ok: false,
+        needsAccount: true,
+        error: 'No account is kept in this browser for that email. Create one below.',
+      }
     }
     try {
       await signInWithEmailAndPassword(f.auth, email, password)
@@ -852,6 +865,7 @@ export function AccountsProvider({ children }) {
     user,
     overlay,
     setOverlay,
+    openAuth,
     toast,
     setToast,
     showToast,
@@ -948,9 +962,18 @@ export function AccountsOverlay() {
     if (phone && overlay === 'workspace') setOverlay(null)
   }, [phone, overlay, setOverlay])
 
+  // 'auth:signup' is the one door that asks for the create form; 'auth' is
+  // every door labelled "Sign in".
+  const authOpen = overlay === 'auth' || overlay === 'auth:signup'
+
   return (
     <>
-      {overlay === 'auth' ? <AuthModal /> : null}
+      {authOpen ? (
+        // The key is the overlay value, so a door that asks for the other form
+        // while the card is already up opens that form instead of leaving the
+        // one it mounted with.
+        <AuthModal key={overlay} initialMode={overlay === 'auth:signup' ? 'signup' : 'signin'} />
+      ) : null}
       {overlay === 'workspace' && !phone ? <AccountWorkspace /> : null}
       {publicProfile ? <PublicProfile seed={publicProfile} onClose={closePublicProfile} /> : null}
       <XpBalloon toast={toast} onClose={() => setToast(null)} />
@@ -958,11 +981,11 @@ export function AccountsOverlay() {
   )
 }
 
-function AuthModal() {
+function AuthModal({ initialMode }) {
   const { setOverlay } = useSuperMapAccount()
   return (
     <div className="sm-modal-scrim" role="dialog" aria-modal="true">
-      <AuthPanel onClose={() => setOverlay(null)} />
+      <AuthPanel initialMode={initialMode} onClose={() => setOverlay(null)} />
     </div>
   )
 }
@@ -972,15 +995,26 @@ function AuthModal() {
  * shows it in place on the Account tab, because the phone shell has no Start
  * menu to open it from. `onClose` is passed only where there is something to
  * close, so the in-page card has no close button.
+ *
+ * There are no tabs here on purpose: a tab labelled "Sign in" above a button
+ * labelled "Sign in" reads as two ways to do the same thing, and a click that
+ * only moved the tab looked like a click that did nothing. One form, one
+ * submit, and one line that swaps which form it is.
  */
-export function AuthPanel({ onClose }) {
-  const { signInEmail, signUpEmail, signInGoogle, signInAnonymous } = useSuperMapAccount()
-  const [mode, setMode] = useState('signup')
+export function AuthPanel({ onClose, initialMode = 'signin' }) {
+  const { signInEmail, signUpEmail, signInGoogle, signInAnonymous, firebaseReady } = useSuperMapAccount()
+  const [mode, setMode] = useState(initialMode === 'signup' ? 'signup' : 'signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const creating = mode === 'signup'
+
+  function switchMode(next) {
+    setMode(next)
+    setError('')
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -990,7 +1024,11 @@ export function AuthPanel({ onClose }) {
       ? await signInEmail(email.trim(), password)
       : await signUpEmail(email.trim(), password, displayName.trim())
     setBusy(false)
-    if (!result.ok) setError(result.error || 'Authentication failed.')
+    if (result.ok) return
+    // No account here for that email: the same form can make one, and the
+    // email typed above is what it needs.
+    if (result.needsAccount) setMode('signup')
+    setError(result.error || 'Authentication failed.')
   }
 
   return (
@@ -1009,13 +1047,13 @@ export function AuthPanel({ onClose }) {
           <p className="sm-auth-free">Don't worry it's 100% free.</p>
         </div>
       </div>
-      <menu role="tablist" className="sm-auth-tabs xp-tabs" aria-label="Membership">
-        {/* Switching tabs is a new attempt: the last error belongs to the last one. */}
-        <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'active' : ''} onClick={() => { setMode('signin'); setError('') }}>Sign in</button>
-        <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError('') }}>Create account</button>
-      </menu>
+      <p className="sm-auth-mode">
+        {creating
+          ? 'New account — pick a name, and the email signs you back in.'
+          : 'Sign in to the account you already have.'}
+      </p>
       <form onSubmit={handleSubmit} className="sm-auth-form">
-        {mode === 'signup' ? (
+        {creating ? (
           <label>
             Display name
             <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Callsign or name" autoComplete="nickname" />
@@ -1027,21 +1065,30 @@ export function AuthPanel({ onClose }) {
         </label>
         <label>
           Password
-          <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
+          <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={creating ? 'new-password' : 'current-password'} />
         </label>
         {error ? <p className="sm-auth-error">{error}</p> : null}
         <button type="submit" className="sm-primary-btn" disabled={busy}>
-          {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          {busy ? 'Working…' : creating ? 'Create account' : 'Sign in'}
+        </button>
+        <button type="button" className="sm-auth-switch" onClick={() => switchMode(creating ? 'signin' : 'signup')}>
+          {creating ? 'Already have an account? Sign in' : 'New here? Create an account'}
         </button>
       </form>
-      <button type="button" className="sm-google-btn" onClick={async () => {
-        setError('')
-        const result = await signInGoogle()
-        if (!result.ok) setError(result.error || 'Google sign-in failed.')
-      }}>
-        <GoogleMark />
-        Continue with Google
-      </button>
+      {firebaseReady ? (
+        <button type="button" className="sm-google-btn" onClick={async () => {
+          setError('')
+          const result = await signInGoogle()
+          if (!result.ok) setError(result.error || 'Google sign-in failed.')
+        }}>
+          <GoogleMark />
+          Continue with Google
+        </button>
+      ) : (
+        // Nothing to press that cannot work: Google sign-in is a Firebase
+        // feature, and this copy has no Firebase project behind it.
+        <p className="sm-auth-hint">Google sign-in needs a Firebase project. Here an account is kept in this browser.</p>
+      )}
       <button type="button" className="sm-ghost-btn sm-anon-btn" onClick={async () => {
         setError('')
         const result = await signInAnonymous()

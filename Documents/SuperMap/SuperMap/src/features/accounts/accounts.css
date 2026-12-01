@@ -76,6 +76,21 @@
 .sm-danger-btn { background: rgba(255, 77, 94, 0.12); border: 1px solid rgba(255, 77, 94, 0.45); color: #ffb3bb; padding: 6px 10px; }
 .sm-save-btn { background: rgba(124, 255, 107, 0.12); border: 1px solid rgba(124, 255, 107, 0.45); color: #7cff6b; padding: 8px 12px; }
 .sm-auth-error { color: #ffb3bb; margin: 0; }
+/* Which form is open, and the one line that swaps it. The label sits above the
+   form and the swap below the submit, so neither reads as the other. */
+.sm-auth-mode { margin: 12px 0 8px; color: #8ea6ba; font-size: 12px; line-height: 1.4; }
+.sm-auth-switch {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: #8ea6ba;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sm-auth-hint { margin: 10px 0 0; color: #8ea6ba; font-size: 12px; line-height: 1.45; }
 .sm-local-note { color: #8ea6ba; font-size: 13px; }
 .sm-workspace { height: min(820px, 100%); display: flex; flex-direction: column; overflow: hidden; }
 .sm-workspace-header { justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid #1f3348; }
@@ -373,6 +388,19 @@
 .sm-account-page .sm-danger-btn { color: #a4262c; }
 .sm-auth-card .sm-auth-error,
 .sm-account-page .sm-auth-error { margin: 0; color: #a4262c; font-size: 11px; }
+.sm-auth-card .sm-auth-mode { margin: 6px 0 8px; color: #333; font-size: 11px; line-height: 1.4; }
+.sm-auth-card .sm-auth-switch {
+  justify-self: start;
+  min-height: 0;
+  padding: 1px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #003399;
+  font-size: 11px;
+  text-decoration: underline;
+}
+.sm-auth-card .sm-auth-hint { margin: 8px 0 0; color: #555; font-size: 11px; line-height: 1.45; }
 
 /* Panes, cards and lists. */
 .sm-account-page :is(.sm-vault, .sm-card, .sm-thought, .sm-bulletin-preview, .sm-list-head, .sm-vault-create, .sm-vault-toolbar, .sm-vault-filters, .sm-organize, .sm-tag-row, .sm-thought-form, .sm-pin-form),

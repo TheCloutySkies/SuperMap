@@ -25,7 +25,7 @@ function shouldOfferPrompt() {
  * One-time chooser: layout, then whether to sign in, then whether to use an anonymous account.
  */
 export default function MobileLayoutPrompt({ onChoice }) {
-  const { user, signInEmail, signUpEmail, signInGoogle, signInAnonymous } = useSuperMapAccount()
+  const { user, signInEmail, signUpEmail, signInGoogle, signInAnonymous, firebaseReady } = useSuperMapAccount()
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState('layout')
   const [mode, setMode] = useState('signin')
@@ -173,9 +173,13 @@ export default function MobileLayoutPrompt({ onChoice }) {
               </button>
             </form>
             <div className="mobile-layout-prompt-actions">
-              <button type="button" className="mobile-layout-prompt-btn" onClick={continueWithGoogle} disabled={busy}>
-                Continue with Google
-              </button>
+              {/* Google sign-in is a Firebase feature, and a copy without a
+                  project cannot offer it: no button that only ever errors. */}
+              {firebaseReady ? (
+                <button type="button" className="mobile-layout-prompt-btn" onClick={continueWithGoogle} disabled={busy}>
+                  Continue with Google
+                </button>
+              ) : null}
               <button type="button" className="mobile-layout-prompt-btn" onClick={() => { setError(''); setStep('anon-ask') }}>
                 Not now
               </button>

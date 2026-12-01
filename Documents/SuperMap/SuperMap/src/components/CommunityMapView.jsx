@@ -60,6 +60,16 @@ const LAYER_ROWS = [
   ['ships', 'Military ships'],
 ]
 
+// A finger is not a pixel: it comes down beside an icon as often as on it,
+// drifts while it is down, and stays longer than a mouse click. These are the
+// limits of what still counts as a tap rather than a drag or a long press.
+const TAP_PAD_PX = 10
+const TAP_SLOP_PX = 10
+const TAP_HOLD_MS = 700
+// A browser that turns the tap into a click as well would otherwise answer the
+// same tap twice; the second one within this window is dropped.
+const TAP_DEDUPE_MS = 500
+
 function hazardCatalog(collection) {
   const grouped = {}
   ;(collection?.features || []).forEach((feature) => {
@@ -469,6 +479,12 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
     }
     if (!compact) window.addEventListener('supermap:draft-community-pin', onLocated)
 
+    // A card added inside the click or pointerup dispatch can be closed again by
+    // MapLibre's own handler for the same event; a frame later it stays.
+    const showPopup = (lngLat, html) => {
+      window.requestAnimationFrame(() => popup.setLngLat(lngLat).setHTML(html).addTo(map))
+    }
+
     const openPopup = (feature, lngLat) => {
       const props = feature.properties || {}
       const pin = pinsRef.current.find((row) => row.id === (feature.id || props.id)) || props
@@ -491,7 +507,7 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
       const corroboration = near
         ? `<div class="community-popup-corroboration">${esc(near.line)}${near.title ? `: ${esc(near.title)}` : ''}</div>`
         : ''
-      popup.setLngLat(lngLat).setHTML(`
+      const html = `
         <div class="community-popup">
           ${image}
           <strong>${esc(pin.title || pin.label || 'Community pin')}</strong>
@@ -502,38 +518,55 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
           ${edit}
           ${remove}
         </div>
-      `).addTo(map)
-      popup.getElement()?.querySelector('.community-popup-edit')?.addEventListener('click', () => {
-        const point = pin.geometry?.type === 'Point' ? pin.geometry.coordinates : null
-        if (!point) return
-        setDestination('community')
-        setLabel(pin.label || pin.title || '')
-        setDraft({
-          id: pin.id,
-          geometry: { type: 'Point', coordinates: point },
-          kind: pin.kind || 'pin',
-          media: pin,
-          category: pin.category || 'news',
-          sidc: pin.sidc || '',
-          place: '',
-          reasoning: '',
+      `
+      // The card and the buttons on it are made together, one frame on, so the
+      // buttons exist before anything is attached to them.
+      window.requestAnimationFrame(() => {
+        popup.setLngLat(lngLat).setHTML(html).addTo(map)
+        popup.getElement()?.querySelector('.community-popup-edit')?.addEventListener('click', () => {
+          const point = pin.geometry?.type === 'Point' ? pin.geometry.coordinates : null
+          if (!point) return
+          setDestination('community')
+          setLabel(pin.label || pin.title || '')
+          setDraft({
+            id: pin.id,
+            geometry: { type: 'Point', coordinates: point },
+            kind: pin.kind || 'pin',
+            media: pin,
+            category: pin.category || 'news',
+            sidc: pin.sidc || '',
+            place: '',
+            reasoning: '',
+          })
+          popup.remove()
+          map.flyTo({ center: point, zoom: Math.max(map.getZoom(), 12) })
         })
-        popup.remove()
-        map.flyTo({ center: point, zoom: Math.max(map.getZoom(), 12) })
-      })
-      popup.getElement()?.querySelector('.community-popup-delete')?.addEventListener('click', async () => {
-        const result = await deleteCommunityPin(pin.id)
-        if (result?.ok === false) toastRef.current?.({ tone: 'danger', message: result.error || 'Could not delete that pin.' })
-        else popup.remove()
+        popup.getElement()?.querySelector('.community-popup-delete')?.addEventListener('click', async () => {
+          const result = await deleteCommunityPin(pin.id)
+          if (result?.ok === false) toastRef.current?.({ tone: 'danger', message: result.error || 'Could not delete that pin.' })
+          else popup.remove()
+        })
       })
     }
 
-    map.on('click', (event) => {
+    // A phone gives its taps to the map's own gesture layer and the page never
+    // sees a click on the canvas, so the tap is read from the pointer stream and
+    // handed to the same handler the desktop click uses. Whichever arrives first
+    // stamps the clock and the other is dropped, so a browser that delivers both
+    // still opens one card.
+    let lastPointerTap = 0
+    const handleTap = (point, lngLat) => {
+      // A finger lands beside an icon as often as on it, so every query asks a
+      // small box around the tap rather than the one pixel under it.
+      const box = [
+        [point.x - TAP_PAD_PX, point.y - TAP_PAD_PX],
+        [point.x + TAP_PAD_PX, point.y + TAP_PAD_PX],
+      ]
       if (toolRef.current === 'pin') {
         const media = pendingRef.current
         pendingRef.current = null
         setDraft({
-          geometry: { type: 'Point', coordinates: [event.lngLat.lng, event.lngLat.lat] },
+          geometry: { type: 'Point', coordinates: [lngLat.lng, lngLat.lat] },
           kind: media?.kind || media?.mediaKind || 'pin',
           media,
         })
@@ -546,27 +579,33 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
         map.getCanvas().style.cursor = ''
         setDraft((current) => current ? {
           ...current,
-          geometry: { type: 'Point', coordinates: [event.lngLat.lng, event.lngLat.lat] },
+          geometry: { type: 'Point', coordinates: [lngLat.lng, lngLat.lat] },
         } : current)
         return
       }
       const live = (ids) => ids.filter((id) => map.getLayer(id))
-      const clusterHit = map.queryRenderedFeatures(event.point, { layers: live(CLUSTER_LAYERS) })[0]
+      const clusterHit = map.queryRenderedFeatures(box, { layers: live(CLUSTER_LAYERS) })[0]
       if (clusterHit) {
         const clusterId = clusterHit.properties?.cluster_id
-        const expansion = map.getSource(clusterHit.source)?.getClusterExpansionZoom?.(clusterId)
-        Promise.resolve(expansion).then((zoom) => {
-          if (Number.isFinite(zoom)) map.easeTo({ center: clusterHit.geometry.coordinates, zoom })
-        }).catch(() => {})
+        const at = clusterHit.geometry?.coordinates || [lngLat.lng, lngLat.lat]
+        // A cluster tap always goes somewhere: the source knows how far to zoom
+        // in to break it apart, and if it does not answer, two steps will do.
+        const wider = () => map.easeTo({ center: at, zoom: Math.min(20, Math.round(map.getZoom()) + 2) })
+        Promise.resolve(map.getSource(clusterHit.source)?.getClusterExpansionZoom?.(clusterId))
+          .then((zoom) => {
+            if (Number.isFinite(zoom)) map.easeTo({ center: at, zoom })
+            else wider()
+          })
+          .catch(wider)
         return
       }
-      const situationHit = map.queryRenderedFeatures(event.point, { layers: live(SITUATION_POINT_LAYERS) })[0]
+      const situationHit = map.queryRenderedFeatures(box, { layers: live(SITUATION_POINT_LAYERS) })[0]
       if (situationHit) {
         const layerId = situationHit.layer?.id || ''
         const props = situationHit.properties || {}
         if (layerId === 'community-aircraft-icon') {
-          popup.setLngLat(event.lngLat).setHTML(aircraftPopupHtml(props)).addTo(map)
-          const [lng, lat] = situationHit.geometry?.coordinates || [event.lngLat.lng, event.lngLat.lat]
+          showPopup(lngLat, aircraftPopupHtml(props))
+          const [lng, lat] = situationHit.geometry?.coordinates || [lngLat.lng, lngLat.lat]
           const token = shipPopupToken.current + 1
           shipPopupToken.current = token
           const photoPromise = fetchAircraftPhoto(props.hex)
@@ -592,9 +631,9 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
           return
         }
         if (layerId === 'community-ships-icon') {
-          popup.setLngLat(event.lngLat).setHTML(shipPopupHtml(props)).addTo(map)
+          showPopup(lngLat, shipPopupHtml(props))
           const mmsi = props.mmsi
-          const [lng, lat] = situationHit.geometry?.coordinates || [event.lngLat.lng, event.lngLat.lat]
+          const [lng, lat] = situationHit.geometry?.coordinates || [lngLat.lng, lngLat.lat]
           const token = shipPopupToken.current + 1
           shipPopupToken.current = token
           setRouteData(map, 'community-movement-route', [])
@@ -624,31 +663,59 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
           })
           return
         }
-        popup.setLngLat(event.lngLat).setHTML(situationPopupHtml(props)).addTo(map)
+        showPopup(lngLat, situationPopupHtml(props))
         return
       }
-      const hits = map.queryRenderedFeatures(event.point, { layers: ['community-pins-icon', 'community-pins-label', 'community-pins-fill', 'community-pins-line'] })
+      const hits = map.queryRenderedFeatures(box, { layers: ['community-pins-icon', 'community-pins-label', 'community-pins-fill', 'community-pins-line'] })
       if (hits[0]) {
-        openPopup(hits[0], event.lngLat)
+        openPopup(hits[0], lngLat)
         return
       }
       // The frontline fill layer filters to Polygon, but the feed supplies
       // MultiPolygon features. Query the source so both draw and tap agree.
       const frontSource = map.getSource('community-frontline')
-      const pad = 10
-      const near = [[event.point.x - pad, event.point.y - pad], [event.point.x + pad, event.point.y + pad]]
       const region = frontSource
-        ? map.queryRenderedFeatures(near, { layers: live(['community-frontline-fill', 'community-frontline-line']) })[0]
-          || map.queryRenderedFeatures(near).find((feature) => feature.source === 'community-frontline')
+        ? map.queryRenderedFeatures(box, { layers: live(['community-frontline-fill', 'community-frontline-line']) })[0]
+          || map.queryRenderedFeatures(box).find((feature) => feature.source === 'community-frontline')
         : null
-      if (region) {
-        // Open on the next frame: a popup added inside this click dispatch is
-        // closed again by MapLibre's own handler for the same event.
-        const html = frontlinePopupHtml(region.properties)
-        const at = event.lngLat
-        window.requestAnimationFrame(() => popup.setLngLat(at).setHTML(html).addTo(map))
-      }
+      if (region) showPopup(lngLat, frontlinePopupHtml(region.properties))
+    }
+
+    map.on('click', (event) => {
+      if (Date.now() - lastPointerTap < TAP_DEDUPE_MS) return
+      handleTap(event.point, event.lngLat)
     })
+
+    // Touch only, so the mouse keeps the map's own click. A finger that moved or
+    // was held down was dragging or pressing, not tapping, and is left alone.
+    const tapStart = { id: null, x: 0, y: 0, at: 0 }
+    const canvasContainer = map.getCanvasContainer()
+    const onPointerDown = (event) => {
+      // The canvas is laid out again when the phone shows this tab, and the map
+      // can still be holding the size it had before that: a tap is measured
+      // against the size the map thinks it has, so make the two agree first.
+      map.resize()
+      if (event.pointerType !== 'touch') return
+      tapStart.id = event.pointerId
+      tapStart.x = event.clientX
+      tapStart.y = event.clientY
+      tapStart.at = Date.now()
+    }
+    const onPointerCancel = () => { tapStart.id = null }
+    const onPointerUp = (event) => {
+      if (event.pointerType !== 'touch' || tapStart.id !== event.pointerId) return
+      const moved = Math.hypot(event.clientX - tapStart.x, event.clientY - tapStart.y)
+      const held = Date.now() - tapStart.at
+      tapStart.id = null
+      if (moved > TAP_SLOP_PX || held > TAP_HOLD_MS) return
+      const rect = map.getCanvas().getBoundingClientRect()
+      const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+      lastPointerTap = Date.now()
+      handleTap(point, map.unproject([point.x, point.y]))
+    }
+    canvasContainer.addEventListener('pointerdown', onPointerDown)
+    canvasContainer.addEventListener('pointerup', onPointerUp)
+    canvasContainer.addEventListener('pointercancel', onPointerCancel)
 
     const frontlineTip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'maplibre-popup-dark', offset: 12 })
     let lastHover = 0
@@ -695,6 +762,9 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
     return () => {
       window.removeEventListener('supermap:community-focus', onFocus)
       if (!compact) window.removeEventListener('supermap:draft-community-pin', onLocated)
+      canvasContainer.removeEventListener('pointerdown', onPointerDown)
+      canvasContainer.removeEventListener('pointerup', onPointerUp)
+      canvasContainer.removeEventListener('pointercancel', onPointerCancel)
       clearDraftMarker(markerRef)
       resize.disconnect()
       popup.remove()

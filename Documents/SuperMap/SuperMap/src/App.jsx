@@ -28,6 +28,7 @@ import XpWindow from './components/xp/XpWindow'
 import Taskbar from './components/xp/Taskbar'
 import StartMenu from './components/xp/StartMenu'
 import DesktopIcons from './components/xp/DesktopIcons'
+import DesktopBackdrop from './components/DesktopBackdrop'
 import WelcomeWindow from './components/xp/WelcomeWindow'
 import LandingPage from './components/LandingPage'
 import { landedOnce, shouldShowWelcome } from './lib/welcomePrefs'
@@ -840,6 +841,8 @@ function App() {
   return (
     <>
     <div className={`xp-desktop ${appClass}`}>
+      {/* The desktop's own light, behind every window and icon. */}
+      <DesktopBackdrop />
       <CasePickerHost />
       {sharedCaseId ? (
         <div className="batman-shared-shell">

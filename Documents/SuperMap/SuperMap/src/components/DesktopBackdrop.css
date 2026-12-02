@@ -1,0 +1,87 @@
+/* The desktop under the icons: a near-black emerald field, two aurora bands that
+   drift for about a minute, a faint 48 px tactical grid and one slow scan sweep.
+   Peak contrast stays near a tenth of the page, so an icon's label still reads on
+   it, and the whole field is still when the visitor asks for less motion. */
+.desktop-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 112%, rgba(24, 74, 56, 0.5) 0%, rgba(5, 8, 6, 0) 62%),
+    #050806;
+}
+
+/* Both fields are wider than the desktop so a drift never shows an edge. */
+.desktop-backdrop-aurora,
+.desktop-backdrop-sweep {
+  position: absolute;
+  inset: -25%;
+}
+
+.desktop-backdrop-aurora--emerald {
+  background: radial-gradient(
+    46% 38% at 28% 30%,
+    rgba(31, 214, 143, 0.17) 0%,
+    rgba(31, 214, 143, 0.07) 45%,
+    rgba(31, 214, 143, 0) 72%
+  );
+  animation: desktop-aurora-emerald 54s ease-in-out infinite;
+}
+
+.desktop-backdrop-aurora--teal {
+  background: radial-gradient(
+    44% 40% at 74% 68%,
+    rgba(56, 225, 255, 0.13) 0%,
+    rgba(38, 160, 168, 0.06) 46%,
+    rgba(20, 90, 96, 0) 74%
+  );
+  animation: desktop-aurora-teal 43s ease-in-out infinite;
+}
+
+@keyframes desktop-aurora-emerald {
+  0%, 100% { transform: translate3d(-4%, 2%, 0) scale(1); }
+  50% { transform: translate3d(6%, -5%, 0) scale(1.1); }
+}
+
+@keyframes desktop-aurora-teal {
+  0%, 100% { transform: translate3d(5%, -4%, 0) scale(1.06); }
+  50% { transform: translate3d(-6%, 5%, 0) scale(0.94); }
+}
+
+/* The grid fades out towards the edges, so the desktop reads as a field and not
+   as graph paper. */
+.desktop-backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(61, 214, 140, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(61, 214, 140, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(88% 82% at 50% 42%, #000 44%, transparent 96%);
+  -webkit-mask-image: radial-gradient(88% 82% at 50% 42%, #000 44%, transparent 96%);
+}
+
+.desktop-backdrop-sweep {
+  background: linear-gradient(
+    104deg,
+    rgba(56, 225, 255, 0) 46%,
+    rgba(56, 225, 255, 0.055) 50%,
+    rgba(56, 225, 255, 0) 54%
+  );
+  animation: desktop-scan-sweep 48s linear infinite;
+}
+
+@keyframes desktop-scan-sweep {
+  0% { transform: translate3d(-70%, 0, 0); }
+  100% { transform: translate3d(70%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-backdrop-aurora,
+  .desktop-backdrop-sweep {
+    animation: none;
+  }
+  .desktop-backdrop-sweep { opacity: 0; }
+}

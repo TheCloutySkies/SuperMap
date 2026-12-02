@@ -20,6 +20,7 @@ import {
 } from 'firebase/firestore'
 import { getAccountsFirebase } from '../accounts/firebaseClient'
 import { CASE_LIMITS, caseGuard, emptyCase } from './caseModel'
+import { CASE_CREATED_EVENT } from './tourSteps'
 
 const LOCAL_KEY = 'supermap.batman.cases.v1'
 const LOCAL_OWNER = 'local'
@@ -107,6 +108,10 @@ export async function fetchCase(caseId) {
 export async function createCase({ ownerUid, title, description = '' }) {
   const caseDoc = emptyCase({ ownerUid: ownerUid || LOCAL_OWNER, title, description })
   const result = await persistCase(caseDoc)
+  // The first case ever starts its tour here, whichever door made it.
+  if (result.ok && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CASE_CREATED_EVENT, { detail: { caseId: caseDoc.id } }))
+  }
   return result.ok ? { ok: true, caseDoc } : result
 }
 

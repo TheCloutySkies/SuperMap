@@ -126,7 +126,7 @@ export default function OpenOsintLookup({ ownerUid }) {
   const nodes = result?.nodes || []
 
   return (
-    <section className="gm-openosint" aria-label="OpenOSINT lookup">
+    <section className="gm-openosint" data-tour="overview-lookup" aria-label="OpenOSINT lookup">
       <form className="gm-openosint-form" onSubmit={queue}>
         <Globe2 size={15} strokeWidth={1.5} aria-hidden />
         <span className="gm-openosint-title">OpenOSINT lookup</span>

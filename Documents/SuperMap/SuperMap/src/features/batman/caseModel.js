@@ -11,18 +11,18 @@ export const SCHEMA_VERSION = 1
 
 /** Lucide component names — icons are rendered by lucide-react, never emoji. */
 export const NODE_KINDS = [
-  { id: 'person', label: 'Person', icon: 'User' },
-  { id: 'org', label: 'Organisation', icon: 'Building2' },
-  { id: 'article', label: 'Article', icon: 'FileText' },
-  { id: 'event', label: 'Event', icon: 'MapPin' },
-  { id: 'xpost', label: 'X post', icon: 'AtSign' },
-  { id: 'text', label: 'Note', icon: 'StickyNote' },
-  { id: 'link', label: 'Link', icon: 'Link2' },
-  { id: 'location', label: 'Location', icon: 'Globe' },
-  { id: 'image', label: 'Image', icon: 'Image' },
-  { id: 'aircraft', label: 'Aircraft', icon: 'Plane' },
-  { id: 'vessel', label: 'Vessel', icon: 'Ship' },
-  { id: 'signal', label: 'Signal', icon: 'Radio' },
+  { id: 'person', label: 'Person', icon: 'User', color: '#4a90d9' },
+  { id: 'org', label: 'Organisation', icon: 'Building2', color: '#93c5fd' },
+  { id: 'article', label: 'Article', icon: 'FileText', color: '#8b9bb4' },
+  { id: 'event', label: 'Event', icon: 'MapPin', color: '#facc15' },
+  { id: 'xpost', label: 'X post', icon: 'AtSign', color: '#22d3ee' },
+  { id: 'text', label: 'Note', icon: 'StickyNote', color: '#9aa7b4' },
+  { id: 'link', label: 'Link', icon: 'Link2', color: '#60a5fa' },
+  { id: 'location', label: 'Location', icon: 'Globe', color: '#57e389' },
+  { id: 'image', label: 'Image', icon: 'Image', color: '#e879f9' },
+  { id: 'aircraft', label: 'Aircraft', icon: 'Plane', color: '#a78bfa' },
+  { id: 'vessel', label: 'Vessel', icon: 'Ship', color: '#fb923c' },
+  { id: 'signal', label: 'Signal', icon: 'Radio', color: '#ff3b5c' },
 ]
 
 export const NODE_KIND_IDS = NODE_KINDS.map((kind) => kind.id)
@@ -184,7 +184,9 @@ export function nodeFromItem(item, kind) {
       summary: item?.summary || item?.description || item?.contentSnippet || '',
       source: item?.source || '',
       category: item?.category || '',
-      score: item?.score ?? item?.threatScore ?? null,
+      // A news record carries the desk's rubric as `risk`; a signal carries a
+      // score. Both land in the node's one score field.
+      score: item?.score ?? item?.threatScore ?? item?.risk ?? null,
     },
     lat: Number.isFinite(lat) ? lat : null,
     lon: Number.isFinite(lon) ? lon : null,
@@ -206,7 +208,7 @@ export function emptyCase({ ownerUid, title = 'Untitled case', description = '' 
     memberUids: [ownerUid || 'local'],
     nodes: [],
     edges: [],
-    map: { center: [10, 20], zoom: 1.6, basemapId: 'dark' },
+    map: { center: [10, 20], zoom: 1.6, basemapId: 'dark-matter' },
     report: { title: '', body: '', sections: [], evidenceNodeIds: [] },
     aiNotes: [],
     createdAtMs: now,
@@ -266,6 +268,8 @@ export function caseMarkdown(caseDoc) {
     lines.push('## Links', '')
     for (const edge of edges) {
       lines.push(`- ${byId.get(edge.from)?.title || edge.from} → ${edgeMeta(edge.type).label.toLowerCase()} → ${byId.get(edge.to)?.title || edge.to} (${Math.round((edge.confidence || 0) * 100)}%)`)
+      // The note is the finding: without it the line is only a shape.
+      if (edge.note) lines.push(`  - ${edge.note}`)
     }
     lines.push('')
   }
@@ -282,7 +286,7 @@ export function caseGeoJson(caseDoc) {
     features.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [node.lon, node.lat] },
-      properties: { id: node.id, kind: node.kind, title: node.title, t: node.t, url: node.ref?.url || null },
+      properties: { id: node.id, kind: node.kind, title: node.title, note: node.note || null, t: node.t, url: node.ref?.url || null },
     })
   }
   for (const edge of caseDoc?.edges || []) {
@@ -293,7 +297,7 @@ export function caseGeoJson(caseDoc) {
     features.push({
       type: 'Feature',
       geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] },
-      properties: { id: edge.id, type: edge.type, confidence: edge.confidence },
+      properties: { id: edge.id, type: edge.type, confidence: edge.confidence, note: edge.note || '' },
     })
   }
   return { type: 'FeatureCollection', features }
@@ -313,7 +317,7 @@ export function caseKml(caseDoc) {
       const b = byId.get(edge.to)
       if (!a || !b) return null
       if (![a.lat, a.lon, b.lat, b.lon].every(Number.isFinite)) return null
-      return `    <Placemark><name>${esc(edgeMeta(edge.type).label)}</name><LineString><coordinates>${a.lon},${a.lat},0 ${b.lon},${b.lat},0</coordinates></LineString></Placemark>`
+      return `    <Placemark><name>${esc(edgeMeta(edge.type).label)}</name><description>${esc(edge.note || '')}</description><LineString><coordinates>${a.lon},${a.lat},0 ${b.lon},${b.lat},0</coordinates></LineString></Placemark>`
     })
     .filter(Boolean)
   return [

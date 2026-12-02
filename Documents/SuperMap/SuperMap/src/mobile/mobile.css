@@ -617,3 +617,15 @@ html[data-mob-theme] .mob-app :is(input[type="checkbox"], input[type="radio"]) {
   appearance: auto;
 }
 html[data-mob-theme] .mob-app input[type="radio"] { border-radius: 50%; }
+
+
+
+/* The tours on a phone: the same steps the desktop spotlights, as a list. */
+.mob-tour-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 18px;
+}
+.mob-tour-steps strong { display: block; font-size: 13px; }
+.mob-tour-steps .mob-card-text { margin: 2px 0 0; }

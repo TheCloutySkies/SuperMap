@@ -28,7 +28,9 @@ import {
   shareUrl,
   subscribeCases,
 } from './caseStore'
+import { CASE_TAB_EVENT } from './tourSteps'
 import CanvasBoard from './CanvasBoard'
+import CaseMap from './CaseMap'
 import TimelineBoard from './TimelineBoard'
 import AnalysisPanel from './AnalysisPanel'
 import AiPanel from './AiPanel'
@@ -38,6 +40,7 @@ import './batman.css'
 
 const TABS = [
   { id: 'board', label: 'Board' },
+  { id: 'map', label: 'Map' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'analysis', label: 'Analysis' },
   { id: 'evidence', label: 'Evidence' },
@@ -77,6 +80,19 @@ export default function CasesWorkspace() {
   const [newTitle, setNewTitle] = useState('')
 
   useEffect(() => subscribeCases(ownerUid, setCases), [ownerUid])
+
+  // A tour step about another view moves the workbench there, so the spotlight
+  // falls on a control that is on screen rather than nothing.
+  useEffect(() => {
+    const onTab = (event) => {
+      const next = event.detail?.tab
+      if (!TABS.some((entry) => entry.id === next)) return
+      setTab(next)
+      setSelectedId(null)
+    }
+    window.addEventListener(CASE_TAB_EVENT, onTab)
+    return () => window.removeEventListener(CASE_TAB_EVENT, onTab)
+  }, [])
 
   // The open case is derived, not stored: the first case is open until one is picked.
   const caseId = pickedId || cases[0]?.id || null
@@ -128,11 +144,11 @@ export default function CasesWorkspace() {
     if (selectedId === nodeId) setSelectedId(null)
   }
 
-  function patchEdge(edgeId, changes) {
+  function patchEdge(edgeId, changes, options) {
     patch((prev) => ({
       ...prev,
       edges: (prev.edges || []).map((edge) => (edge.id === edgeId ? { ...edge, ...changes } : edge)),
-    }))
+    }), options)
   }
 
   function removeEdge(edgeId) {
@@ -210,7 +226,7 @@ export default function CasesWorkspace() {
           <h2>Cases</h2>
           <p>Build the picture: connect what you found, keep the sources, write the report.</p>
         </div>
-        <div className="batman-head-tools">
+        <div className="batman-head-tools" data-tour="case-new">
           <select
             value={pickedId || ''}
             onChange={(event) => { setPickedId(event.target.value || null); setSelectedId(null) }}
@@ -276,7 +292,7 @@ export default function CasesWorkspace() {
             </p>
           ) : null}
 
-          <nav className="batman-tabs" aria-label="Case views">
+          <nav className="batman-tabs" data-tour="case-tabs" aria-label="Case views">
             {TABS.map((entry) => (
               <button
                 key={entry.id}
@@ -293,7 +309,7 @@ export default function CasesWorkspace() {
           {status ? <p className="batman-status">{status}</p> : null}
 
           {tab === 'board' ? (
-            <section className="batman-board-wrap">
+            <section className="batman-board-wrap" data-tour="case-board">
               <div className="batman-palette" aria-label="Add an item">
                 {NODE_KINDS.map((kind) => (
                   <button
@@ -313,7 +329,7 @@ export default function CasesWorkspace() {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 onMoveNode={moveNode}
-                onConnectNodes={(from, to) => connectNodes(from, to, 'related')}
+                onConnectNodes={(from, to, type) => connectNodes(from, to, type)}
               />
 
               {selected ? (
@@ -415,6 +431,14 @@ export default function CasesWorkspace() {
                           aria-label="Link confidence"
                         />
                         <em style={{ color: edgeMeta(edge.type).color }}>{Math.round((edge.confidence || 0) * 100)}%</em>
+                        <input
+                          type="text"
+                          className="batman-edge-note"
+                          value={edge.note || ''}
+                          onChange={(event) => patchEdge(edge.id, { note: event.target.value.slice(0, 300) }, { debounce: true })}
+                          placeholder="Why these two are linked"
+                          aria-label="Link note"
+                        />
                         <button type="button" className="batman-btn batman-btn-ghost" onClick={() => removeEdge(edge.id)} aria-label="Remove link">Remove</button>
                       </li>
                     ))}
@@ -422,6 +446,18 @@ export default function CasesWorkspace() {
                 </aside>
               ) : null}
             </section>
+          ) : null}
+
+          {tab === 'map' ? (
+            <CaseMap
+              caseDoc={caseDoc}
+              selectedId={selectedId}
+              onSelect={(id) => { setSelectedId(id); setTab('board') }}
+              onMove={(next) => patch((prev) => ({
+                ...prev,
+                map: { ...(prev.map || {}), ...next },
+              }), { debounce: true })}
+            />
           ) : null}
 
           {tab === 'timeline' ? (
@@ -461,7 +497,7 @@ export default function CasesWorkspace() {
           ) : null}
 
           {tab === 'report' ? (
-            <section className="batman-report">
+            <section className="batman-report" data-tour="case-report">
               <label>
                 Summary
                 <textarea

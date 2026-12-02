@@ -15,17 +15,19 @@ import FacetRail from './FacetRail'
 import ResultsGrid from './ResultsGrid'
 import ObjectBrowser from './ObjectBrowser'
 import OpenOsintLookup from './OpenOsintLookup'
+import WebSearchPanel from '../WebSearchPanel'
 import AskDesk from '../AskDesk'
 import StrategicLens from './StrategicLens'
 import DataFreshness from '../../../components/DataFreshness'
 import { subscribeHome, startHomePolling } from '../../../lib/homeStore'
 import { subscribeConsole, startConsole } from '../../../lib/consoleStore'
 import { requestAddToCase } from '../caseStore'
+import { requestTour } from '../tourSteps'
 
 const SAVED_KEY = 'supermap.batman.savedSearches.v1'
 const RECENT_KEY = 'supermap.batman.recentSearches.v1'
 const DEFAULT_FILTERS = {
-  kind: [], source: [], theater: [], tag: [], time: 'any', minConfidence: 0,
+  kind: [], source: [], theater: [], tag: [], risk: [], time: 'any', minConfidence: 0,
 }
 const TIME_MS = { any: 0, '24h': 86400000, '7d': 604800000, '30d': 2592000000 }
 
@@ -95,6 +97,7 @@ export default function OverviewView({ onGoCases }) {
       if (filters.source.length && !filters.source.includes(row.source)) return false
       if (filters.theater.length && !filters.theater.includes(row.theater)) return false
       if (filters.tag.length && !filters.tag.some((tag) => row.tags.includes(tag))) return false
+      if (filters.risk?.length && !filters.risk.includes(row.riskLabel)) return false
       if (minTime && row.t && index.builtAt - row.t > minTime) return false
       if (filters.minConfidence && row.confidence < filters.minConfidence) return false
       return true
@@ -104,6 +107,7 @@ export default function OverviewView({ onGoCases }) {
   const active = Boolean(query.trim())
     || filters.kind.length > 0 || filters.source.length > 0
     || filters.theater.length > 0 || filters.tag.length > 0
+    || (filters.risk?.length || 0) > 0
     || filters.time !== 'any' || filters.minConfidence > 0
 
   const onToggle = useCallback((field, value) => {
@@ -134,7 +138,7 @@ export default function OverviewView({ onGoCases }) {
     const entry = {
       id: `search-${Date.now()}`,
       query: query.trim(),
-      filters: { ...filters, kind: [...filters.kind], source: [...filters.source], theater: [...filters.theater], tag: [...filters.tag] },
+      filters: { ...filters, kind: [...filters.kind], source: [...filters.source], theater: [...filters.theater], tag: [...filters.tag], risk: [...filters.risk] },
       createdAtMs: Date.now(),
     }
     if (!entry.query && !Object.values(entry.filters).some((v) => (Array.isArray(v) ? v.length : v !== 'any' && v !== 0))) return
@@ -145,7 +149,12 @@ export default function OverviewView({ onGoCases }) {
 
   const applySaved = (entry) => {
     setQuery(entry.query || '')
-    setFilters({ ...DEFAULT_FILTERS, ...entry.filters })
+    setFilters({
+      ...DEFAULT_FILTERS,
+      ...entry.filters,
+      // A query saved before risk existed has no risk list yet.
+      risk: Array.isArray(entry.filters?.risk) ? entry.filters.risk : [],
+    })
   }
 
   const removeSaved = (id) => {
@@ -164,7 +173,7 @@ export default function OverviewView({ onGoCases }) {
   const posture = situation.posture
   return (
     <div className="gm-console">
-      <div className="gm-app-tabs" role="tablist" aria-label="Batman Mode applications">
+      <div className="gm-app-tabs" role="tablist" aria-label="Batman Mode applications" data-tour="overview-apps">
         <button
           type="button"
           className={lensOpen ? '' : 'is-on'}
@@ -180,9 +189,10 @@ export default function OverviewView({ onGoCases }) {
           if (withCoords.length) openInMap(withCoords[0])
         }}>Map</button>
         <button type="button" className="gm-app-cases" onClick={onGoCases}>Cases</button>
+        <button type="button" className="gm-app-tour" onClick={() => requestTour('overview')}>How it works</button>
       </div>
 
-      <form className="gm-search" onSubmit={runSearch} role="search">
+      <form className="gm-search" onSubmit={runSearch} role="search" data-tour="overview-search">
         <Search size={16} strokeWidth={1.5} aria-hidden />
         <input
           type="search"
@@ -231,9 +241,11 @@ export default function OverviewView({ onGoCases }) {
 
       <OpenOsintLookup ownerUid={user?.uid || null} />
 
+      <WebSearchPanel />
+
       <AskDesk index={index} onOpen={setSelected} />
 
-      <div className="gm-panes">
+      <div className="gm-panes" data-tour="overview-panes">
         <FacetRail
           records={results} filters={filters}
           onToggle={onToggle} onClear={clear} active={active}

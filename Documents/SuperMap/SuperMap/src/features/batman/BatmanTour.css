@@ -1,0 +1,83 @@
+/* The two Batman Mode tours. The card reads the console's own --gm-* tokens, so it
+   looks like the surface it sits on, and the hole dims everything but one control
+   by throwing its shadow over the whole viewport. */
+.bm-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  font-family: var(--gm-font);
+  font-size: 13px;
+  color: var(--gm-ink);
+}
+
+.bm-tour-dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 12, 0.74);
+}
+
+.bm-tour-hole {
+  position: fixed;
+  border-radius: 4px;
+  outline: 1px solid var(--gm-accent);
+  box-shadow: 0 0 0 9999px rgba(4, 7, 12, 0.74);
+  transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+
+.bm-tour-card {
+  position: fixed;
+  pointer-events: auto;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--gm-border);
+  border-radius: var(--gm-radius);
+  background: var(--gm-surface);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.bm-tour-card:focus { outline: none; }
+
+.bm-tour-step {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gm-faint);
+}
+
+.bm-tour-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bm-tour-text {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--gm-ink);
+}
+
+.bm-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: flex-end;
+}
+
+.bm-tour-skip { margin-right: auto; }
+
+/* A narrow window cannot hold a spotlight and a card beside it, so the same
+   steps are read as one card in the middle. */
+.bm-tour[data-compact="true"] .bm-tour-card {
+  left: 50%;
+  top: 50%;
+  width: min(420px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-tour-hole { transition: none; }
+}

@@ -13,6 +13,7 @@ import {
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import { requestAddToCase } from '../features/batman/caseStore'
 import { useSheetBack } from '../lib/sheetBack'
+import MobileTourSheet from './MobileTourSheet'
 
 const PAGE = 30
 
@@ -30,6 +31,7 @@ export default function MobileOverview() {
   const [version, setVersion] = useState(0)
   const [selected, setSelected] = useState(null)
   const [limit, setLimit] = useState(PAGE)
+  const [tourOpen, setTourOpen] = useState(false)
   // The hook hands back both doors; a tap needs the one that closes.
   const { close: closeDetail } = useSheetBack(Boolean(selected), () => setSelected(null))
 
@@ -98,6 +100,10 @@ export default function MobileOverview() {
         />
         {active ? <button type="button" className="mob-batman-clear" onClick={reset}>Clear</button> : null}
       </form>
+
+      <button type="button" className="mob-row mob-row--quiet" onClick={() => setTourOpen(true)}>
+        How it works
+      </button>
 
       <div className="mob-chips" role="group" aria-label="Object types">
         <button
@@ -256,6 +262,8 @@ export default function MobileOverview() {
           </div>
         </div>
       ) : null}
+
+      {tourOpen ? <MobileTourSheet tour="overview" onClose={() => setTourOpen(false)} /> : null}
     </div>
   )
 }

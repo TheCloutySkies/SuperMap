@@ -8,6 +8,7 @@ import { localCases, persistCase, subscribeCases } from '../features/batman/case
 import { nodeFromItem } from '../features/batman/caseModel'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import { useSheetBack } from '../lib/sheetBack'
+import MobileTourSheet from './MobileTourSheet'
 
 const SAVED_KINDS = {
   place: 'Place',
@@ -52,6 +53,7 @@ export default function MobileCases() {
   const [armedId, setArmedId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const [tourOpen, setTourOpen] = useState(false)
 
   useEffect(() => subscribeCases(user?.uid || 'local', setCases), [user?.uid])
 
@@ -99,6 +101,10 @@ export default function MobileCases() {
     setStatus('')
   }
 
+  const tourSheet = tourOpen
+    ? <MobileTourSheet tour="case" onClose={() => setTourOpen(false)} />
+    : null
+
   if (open) {
     return (
       <div className="mob-stack">
@@ -143,6 +149,10 @@ export default function MobileCases() {
           <p className="mob-card-meta">The board, the timeline and the report read best on the desktop.</p>
         </section>
 
+        <button type="button" className="mob-row mob-row--quiet" onClick={() => setTourOpen(true)}>
+          How it works
+        </button>
+
         {picking ? (
           <div className="mob-sheet-backdrop" role="presentation" onClick={closePicking}>
             <div className="mob-sheet" role="dialog" aria-label="Add items to the case" onClick={(event) => event.stopPropagation()}>
@@ -173,12 +183,16 @@ export default function MobileCases() {
             </div>
           </div>
         ) : null}
+        {tourSheet}
       </div>
     )
   }
 
   return (
     <div className="mob-stack">
+      <button type="button" className="mob-row mob-row--quiet" onClick={() => setTourOpen(true)}>
+        How it works
+      </button>
       {cases.length ? (
         <ul className="mob-list mob-list--cards">
           {cases.map((row) => (
@@ -199,6 +213,7 @@ export default function MobileCases() {
           </p>
         </section>
       )}
+      {tourSheet}
     </div>
   )
 }

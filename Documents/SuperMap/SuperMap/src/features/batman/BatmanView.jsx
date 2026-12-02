@@ -14,6 +14,8 @@ import CasesWorkspace from './CasesWorkspace'
 import ReportsPanelView from './ReportsPanel'
 import DraggableTabs from '../../components/operations/DraggableTabs'
 import useTabOrder from '../../lib/tabOrder'
+import BatmanTour from './BatmanTour'
+import { requestTour } from './tourSteps'
 import './batman.css'
 import './overview/overview.css'
 
@@ -55,6 +57,15 @@ export default function BatmanView({ view }) {
           <h1><Shield size={16} strokeWidth={1.5} aria-hidden /> Batman Mode</h1>
           <p>Explore what is published, then build the case. {user ? `Signed in as ${user.email || user.uid}.` : 'Sign in to save cases to your account.'}</p>
         </div>
+        <div className="batman-head-tools">
+          <button
+            type="button"
+            className="batman-btn batman-btn-ghost"
+            onClick={() => requestTour(tab === 'overview' ? 'overview' : 'case')}
+          >
+            How it works
+          </button>
+        </div>
         <DraggableTabs
           tabs={viewOrder.map((id) => ({ id, label: VIEW_LABELS[id] || id }))}
           active={tab}
@@ -71,6 +82,8 @@ export default function BatmanView({ view }) {
       ) : (
         <CasesWorkspace />
       )}
+
+      <BatmanTour view={tab} onShowOverview={() => choose('overview')} />
     </div>
   )
 }

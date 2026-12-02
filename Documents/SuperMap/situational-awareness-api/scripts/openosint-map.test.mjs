@@ -236,3 +236,35 @@ test('commands are merged once per item and capped hard', () => {
   ])
   assert.equal(huge.length, 120)
 })
+
+
+test('an ip answer places its coordinates as one location node', () => {
+  const nodes = nodesFromCommand('ip', ipOutput, '203.0.113.1')
+  const place = nodes.find((node) => node.kind === 'location')
+  assert.ok(place)
+  assert.equal(place.title, 'Amsterdam, NL')
+  assert.equal(place.lat, 52.3676)
+  assert.equal(place.lon, 4.9041)
+  assert.equal(place.data.key, 'loc')
+  assert.equal(place.data.city, 'Amsterdam')
+  assert.equal(place.ref.url, 'https://ipinfo.io/203.0.113.4')
+  // A case's map draws a node only with both coordinates, so they are numbers.
+  assert.ok(Number.isFinite(place.lat) && Math.abs(place.lat) <= 90)
+  assert.ok(Number.isFinite(place.lon) && Math.abs(place.lon) <= 180)
+})
+
+test('coordinates split in two fields place a node; a bad pair places none', () => {
+  const split = nodesFromCommand('ip', { latitude: 52.3676, longitude: 4.9041 }, 'x')
+  const place = split.find((node) => node.kind === 'location')
+  assert.ok(place)
+  assert.equal(place.lat, 52.3676)
+  assert.equal(place.lon, 4.9041)
+
+  const outOfRange = nodesFromCommand('ip', { loc: '999,4.9041' }, 'x')
+  assert.ok(!outOfRange.some((node) => node.kind === 'location'))
+  const notAPair = nodesFromCommand('ip', { city: 'Amsterdam', loc: 'Amsterdam' }, 'x')
+  assert.ok(!notAPair.some((node) => node.kind === 'location'))
+  // An answer without coordinates keeps every item, just none on the map.
+  const bare = nodesFromCommand('dns', dnsOutput, 'example.com').filter((node) => node.kind === 'location')
+  assert.deepEqual(bare, [])
+})

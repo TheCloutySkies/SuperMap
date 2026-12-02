@@ -25,6 +25,10 @@ const PROVIDER_TYPES = {
     { id: 'phone', label: 'Phone' },
     { id: 'company', label: 'Company' },
   ],
+  urlhaus: [
+    { id: 'host', label: 'Host or IP' },
+    { id: 'url', label: 'URL' },
+  ],
 }
 
 const PROVIDERS = {
@@ -35,6 +39,10 @@ const PROVIDERS = {
   spiderfoot: {
     label: 'SpiderFoot',
     hint: 'Passive modules only: DNS, WHOIS, certificates, archives, GitHub, breach and abuse feeds. Nothing is scanned directly.',
+  },
+  urlhaus: {
+    label: 'URLhaus',
+    hint: 'Passive abuse.ch reports: the malware URLs filed against a host, or the payloads behind one URL. Needs the free abuse.ch Auth-Key in the repository secrets; without it the request fails and nothing is looked up.',
   },
 }
 
@@ -78,7 +86,10 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
 
   function chooseProvider(nextProvider) {
     setProvider(nextProvider)
-    if (!PROVIDER_TYPES[nextProvider].some((type) => type.id === targetType)) setTargetType('domain')
+    const types = PROVIDER_TYPES[nextProvider]
+    // URLhaus has no domain check, OpenOSINT no email one: fall back to the
+    // provider's first type rather than a type it cannot ask about.
+    if (!types.some((type) => type.id === targetType)) setTargetType(types[0].id)
   }
 
   async function queue(event) {
@@ -117,6 +128,8 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
     if (!firestore) return
     setBusy(true)
     setStatus('')
+    // The nodes carry the provider that answered when they say nothing themselves.
+    const sourceLabel = PROVIDERS[requests.find((entry) => entry.id === requestId)?.provider]?.label || 'OpenOSINT'
     try {
       const snap = await getDoc(doc(firestore, 'enrichment', requestId))
       if (!snap.exists()) {
@@ -131,8 +144,12 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
           kind: row.kind,
           title: row.title,
           data: row.data,
+          // A row that carries coordinates lands on the case map; one that does
+          // not stays on the board, which is the whole item either way.
+          lat: row.lat,
+          lon: row.lon,
           confidence: row.confidence,
-          ref: { source: row.source || 'SpiderFoot', url: row.ref?.url || row.url || null },
+          ref: { source: row.source || sourceLabel, url: row.ref?.url || row.url || null },
         }))
       if (!fresh.length) {
         setStatus('Everything in that result is already in the case.')
@@ -148,7 +165,7 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
   }
 
   return (
-    <section className="batman-enrich">
+    <section className="batman-enrich" data-tour="case-enrich">
       <p className="batman-hint">{providerMeta.hint} Results stay private to you.</p>
       <form className="batman-new batman-enrich-form" onSubmit={queue}>
         <label>

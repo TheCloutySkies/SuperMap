@@ -5,7 +5,7 @@
  * and a connection writes a new edge — so the board, the timeline, the map and
  * the report are four views of one object, never four copies.
  */
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   Background,
   Controls,
@@ -65,6 +65,9 @@ function autoLayout(nodes, edges) {
 }
 
 export default function CanvasBoard({ caseDoc, selectedId, onSelect, onMoveNode, onConnectNodes }) {
+  // The kind of link a drag makes: chosen before the drag, as the inspector's
+  // select is, so a case can be drawn without editing every link after it.
+  const [linkType, setLinkType] = useState('related')
   const nodes = useMemo(() => (caseDoc?.nodes || []).map((node, index) => ({
     id: node.id,
     type: 'evidence',
@@ -87,7 +90,11 @@ export default function CanvasBoard({ caseDoc, selectedId, onSelect, onMoveNode,
       id: edge.id,
       source: edge.from,
       target: edge.to,
-      label: `${meta.label}${Number.isFinite(edge.confidence) ? ` ${Math.round(edge.confidence * 100)}%` : ''}`,
+      label: [
+        meta.label,
+        Number.isFinite(edge.confidence) ? `${Math.round(edge.confidence * 100)}%` : '',
+        edge.note ? `· ${edge.note.slice(0, 60)}` : '',
+      ].filter(Boolean).join(' '),
       labelStyle: { fill: meta.color, fontSize: 10 },
       labelBgStyle: { fill: '#060b13', fillOpacity: 0.85 },
       markerEnd: edge.direction === 'directed' ? { type: MarkerType.ArrowClosed, color: meta.color } : undefined,
@@ -109,8 +116,8 @@ export default function CanvasBoard({ caseDoc, selectedId, onSelect, onMoveNode,
 
   const onConnect = useCallback((connection) => {
     if (!connection?.source || !connection?.target || connection.source === connection.target) return
-    onConnectNodes?.(connection.source, connection.target, 'related')
-  }, [onConnectNodes])
+    onConnectNodes?.(connection.source, connection.target, linkType)
+  }, [onConnectNodes, linkType])
 
   const layout = useCallback(() => {
     const placed = autoLayout(nodes, edges)
@@ -124,14 +131,16 @@ export default function CanvasBoard({ caseDoc, selectedId, onSelect, onMoveNode,
           Drag a card to place it · drag from a card&rsquo;s right dot to another&rsquo;s left dot to link them
         </span>
         <button type="button" className="batman-btn batman-btn-ghost" onClick={layout}>Auto-layout</button>
-        <select
-          aria-label="Link type for new connections"
-          value=""
-          onChange={() => {}}
-          hidden
-        >
-          {EDGE_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
-        </select>
+        <label className="batman-canvas-link">
+          New links
+          <select
+            aria-label="Link type for new connections"
+            value={linkType}
+            onChange={(event) => setLinkType(event.target.value)}
+          >
+            {EDGE_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
+          </select>
+        </label>
       </div>
       <ReactFlow
         nodes={nodes}

@@ -240,3 +240,49 @@
   color: #16181d;
 }
 .bm-reports .xp-list-title, .bm-reports .xp-list-desc { color: #16181d; }
+
+/* Case map: the case on the earth. The tiles are keyless, as the tactical
+   minimap's are; a pin keeps its kind's colour, set on the marker itself, and the
+   map's own white chrome is brought into the console. A link is drawn when both
+   ends are placed, so an item without coordinates stays on the board. */
+.batman-mode .batman-map-wrap { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.batman-mode .batman-map-tools { display: flex; gap: 8px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.batman-mode .batman-map-basemap {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  color: var(--gm-dim); font-family: var(--gm-font); font-size: 10px;
+}
+.batman-mode .batman-map-basemap select { height: 30px; min-height: 30px; }
+.batman-mode .batman-map {
+  height: min(62vh, 560px); min-height: 320px; border: 1px solid var(--gm-border);
+  border-radius: var(--gm-radius); background: var(--gm-bg);
+}
+.batman-mode .batman-map-hint { margin: 0; color: var(--gm-dim); font-size: 11px; }
+.batman-mode .batman-map-marker {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 0; background: transparent; padding: 0; cursor: pointer;
+  color: var(--gm-ink); font: inherit; font-size: 10px; text-align: center;
+}
+.batman-mode .batman-map-dot {
+  width: 11px; height: 11px; border-radius: 50%; background: var(--pin, var(--gm-accent));
+  border: 1px solid var(--gm-bg);
+}
+.batman-mode .batman-map-marker.is-selected .batman-map-dot { width: 15px; height: 15px; border-color: var(--gm-ink); }
+.batman-mode .batman-map-label {
+  max-width: 150px; padding: 1px 5px; border-radius: var(--gm-radius);
+  border: 1px solid var(--gm-border); background: var(--gm-surface);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.batman-mode .batman-map-marker.is-selected .batman-map-label { border-color: var(--gm-accent); }
+.batman-mode .batman-map .maplibregl-ctrl-group { background: var(--gm-surface); border: 1px solid var(--gm-border); box-shadow: none; }
+.batman-mode .batman-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--gm-border); }
+.batman-mode .batman-map .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1) hue-rotate(180deg); }
+.batman-mode .batman-map .maplibregl-ctrl-attrib {
+  background: var(--gm-surface); color: var(--gm-dim); font-size: 10px;
+}
+.batman-mode .batman-map .maplibregl-ctrl-attrib a { color: var(--gm-dim); }
+/* A link's note is the length of its row, under the two selects it follows. */
+.batman-mode .batman-edge-note { flex-basis: 100%; }
+.batman-mode .batman-canvas-link {
+  display: flex; flex-direction: row; align-items: center; gap: 6px;
+  color: var(--gm-dim); font-family: var(--gm-font); font-size: 11px;
+}

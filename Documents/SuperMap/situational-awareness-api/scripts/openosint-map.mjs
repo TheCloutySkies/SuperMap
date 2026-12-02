@@ -66,6 +66,73 @@ function urlFor(containers = []) {
   return null
 }
 
+/** A `loc` pair, as ipinfo writes it: `52.3676,4.9041`. */
+function parsePair(text) {
+  const value = String(text || '').trim()
+  const match = /^(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(value)
+  if (!match) return null
+  const lat = Number(match[1])
+  const lon = Number(match[2])
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null
+  return { lat, lon }
+}
+
+/** The first coordinate pair in the answer, and where it was written. */
+function coordinatesFrom(leaves) {
+  for (const leaf of leaves) {
+    const pair = parsePair(leaf.value)
+    if (pair) return { ...pair, containers: leaf.containers || [], key: leaf.path }
+  }
+  // ipinfo's `loc` is one string; other answers split the pair in two fields.
+  const lat = leaves.find((leaf) => /(?:^|\.)(?:lat|latitude)$/i.test(leaf.path))
+  const lon = leaves.find((leaf) => /(?:^|\.)(?:lon|lng|longitude)$/i.test(leaf.path))
+  if (!lat || !lon) return null
+  const pair = parsePair(`${lat.value},${lon.value}`)
+  if (!pair) return null
+  return { ...pair, containers: lon.containers || [], key: lat.path }
+}
+
+/**
+ * One node stands where the answer says the target is, titled with the place it
+ * names. A case's map only ever places an item: the coordinates come from a
+ * public lookup here, so the map itself looks nothing up.
+ */
+function placeFromLeaves(command, leaves, target) {
+  const found = coordinatesFrom(leaves)
+  if (!found) return null
+  const field = (pattern) => {
+    for (const leaf of leaves) {
+      const key = leaf.path.split('.').pop().replace(/\[\d+\]/g, '')
+      if (!pattern.test(key)) continue
+      const value = cleanValue(leaf.value)
+      if (value) return value
+    }
+    return ''
+  }
+  const city = field(/^city$/i)
+  const country = field(/^country$/i)
+  const title = [city, country].filter(Boolean).join(', ')
+    || String(target || '').trim()
+    || 'Coordinates'
+  return {
+    id: `oo-${command}-location`,
+    kind: 'location',
+    title: title.slice(0, 180),
+    lat: found.lat,
+    lon: found.lon,
+    data: {
+      command: String(command || ''),
+      key: String(found.key || 'loc').slice(0, 120),
+      ...(city ? { city } : {}),
+      ...(country ? { country } : {}),
+    },
+    confidence: 0.6,
+    source: `OpenOSINT · ${command}`,
+    ref: { url: urlFor(found.containers) },
+  }
+}
+
 /** Parse stdout that may carry a human heading or a log line before the JSON. */
 function parseOutput(json) {
   if (typeof json !== 'string') return json
@@ -151,10 +218,17 @@ export function nodesFromCommand(command, json, target = '') {
   // The CLI answers with `{ tool, target, timestamp, results: [...], error }`.
   const body = Array.isArray(parsed.results) ? parsed.results : parsed
 
+  const leaves = stringLeaves(body)
   const nodes = []
   const seen = new Set()
+  // A place leads the answer it was found in, so the map opens on the target.
+  const place = placeFromLeaves(command, leaves, target)
+  if (place) {
+    nodes.push(place)
+    seen.add(`${place.kind}:${place.title.toLowerCase()}`)
+  }
   const wantedTarget = String(target || '').trim().toLowerCase()
-  for (const leaf of stringLeaves(body)) {
+  for (const leaf of leaves) {
     const lastKey = leaf.path.split('.').pop().replace(/\[\d+\]/g, '')
     if (SKIP_KEYS.has(lastKey)) continue
     const value = cleanValue(leaf.value)

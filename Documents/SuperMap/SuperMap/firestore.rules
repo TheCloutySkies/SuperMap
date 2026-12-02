@@ -7,18 +7,145 @@ service cloud.firestore {
     function isOwner(uid) {
       return signedIn() && request.auth.uid == uid;
     }
-    function isAdmin() {
+    // A claim is only read after `keys()` says it is there: `token.admin` on an
+    // account without that claim is an evaluation error, not false.
+    function isClaimAdmin() {
       return signedIn()
-        && request.auth.token.email == 'lonnie034@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.keys().hasAny(['admin'])
+        && request.auth.token.admin == true;
+    }
+    // The verified owner email is the fallback for the first deploy; it goes away
+    // once the claim is in the token.
+    function isVerifiedOwnerEmail() {
+      return signedIn()
+        && request.auth.token.keys().hasAny(['email'])
+        && request.auth.token.keys().hasAny(['email_verified'])
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'lonnie034@gmail.com';
+    }
+    function isAdmin() {
+      return isClaimAdmin() || isVerifiedOwnerEmail();
+    }
+    // A guest is an anonymous sign-in. It reads, keeps a vault, chats and runs
+    // cases, but the public boards and the community map need a real account.
+    function isGuest() {
+      return signedIn() && (
+        (
+          request.auth.token.keys().hasAny(['firebase'])
+          && request.auth.token.firebase.keys().hasAny(['sign_in_provider'])
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        )
+        || (
+          request.auth.token.keys().hasAny(['sign_in_provider'])
+          && request.auth.token.sign_in_provider == 'anonymous'
+        )
+      );
+    }
+    function notGuest() {
+      return signedIn() && !isGuest();
     }
     function notBanned() {
       return signedIn() && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
     }
+    // The only fields a reply or a new thread may move on a board or thread that
+    // is not the writer's own. Everything else stays with its owner.
+    function boardCounters() {
+      return ['threadCount', 'lastPostAtMs', 'lastAuthorName', 'lastAuthorUid', 'lastEmoji', 'lastTitle'];
+    }
+    function threadCounters() {
+      return ['replyCount', 'lastPostAtMs', 'lastAuthorName', 'lastAuthorUid', 'lastEmoji'];
+    }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function boardThreadCount(data) {
+      return data.keys().hasAny(['threadCount']) && data.threadCount is number ? data.threadCount : 0;
+    }
+    function threadReplyCount(data) {
+      return data.keys().hasAny(['replyCount']) && data.replyCount is number ? data.replyCount : 0;
+    }
+    // A counter may not be reset or inflated: it stays the same or goes up by one.
+    function boardCountersOnly() {
+      return changedOnly(boardCounters())
+        && boardThreadCount(request.resource.data) >= boardThreadCount(resource.data)
+        && boardThreadCount(request.resource.data) <= boardThreadCount(resource.data) + 1;
+    }
+    function threadCountersOnly() {
+      return changedOnly(threadCounters())
+        && threadReplyCount(request.resource.data) >= threadReplyCount(resource.data)
+        && threadReplyCount(request.resource.data) <= threadReplyCount(resource.data) + 1;
+    }
+
+    // The directory is readable so handles, names and emoji can be searched, but
+    // nothing private lives here: the email and the vault passcode hash are in
+    // users/{uid}/private/profile, which only the owner can read or write.
+    //
+    // A pal is one uid in the other account's `pals` list, so accepting a
+    // request writes the pair into both documents. Only the owner writes their
+    // profile; a pal may touch nothing there but their own uid, and only with a
+    // request behind it.
+    function palRequestBetween(a, b) {
+      return exists(/databases/$(database)/documents/friend_requests/$(a + '__' + b))
+        || exists(/databases/$(database)/documents/friend_requests/$(b + '__' + a));
+    }
+    function profileFields() {
+      return request.resource.data.uid == request.auth.uid
+        && !request.resource.data.keys().hasAny(['email', 'vaultLock', 'admin', 'isAdmin'])
+        && (!request.resource.data.keys().hasAny(['displayName']) || request.resource.data.displayName is string)
+        && (!request.resource.data.keys().hasAny(['bio']) || request.resource.data.bio.size() <= 400)
+        && (!request.resource.data.keys().hasAny(['bulletinTagline']) || request.resource.data.bulletinTagline.size() <= 120)
+        && (!request.resource.data.keys().hasAny(['visibility']) || request.resource.data.visibility in ['public', 'private'])
+        && (!request.resource.data.keys().hasAny(['showPals']) || request.resource.data.showPals in ['everyone', 'pals', 'nobody'])
+        && (!request.resource.data.keys().hasAny(['searchable']) || request.resource.data.searchable is bool)
+        && (!request.resource.data.keys().hasAny(['pals'])
+          || (request.resource.data.pals is list && request.resource.data.pals.size() <= 200));
+    }
+    function onlyPalList() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pals'])
+        && request.resource.data.keys().hasAny(['pals'])
+        && resource.data.keys().hasAny(['pals']);
+    }
+    function palListChange(uid) {
+      return signedIn()
+        && request.auth.uid != uid
+        && onlyPalList()
+        && (
+          (request.resource.data.pals.hasAll([request.auth.uid])
+            && !resource.data.pals.hasAll([request.auth.uid])
+            && palRequestBetween(request.auth.uid, uid))
+          || (resource.data.pals.hasAll([request.auth.uid])
+            && !request.resource.data.pals.hasAll([request.auth.uid]))
+        );
+    }
     match /users/{uid} {
       allow read: if signedIn();
-      allow create, update, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && profileFields();
+      allow update: if (isOwner(uid) && profileFields()) || palListChange(uid);
+      allow delete: if isOwner(uid);
+      match /private/{docId} {
+        allow read, write: if isOwner(uid);
+      }
     }
+
+    // Palantir Pals: one request per pair of accounts, read and answered by the
+    // two of them alone. Accepting it is the write into both pal lists above;
+    // this document is then deleted, so a pair holds one request at a time.
+    match /friend_requests/{pairId} {
+      // memberUids is what each side's query filters on, so the rules can prove
+      // a read from the query instead of inspecting every document.
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if notGuest()
+        && request.resource.data.pair == pairId
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.memberUids == [request.resource.data.fromUid, request.resource.data.toUid]
+        && request.resource.data.status == 'pending'
+        && !exists(/databases/$(database)/documents/bans/$(request.resource.data.toUid));
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid in resource.data.memberUids;
+    }
+
     match /saved_items/{itemId} {
       allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
       allow create: if signedIn()
@@ -29,33 +156,45 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 180;
       allow update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
+
     match /profile_posts/{postId} {
       allow read: if true;
-      allow create: if notBanned()
+      allow create: if notGuest()
+        && notBanned()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 180;
-      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid;
-      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update: if notGuest() && resource.data.ownerUid == request.auth.uid;
+      allow delete: if isAdmin() || (notGuest() && resource.data.ownerUid == request.auth.uid);
     }
+
+    // A board is owned by whoever created it. Anyone signed in may bump the
+    // thread counters a new thread moves, and nothing else. createdBy never
+    // changes, so a stranger cannot adopt a board and then delete it.
     match /boards/{boardId} {
       allow read: if true;
-      allow create: if notBanned() && (
-        request.resource.data.createdBy == 'starter'
-        || (
-          request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 80
-        )
-      );
-      allow update: if signedIn();
-      allow delete: if isAdmin() || (signedIn() && resource.data.createdBy == request.auth.uid);
+      allow create: if notGuest()
+        && notBanned()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 400;
+      allow update: if isAdmin()
+        || (notGuest() && resource.data.createdBy == request.auth.uid
+            && request.resource.data.createdBy == request.auth.uid)
+        || (notGuest() && notBanned() && boardCountersOnly());
+      allow delete: if isAdmin() || (notGuest() && resource.data.createdBy == request.auth.uid);
     }
+
+    // Same shape as a board: the author owns the subject and the first post,
+    // replies only bump the counters.
     match /threads/{threadId} {
       allow read: if true;
-      allow create: if notBanned()
+      allow create: if notGuest()
+        && notBanned()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.boardId is string
         && request.resource.data.title is string
@@ -63,23 +202,30 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 180
         && request.resource.data.body is string
         && request.resource.data.body.size() <= 12000;
-      allow update: if signedIn();
-      allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
+      allow update: if isAdmin()
+        || (notGuest() && resource.data.authorUid == request.auth.uid
+            && request.resource.data.authorUid == request.auth.uid)
+        || (notGuest() && notBanned() && threadCountersOnly());
+      allow delete: if isAdmin() || (notGuest() && resource.data.authorUid == request.auth.uid);
     }
+
     match /posts/{postId} {
       allow read: if true;
-      allow create: if notBanned()
+      allow create: if notGuest()
+        && notBanned()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.threadId is string
         && request.resource.data.body is string
         && request.resource.data.body.size() > 0
         && request.resource.data.body.size() <= 12000;
-      allow update: if signedIn() && resource.data.authorUid == request.auth.uid;
-      allow delete: if isAdmin() || (signedIn() && resource.data.authorUid == request.auth.uid);
+      allow update: if notGuest() && resource.data.authorUid == request.auth.uid;
+      allow delete: if isAdmin() || (notGuest() && resource.data.authorUid == request.auth.uid);
     }
+
     match /community_pins/{pinId} {
       allow read: if true;
-      allow create: if notBanned()
+      allow create: if notGuest()
+        && notBanned()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
@@ -88,12 +234,17 @@ service cloud.firestore {
         && request.resource.data.geometryJson is string
         && request.resource.data.geometryJson.size() > 2
         && request.resource.data.geometryJson.size() <= 20000;
-      allow update, delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isAdmin() || (notGuest() && resource.data.ownerUid == request.auth.uid);
     }
+
+    // A ban is the moderation note, not a public list: an account may read its
+    // own row to show the refusal, and only an admin may list or write them.
     match /bans/{uid} {
-      allow read: if signedIn();
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
       allow create, update, delete: if isAdmin();
     }
+
     match /conversations/{conversationId} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow create: if signedIn()
@@ -101,6 +252,16 @@ service cloud.firestore {
         && request.resource.data.memberUids.size() == 2;
       allow update: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow delete: if false;
+      // The typing row lives beside the conversation, which is where the client
+      // writes it. It carries no membership of its own, so the rule reads the
+      // conversation.
+      match /typing/{uid} {
+        allow read: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberUids;
+        allow write: if signedIn()
+          && uid == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberUids;
+      }
       match /messages/{messageId} {
         allow read: if signedIn()
           && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberUids;
@@ -132,15 +293,9 @@ service cloud.firestore {
           && resource.data.expiresAtMs <= request.time.toMillis();
         // A photo message carries `media` with the object path; a photo never
         // outlives a week, whatever the chat's own timer says.
-        match /typing/{uid} {
-          allow read: if signedIn()
-            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberUids;
-          allow write: if signedIn()
-            && uid == request.auth.uid
-            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberUids;
-        }
       }
     }
+
     match /admin_actions/{actionId} {
       allow create: if isAdmin();
       allow read: if isAdmin();
@@ -181,20 +336,22 @@ service cloud.firestore {
     // with the Admin SDK, which bypasses these rules.
     match /scan_requests/{requestId} {
       allow read: if signedIn() && request.auth.uid == resource.data.ownerUid;
-      allow create: if signedIn() && request.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if false;
     }
     match /enrichment/{enrichmentId} {
       allow read: if signedIn() && request.auth.uid == resource.data.ownerUid;
       allow write: if false;
     }
+    // A reader's report is read and reviewed by an admin only; writing one needs
+    // a real account, so the queue cannot be flooded from anonymous sign-ins.
     match /reports/{reportId} {
-      allow create: if signedIn()
+      allow create: if notGuest()
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.reason in ['broken', 'misleading', 'false', 'score']
         && request.resource.data.note is string
         && request.resource.data.note.size() <= 2000;
-      allow read: if signedIn() && request.auth.token.email == 'lonnie034@gmail.com';
+      allow read: if isAdmin();
       allow update: if isAdmin();
       allow delete: if false;
     }

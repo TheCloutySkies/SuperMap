@@ -253,3 +253,28 @@
 /* A merged copy's id is long and has no link: let it wrap instead of pushing
    the record panel sideways. */
 .batman-mode .gm-copy-id { overflow-wrap: anywhere; font-size: 10px; }
+
+/* The OpenOSINT card is a compact console strip, not an oversized marketing card. */
+.batman-mode .gm-openosint { border-bottom: 1px solid var(--gm-border); background: var(--gm-surface); }
+.batman-mode .gm-openosint-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; }
+.batman-mode .gm-openosint-form > svg { color: var(--gm-accent); flex: none; }
+.batman-mode .gm-openosint-title { color: var(--gm-ink); font-size: 12px; font-weight: 600; margin-right: 4px; }
+.batman-mode .gm-openosint-signin { margin-left: auto; color: var(--gm-dim); font-size: 11px; }
+.batman-mode .gm-openosint-form input { flex: 1 1 180px; min-width: 100px; padding: 7px 10px; }
+.batman-mode .gm-openosint-form input, .batman-mode .gm-openosint-form select, .batman-mode .gm-openosint-form button {
+  height: 30px; min-height: 30px; font-family: var(--gm-font); appearance: auto;
+}
+.batman-mode .gm-openosint-note, .batman-mode .gm-openosint-status { margin: 0; padding: 0 16px 8px; color: var(--gm-dim); font-size: 11px; }
+.batman-mode .gm-openosint-requests { list-style: none; margin: 0; padding: 0 16px 8px; display: flex; flex-direction: column; gap: 4px; }
+.batman-mode .gm-openosint-requests li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.batman-mode .gm-openosint-target { display: inline-flex; gap: 8px; background: none; border: 0; color: var(--gm-ink); padding: 0; cursor: pointer; }
+.batman-mode .gm-openosint-target em, .batman-mode .gm-openosint-state { color: var(--gm-dim); font-size: 11px; font-style: normal; }
+.batman-mode .gm-openosint-error { color: var(--gm-alert); font-size: 11px; }
+.batman-mode .gm-openosint-results { border-top: 1px solid var(--gm-border); padding: 8px 16px 10px; }
+.batman-mode .gm-openosint-results-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; color: var(--gm-ink); font-size: 11px; }
+.batman-mode .gm-openosint-results ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.batman-mode .gm-openosint-results li { display: flex; gap: 6px; align-items: center; }
+.batman-mode .gm-openosint-results li > div { flex: 1; min-width: 0; }
+.batman-mode .gm-openosint-results li strong { display: block; color: var(--gm-ink); font-size: 11px; word-break: break-word; }
+.batman-mode .gm-openosint-results li em { display: block; color: var(--gm-dim); font-size: 10px; font-style: normal; word-break: break-word; }
+@media (max-width: 900px) { .batman-mode .gm-openosint-form { padding: 10px; } }

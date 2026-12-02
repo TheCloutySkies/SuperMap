@@ -1,24 +1,42 @@
 /**
- * Passive enrichment for this case.
+ * Passive enrichment for this case, from OpenOSINT or SpiderFoot.
  *
  * The panel only ever asks: it writes a target into `scan_requests` and waits.
- * The Actions worker does the scanning with the Admin SDK and writes
- * `enrichment/{id}`, which the rules keep private to the owner. Importing the
- * result is a normal node add, so the case stays the one copy.
+ * The Actions worker for that provider scans and writes `enrichment/{id}`,
+ * which the rules keep private to the owner. Importing the result is a normal
+ * node add, so the case stays the one copy.
  */
 import { useEffect, useState } from 'react'
 import { collection, doc, getDoc, limit, onSnapshot, query, setDoc, where } from 'firebase/firestore'
 import { getAccountsFirebase } from '../accounts/firebaseClient'
 import { nodeOf } from './caseModel'
 
-const TARGET_TYPES = [
-  { id: 'domain', label: 'Domain' },
-  { id: 'ip', label: 'IP address' },
-  { id: 'email', label: 'Email' },
-  { id: 'username', label: 'Username' },
-  { id: 'phone', label: 'Phone' },
-  { id: 'company', label: 'Company' },
-]
+const PROVIDER_TYPES = {
+  openosint: [
+    { id: 'domain', label: 'Domain' },
+    { id: 'ip', label: 'IP address' },
+    { id: 'company', label: 'Company' },
+  ],
+  spiderfoot: [
+    { id: 'domain', label: 'Domain' },
+    { id: 'ip', label: 'IP address' },
+    { id: 'email', label: 'Email' },
+    { id: 'username', label: 'Username' },
+    { id: 'phone', label: 'Phone' },
+    { id: 'company', label: 'Company' },
+  ],
+}
+
+const PROVIDERS = {
+  openosint: {
+    label: 'OpenOSINT',
+    hint: 'Keyless passive public records: DNS, WHOIS, RDAP, the email and registration exposure checks, GDELT and dork links. Nothing touches the target beyond public lookup services.',
+  },
+  spiderfoot: {
+    label: 'SpiderFoot',
+    hint: 'Passive modules only: DNS, WHOIS, certificates, archives, GitHub, breach and abuse feeds. Nothing is scanned directly.',
+  },
+}
 
 function db() {
   const firebase = getAccountsFirebase()
@@ -35,9 +53,12 @@ const STATUS_TEXT = {
 export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
   const [target, setTarget] = useState('')
   const [targetType, setTargetType] = useState('domain')
+  const [provider, setProvider] = useState('openosint')
   const [requests, setRequests] = useState([])
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
+  const types = PROVIDER_TYPES[provider]
+  const providerMeta = PROVIDERS[provider]
 
   useEffect(() => {
     const firestore = db()
@@ -54,6 +75,11 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
       setRequests(rows)
     }, () => setRequests([]))
   }, [ownerUid])
+
+  function chooseProvider(nextProvider) {
+    setProvider(nextProvider)
+    if (!PROVIDER_TYPES[nextProvider].some((type) => type.id === targetType)) setTargetType('domain')
+  }
 
   async function queue(event) {
     event.preventDefault()
@@ -73,11 +99,12 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
         caseId: caseDoc?.id || null,
         target: value.slice(0, 200),
         targetType,
+        provider,
         status: 'pending',
         createdAtMs: Date.now(),
       })
       setTarget('')
-      setStatus('Queued. The worker picks it up within five minutes.')
+      setStatus(`Queued for ${providerMeta.label}. The worker picks it up within five minutes.`)
     } catch (error) {
       setStatus(error.message || 'Could not queue the scan.')
     } finally {
@@ -105,7 +132,7 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
           title: row.title,
           data: row.data,
           confidence: row.confidence,
-          ref: { source: row.source || 'SpiderFoot', url: null },
+          ref: { source: row.source || 'SpiderFoot', url: row.ref?.url || row.url || null },
         }))
       if (!fresh.length) {
         setStatus('Everything in that result is already in the case.')
@@ -122,32 +149,41 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
 
   return (
     <section className="batman-enrich">
-      <p className="batman-hint">
-        Passive sources only: DNS, WHOIS, certificates, archives, GitHub, breach and abuse feeds.
-        Nothing is scanned directly, and results stay private to you.
-      </p>
-      <form className="batman-new" onSubmit={queue}>
-        <input
-          value={target}
-          onChange={(event) => setTarget(event.target.value)}
-          placeholder="example.com"
-          aria-label="Target"
-        />
-        <select value={targetType} onChange={(event) => setTargetType(event.target.value)} aria-label="Target type">
-          {TARGET_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
-        </select>
+      <p className="batman-hint">{providerMeta.hint} Results stay private to you.</p>
+      <form className="batman-new batman-enrich-form" onSubmit={queue}>
+        <label>
+          Target
+          <input
+            value={target}
+            onChange={(event) => setTarget(event.target.value)}
+            placeholder="example.com"
+          />
+        </label>
+        <label>
+          Target type
+          <select value={targetType} onChange={(event) => setTargetType(event.target.value)}>
+            {types.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
+          </select>
+        </label>
+        <label>
+          Provider
+          <select id="provider" name="provider" value={provider} onChange={(event) => chooseProvider(event.target.value)}>
+            {Object.entries(PROVIDERS).map(([id, config]) => <option key={id} value={id}>{config.label}</option>)}
+          </select>
+        </label>
         <button type="submit" className="batman-btn" disabled={busy || !target.trim()}>
           {busy ? 'Working…' : 'Queue scan'}
         </button>
       </form>
       {status ? <p className="batman-status">{status}</p> : null}
       {requests.length === 0 ? (
-        <p className="batman-hint">No scans yet. Queue a domain and the worker answers in a few minutes.</p>
+        <p className="batman-hint">No scans yet. Queue a target and the worker answers in a few minutes.</p>
       ) : null}
       <ul className="batman-enrich-list">
         {requests.map((row) => (
           <li key={row.id}>
             <strong>{row.target}</strong>
+            <span className="batman-provider">{PROVIDERS[row.provider]?.label || 'SpiderFoot'}</span>
             <em>{row.targetType} · {STATUS_TEXT[row.status] || row.status}</em>
             {row.error ? <span className="batman-error">{row.error}</span> : null}
             {row.status === 'done' ? (

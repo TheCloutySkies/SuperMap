@@ -1,0 +1,46 @@
+# Passive OpenOSINT enrichment for Batman Mode.
+#
+# A scan request names the provider; this worker runs only the keyless passive
+# CLI commands and writes `enrichment/{id}`, private to the owner under the
+# Firestore rules. Targets and results never enter the repo, and
+# OPENOSINT_ALLOW_ACTIVE is never set.
+name: OpenOSINT passive scan
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openosint-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install OpenOSINT
+        run: python3 -m pip install --quiet openosint
+      - name: Install the Admin SDK
+        working-directory: Documents/SuperMap/situational-awareness-api
+        run: npm install firebase-admin --no-save --no-audit --no-fund
+      - name: Check the output mapper
+        working-directory: Documents/SuperMap/situational-awareness-api
+        run: node --test scripts/openosint-map.test.mjs
+      - name: Run the queued passive scans
+        working-directory: Documents/SuperMap/situational-awareness-api
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: node scripts/openosint-scan.mjs

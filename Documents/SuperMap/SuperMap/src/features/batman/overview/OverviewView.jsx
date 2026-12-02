@@ -14,6 +14,7 @@ import {
 import FacetRail from './FacetRail'
 import ResultsGrid from './ResultsGrid'
 import ObjectBrowser from './ObjectBrowser'
+import OpenOsintLookup from './OpenOsintLookup'
 import AskDesk from '../AskDesk'
 import StrategicLens from './StrategicLens'
 import DataFreshness from '../../../components/DataFreshness'
@@ -227,6 +228,8 @@ export default function OverviewView({ onGoCases }) {
         <div className="gm-situation-meta"><DataFreshness /></div>
         {lensOpen ? <StrategicLens onAddToCase={requestAddToCase} /> : null}
       </section>
+
+      <OpenOsintLookup ownerUid={user?.uid || null} />
 
       <AskDesk index={index} onOpen={setSelected} />
 

@@ -147,6 +147,25 @@
 .batman-mode .batman-timeline-holder .vis-item { background: rgba(74,144,217,.14); border-color: var(--gm-accent); color: var(--gm-ink); }
 .batman-mode .batman-timeline-holder .vis-time-axis .vis-text, .batman-mode .batman-timeline-holder .vis-labelset .vis-label { color: var(--gm-dim); }
 .batman-mode .batman-analysis, .batman-mode .batman-ai, .batman-mode .batman-enrich { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.batman-mode .batman-enrich-form { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; align-items: end; gap: 8px; }
+.batman-mode .batman-enrich-form label {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  color: var(--gm-dim); font-family: var(--gm-font); font-size: 10px; text-align: left;
+}
+.batman-mode .batman-enrich-form input, .batman-mode .batman-enrich-form select {
+  width: 100%; height: 34px; min-height: 34px; line-height: 1.3;
+  appearance: auto; text-align: left; font-family: var(--gm-font);
+}
+.batman-mode .batman-enrich-form button { height: 34px; }
+.batman-mode .batman-provider {
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius); padding: 1px 6px;
+  color: var(--gm-accent); font-family: var(--gm-mono); font-size: 10px;
+}
+@media (max-width: 900px) {
+  .batman-mode .batman-enrich-form { grid-template-columns: 1fr 1fr; }
+  .batman-mode .batman-enrich-form label:first-child { grid-column: 1 / -1; }
+  .batman-mode .batman-enrich-form button { min-height: 44px; }
+}
 .batman-mode .batman-analysis ol, .batman-mode .batman-analysis ul, .batman-mode .batman-enrich-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .batman-mode .batman-analysis li, .batman-mode .batman-enrich-list li {
   display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; background: var(--gm-surface);

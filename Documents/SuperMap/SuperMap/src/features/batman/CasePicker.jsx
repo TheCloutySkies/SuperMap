@@ -12,6 +12,10 @@ import { cleanItemForNode, nodeFromItem, NODE_KINDS } from './caseModel'
 import KindIcon from './kindIcons'
 import './batman.css'
 
+function itemList(item) {
+  return Array.isArray(item) ? item : [item]
+}
+
 export default function CasePickerHost() {
   const { user } = useSuperMapAccount()
   const [item, setItem] = useState(null)
@@ -26,7 +30,8 @@ export default function CasePickerHost() {
       if (!next) return
       setItem(next)
       setStatus('')
-      setTitle(String(next.title || next.name || '').slice(0, 80))
+      const nextItems = itemList(next)
+      setTitle(String(nextItems.length > 1 ? `${nextItems.length} findings` : (nextItems[0]?.title || nextItems[0]?.name || '')).slice(0, 80))
     }
     window.addEventListener('supermap:add-to-case', onAdd)
     return () => window.removeEventListener('supermap:add-to-case', onAdd)
@@ -40,15 +45,31 @@ export default function CasePickerHost() {
   if (!item) return null
 
   const ownerUid = user?.uid || 'local'
-  const kind = NODE_KINDS.find((entry) => entry.id === cleanItemForNode(item).kind) || NODE_KINDS[5]
+  const items = itemList(item)
+  const first = items[0]
+  const kind = NODE_KINDS.find((entry) => entry.id === cleanItemForNode(first).kind) || NODE_KINDS[5]
 
   async function appendTo(caseDoc) {
     setBusy(true)
     setStatus('')
-    const node = nodeFromItem(item)
+    const items = itemList(item)
+    const existing = new Set((caseDoc.nodes || []).map((node) => `${node.kind}:${node.title}`))
+    const newNodes = []
+    for (const entry of items) {
+      const node = nodeFromItem(entry)
+      const key = `${node.kind}:${node.title}`
+      if (existing.has(key)) continue
+      existing.add(key)
+      newNodes.push(node)
+    }
+    if (!newNodes.length) {
+      setBusy(false)
+      setStatus('Those items are already in this case.')
+      return
+    }
     const result = await persistCase({
       ...caseDoc,
-      nodes: [...(caseDoc.nodes || []), node],
+      nodes: [...(caseDoc.nodes || []), ...newNodes],
     })
     setBusy(false)
     if (!result.ok) {
@@ -96,7 +117,10 @@ export default function CasePickerHost() {
           <button type="button" className="batman-btn batman-btn-ghost" onClick={close} disabled={busy}>Close</button>
         </header>
         <p className="batman-modal-item">
-          <span aria-hidden><KindIcon name={kind.icon} /></span> {String(item.title || item.name || 'Untitled').slice(0, 120)}
+          <span aria-hidden><KindIcon name={kind.icon} /></span>{' '}
+          {items.length > 1
+            ? `${items.length} findings selected`
+            : String(first.title || first.name || 'Untitled').slice(0, 120)}
         </p>
 
         <form

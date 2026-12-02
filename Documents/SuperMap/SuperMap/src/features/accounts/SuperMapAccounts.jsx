@@ -7,7 +7,6 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { useNavigate } from 'react-router-dom'
 import XpBalloon from '../../components/xp/XpBalloon'
 import {
   GoogleAuthProvider,
@@ -214,13 +213,13 @@ export function onOpenPlaceRequest(callback) {
 }
 
 export function AccountsProvider({ children }) {
-  const navigate = useNavigate()
   const [local, setLocal] = useState(readLocal)
   const [user, setUser] = useState(() => (firebaseReady ? null : readLocal().user))
   const [authReady, setAuthReady] = useState(!firebaseReady)
   const [overlay, setOverlay] = useState(null)
   const [toast, setToast] = useState(null)
   const [workspaceTab, setWorkspaceTab] = useState('profile')
+  const [messengerOpen, setMessengerOpen] = useState(false)
   const [messageDraft, setMessageDraft] = useState(null)
   const [unread, setUnread] = useState(0)
   const [remoteVault, setRemoteVault] = useState([])
@@ -603,14 +602,21 @@ export function AccountsProvider({ children }) {
   }, [user, showToast])
 
   const openMessages = useCallback((person) => {
-    setMessageDraft(person || null)
-    setWorkspaceTab('messages')
-    // Messages is a section of the Accounts window, so the window is what opens.
-    // A full-screen copy of it painted over the page and took the Start click,
-    // which is what made a signed-in visitor look stuck until a reload.
+    // The messenger is its own window over the desktop, as it was on Windows XP,
+    // so it opens where the visitor is. The Accounts window stays behind it and
+    // is reached from the Start menu instead of being opened on the way.
+    if (!user) {
+      setOverlay('auth')
+      return
+    }
+    // A person opens that conversation; a bare call from the tray leaves the
+    // conversation the visitor already has open alone.
+    if (person) setMessageDraft(person)
     setOverlay(null)
-    navigate('/accounts')
-  }, [navigate])
+    setMessengerOpen(true)
+  }, [user])
+
+  const closeMessages = useCallback(() => setMessengerOpen(false), [])
 
   useEffect(() => {
     const onOpen = (event) => {
@@ -651,6 +657,7 @@ export function AccountsProvider({ children }) {
     }
     setRemoteVault([])
     setUser(null)
+    setMessengerOpen(false)
     setOverlay(null)
     if (!reached) showToast({ tone: 'danger', message: 'Signed out on this device; the server could not be reached.' })
   }, [showToast])
@@ -887,6 +894,8 @@ export function AccountsProvider({ children }) {
     updateAccount,
     deleteAccount,
     openMessages,
+    closeMessages,
+    messengerOpen,
     beginAddPlace,
     createSavedItem,
     saveMapPin,

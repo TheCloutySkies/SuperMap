@@ -261,7 +261,7 @@ function MsnMenuBar({ menus, open, onOpen, onClose }) {
 export default function MsnMessenger() {
   const navigate = useNavigate()
   const account = useSuperMapAccount()
-  const { user, messageDraft, firebaseReady: ready, openPublicProfile, updateAccount, setWorkspaceTab } = account
+  const { user, messageDraft, firebaseReady: ready, openPublicProfile, updateAccount, closeMessages } = account
   const narrow = useNarrow()
 
   const [conversations, setConversations] = useState([])
@@ -558,7 +558,7 @@ export default function MsnMessenger() {
       label: 'File',
       items: [
         { label: 'Sign out', onSelect: () => account.signOutUser?.() },
-        { label: 'Close Messenger', onSelect: () => setWorkspaceTab('vault') },
+        { label: 'Close Messenger', onSelect: () => closeMessages() },
       ],
     },
     {
@@ -597,7 +597,7 @@ export default function MsnMessenger() {
     {
       id: 'help',
       label: 'Help',
-      items: [{ label: 'About GPN Messenger', onSelect: () => setAbout(true) }],
+      items: [{ label: 'About GP Messenger', onSelect: () => setAbout(true) }],
     },
   ]
 
@@ -605,17 +605,17 @@ export default function MsnMessenger() {
     <div
       className={`msn-layer${other ? ' is-thread-open' : ''}${narrow ? ' is-narrow' : ''}`}
       role="presentation"
-      aria-label="GPN Messenger"
+      aria-label="GP Messenger"
     >
       <MsnWindow
-        title="GPN Messenger"
+        title="GP Messenger"
         icon="◈"
         className={`msn-window--list${listState === 'shaded' ? ' is-shaded' : ''}${listState === 'filled' ? ' is-filled' : ''}`}
         width={narrow ? '100%' : 336}
         start={start.list}
         state={listState}
         canDrag={!narrow}
-        onClose={() => setWorkspaceTab('vault')}
+        onClose={() => closeMessages()}
         onShade={() => setListState((value) => (value === 'shaded' ? 'normal' : 'shaded'))}
         onFill={() => setListState((value) => (value === 'filled' ? 'normal' : 'filled'))}
       >
@@ -1003,15 +1003,15 @@ export default function MsnMessenger() {
 
       {about ? (
         <div className="msn-modal" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setAbout(false) }}>
-          <div className="window msn-dialog" role="dialog" aria-label="About GPN Messenger">
+          <div className="window msn-dialog" role="dialog" aria-label="About GP Messenger">
             <div className="title-bar">
-              <div className="title-bar-text">About GPN Messenger</div>
+              <div className="title-bar-text">About GP Messenger</div>
               <div className="title-bar-controls">
                 <button type="button" aria-label="Close" title="Close" onClick={() => setAbout(false)} />
               </div>
             </div>
             <div className="window-body">
-              <p className="msn-about-title">GPN Messenger</p>
+              <p className="msn-about-title">GP Messenger</p>
               <p>Chat with other accounts on Good Palantir. Messages, unread counts and the disappearing timer are kept in your account database.</p>
               <p className="msn-security">Never give out your password or credit card number in an instant message.</p>
               <div className="msn-dialog-actions">
@@ -1042,4 +1042,14 @@ export default function MsnMessenger() {
       ) : null}
     </div>
   )
+}
+
+
+/**
+ * The messenger over the desktop: the tray opens it where the visitor is, and the
+ * Accounts window no longer holds it, so one click opens one window.
+ */
+export function MessengerOverlay() {
+  const { messengerOpen } = useSuperMapAccount()
+  return messengerOpen ? <MsnMessenger /> : null
 }

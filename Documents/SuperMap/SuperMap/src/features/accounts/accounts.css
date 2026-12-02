@@ -573,3 +573,172 @@ html[data-mob-theme="dark"] .sm-pals-line { color: #9db4c8; }
 /* The thought box is a grid, so its Post button stretched to the window's full
    width. A form is a grid here, so the button starts rather than stretches. */
 .sm-thought-form .sm-primary-btn { justify-self: start; }
+
+
+/* ── The Accounts window as a Windows XP page, not a blank sheet ───────
+   A page of the Control Panel was a picture, a name and a card, on a pale
+   blue field rather than one flat beige rectangle. These rules come last,
+   so they win over the XP faces above. */
+
+.sm-account-page {
+  background:
+    radial-gradient(120% 80% at 8% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #f4faff 0%, #e4effc 30%, #d7e7fb 64%, #ccdcf5 100%);
+}
+.sm-account-page .xp-page-tools {
+  border-bottom: 1px solid #7f9db9;
+  background: linear-gradient(180deg, #fbfdff, #dde9fa 62%, #cfdff4);
+}
+.sm-account-page .xp-page-tools button {
+  box-shadow: inset -1px -1px #aca899, inset 1px 1px #fff;
+}
+.sm-account-page .sm-page-title {
+  color: #003399;
+  font: bold 13px Tahoma, "Segoe UI", sans-serif;
+}
+.sm-account-page .xp-page-body { padding: 8px 10px 12px; align-content: start; }
+
+/* The banner says whose window this is, above the tabs. */
+.sm-account-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 10px 0;
+  padding: 8px 10px;
+  border: 1px solid #7f9db9;
+  box-shadow: inset 0 1px #fff;
+  background: linear-gradient(180deg, #ffffff, #e3eefb);
+}
+.sm-account-avatar,
+.sm-profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid #7f9db9;
+  background: linear-gradient(180deg, #ffffff, #dfe9f7);
+  box-shadow: inset 0 0 0 2px #fff;
+  line-height: 1;
+}
+.sm-account-avatar { width: 44px; height: 44px; font-size: 22px; }
+.sm-account-banner-copy { flex: 1 1 200px; min-width: 0; }
+.sm-account-banner-copy h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #003399;
+  font-size: 15px;
+}
+.sm-account-banner-copy p { margin: 2px 0 0; color: #41556b; font-size: 11px; }
+.sm-account-banner-copy .sm-account-tagline { font-style: italic; color: #55697e; }
+.sm-account-stats { display: flex; gap: 6px; margin: 0; }
+.sm-account-stats div,
+.sm-public-stats div {
+  min-width: 56px;
+  padding: 3px 7px;
+  text-align: center;
+  border: 1px solid #aca899;
+  background: #fff;
+}
+.sm-account-stats dt,
+.sm-public-stats dt {
+  color: #5b6c7c;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sm-account-stats dd,
+.sm-public-stats dd {
+  margin: 0;
+  color: #003399;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The profile tab is a card: a Luna cover, the picture over its fold. */
+.sm-account-page .sm-vault.sm-profile-panel { border: 0; background: transparent; padding: 0; }
+.sm-account-page .sm-profile-card {
+  border: 1px solid #7f9db9;
+  background: #fff;
+}
+.sm-profile-cover {
+  height: 56px;
+  background:
+    radial-gradient(70% 130% at 12% 6%, rgba(255, 255, 255, 0.9), transparent 62%),
+    linear-gradient(180deg, #7cb0f0 0%, #2f6fc4 58%, #1f4f96 100%);
+}
+.sm-account-page .sm-profile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: -24px;
+  padding: 0 10px 10px;
+}
+.sm-profile-avatar { width: 60px; height: 60px; font-size: 30px; }
+.sm-profile-copy { min-width: 0; padding-top: 26px; }
+.sm-account-page .sm-profile-copy h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #003399;
+  font-size: 15px;
+}
+.sm-profile-copy p { margin: 2px 0 0; }
+
+/* The messages tab names the window that floats over the desktop. */
+.sm-messenger-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 520px;
+  padding: 10px 12px;
+  border: 1px solid #aca899;
+  background: #fff;
+}
+.sm-messenger-card h3 { margin: 0; color: #003399; font-size: 12px; }
+.sm-messenger-card .sm-local-note { margin: 0; line-height: 1.45; }
+
+/* A public profile is a Luna card too: the cover, the picture, the count. */
+.sm-public { padding: 0 12px 12px; }
+.sm-public-cover {
+  height: 62px;
+  margin: 0 -12px 8px;
+  border-bottom: 1px solid #1f4f96;
+  background:
+    radial-gradient(70% 130% at 12% 6%, rgba(255, 255, 255, 0.92), transparent 62%),
+    linear-gradient(180deg, #7cb0f0 0%, #2f6fc4 58%, #1f4f96 100%);
+}
+.sm-public .sm-public-head { display: flex; align-items: flex-start; gap: 10px; margin-top: -26px; }
+.sm-public-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  border: 1px solid #7f9db9;
+  background: linear-gradient(180deg, #ffffff, #dfe9f7);
+  box-shadow: inset 0 0 0 2px #fff;
+  font-size: 31px;
+  line-height: 1;
+}
+.sm-public-copy { min-width: 0; padding-top: 24px; }
+.sm-public-stats { display: flex; gap: 6px; margin: 8px 0 0; }
+.sm-public-message { margin-top: 8px; }
+.sm-public-empty {
+  padding: 14px 12px;
+  border: 1px dashed #9db4c9;
+  background: #f7fbff;
+  text-align: center;
+}
+.sm-public-empty strong { display: block; margin-bottom: 2px; color: #003399; font-size: 12px; }
+.sm-public-empty p { margin: 0; color: #55697e; font-size: 11px; }
+
+@media (max-width: 720px) {
+  .sm-account-banner { margin: 6px 6px 0; }
+  .sm-account-stats div,
+  .sm-public-stats div { min-width: 48px; }
+}

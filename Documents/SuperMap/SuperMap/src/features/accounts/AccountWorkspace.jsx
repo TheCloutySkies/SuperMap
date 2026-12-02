@@ -5,7 +5,6 @@ import ItemMenu from './ItemMenu'
 import { MODE_CATALOG, getModeVisibility, setModeVisibility } from './menuCatalog'
 import { personHandle, personNumber, personTitle } from './accountIdentity'
 import SystemEmojiButton from './SystemEmoji'
-import MsnMessenger from './MsnMessenger'
 import { presenceLabel, presenceValue, when } from './messageBits'
 import {
   hashVaultPasscode,
@@ -32,7 +31,7 @@ function PresenceDot({ presence }) {
 
 export default function AccountWorkspace() {
   const account = useSuperMapAccount()
-  const { user, workspaceTab, setWorkspaceTab } = account
+  const { user, workspaceTab, setWorkspaceTab, openMessages, messengerOpen } = account
   const navigate = useNavigate()
   const tab = workspaceTab === 'infrastructure' ? 'reports' : workspaceTab
   const tabs = [
@@ -44,28 +43,42 @@ export default function AccountWorkspace() {
   return (
     <div className="xp-page sm-account-page">
       <div className="xp-page-tools" role="toolbar" aria-label="User Accounts">
-        <span className="sm-auth-mark" aria-hidden="true">{user?.emoji || '◈'}</span>
-        <div className="sm-account-ident">
-          <p className="sm-account-name"><PresenceDot presence={user?.presence} />{personTitle(user)}</p>
-          <p className="sm-account-meta">
-            {personHandle(user)} · #{personNumber(user)} · {user?.anonymous ? 'Anonymous account' : (user?.email || 'Signed in')}
-          </p>
-        </div>
+        <span className="sm-page-title">User Accounts</span>
         <span className="xp-spacer" />
         {/* The way back to the desktop from here: the account window used to be
             a sheet with no door out of it but Sign out and a reload. */}
         <button type="button" onClick={() => navigate('/')}>Dashboard</button>
         <button type="button" onClick={account.signOutUser}>Sign out</button>
       </div>
+      {/* The banner is who this window belongs to: a Windows XP account page
+          said so at the top instead of starting on an empty sheet. */}
+      <section className="sm-account-banner" aria-label="This account">
+        <span className="sm-account-avatar" aria-hidden="true">{user?.emoji || '◈'}</span>
+        <div className="sm-account-banner-copy">
+          <h2><PresenceDot presence={user?.presence} />{personTitle(user)}</h2>
+          <p>{personHandle(user)} · #{personNumber(user)}</p>
+          {user?.bulletinTagline ? <p className="sm-account-tagline">{user.bulletinTagline}</p> : null}
+        </div>
+        <dl className="sm-account-stats">
+          <div><dt>Pals</dt><dd>{palsOf(user).length}</dd></div>
+          <div><dt>Vault</dt><dd>{account.vault?.length || 0}</dd></div>
+          <div><dt>Unread</dt><dd>{account.unread || 0}</dd></div>
+        </dl>
+      </section>
       <menu role="tablist" className="xp-tabs" aria-label="Account sections">
         {tabs.map(([id, label]) => (
           <button
             key={id}
             type="button"
             role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? 'active' : ''}
-            onClick={() => setWorkspaceTab(id)}
+            aria-selected={id === 'messages' ? messengerOpen : tab === id}
+            className={id === 'messages' ? (messengerOpen ? 'active' : '') : (tab === id ? 'active' : '')}
+            onClick={() => {
+              setWorkspaceTab(id)
+              // The messenger is a window of its own, so the tab opens it
+              // rather than drawing a second copy of it inside this window.
+              if (id === 'messages') openMessages()
+            }}
           >
             {label}
           </button>
@@ -86,8 +99,20 @@ export default function AccountWorkspace() {
         ) : null}
         {tab === 'profile' ? <ProfilePanel /> : null}
         {tab === 'settings' ? <SettingsPanel /> : null}
+        {tab === 'messages' ? (
+          <section className="sm-messenger-card">
+            <h3>Messenger</h3>
+            <p className="sm-local-note">
+              {messengerOpen
+                ? 'The messenger is open over the desktop beside this window. Its Close button puts it away.'
+                : 'The messenger opens over the desktop as a window of its own, as it did on Windows XP.'}
+            </p>
+            <button type="button" className="sm-primary-btn" onClick={() => openMessages()}>
+              {messengerOpen ? 'Show the messenger' : 'Open the messenger'}
+            </button>
+          </section>
+        ) : null}
       </div>
-      {tab === 'messages' ? <MsnMessenger /> : null}
     </div>
   )
 }
@@ -436,12 +461,18 @@ function ProfilePanel() {
   }
 
   return (
-    <section className="sm-vault">
-      <div className="sm-profile-head">
-        <h2><PresenceDot presence={user?.presence} />{user?.emoji || '◈'} {personTitle(user)}</h2>
-        <p className="sm-local-note">{personHandle(user)}</p>
-        {user?.bulletinTagline ? <p className="sm-public-tagline">{user.bulletinTagline}</p> : null}
-        {user?.bio ? <p className="sm-bio">{user.bio}</p> : null}
+    <section className="sm-vault sm-profile-panel">
+      <div className="sm-profile-card">
+        <div className="sm-profile-cover" aria-hidden="true" />
+        <div className="sm-profile-head">
+          <span className="sm-profile-avatar" aria-hidden="true">{user?.emoji || '◈'}</span>
+          <div className="sm-profile-copy">
+            <h2><PresenceDot presence={user?.presence} />{personTitle(user)}</h2>
+            <p className="sm-local-note">{personHandle(user)}</p>
+            {user?.bulletinTagline ? <p className="sm-public-tagline">{user.bulletinTagline}</p> : null}
+            {user?.bio ? <p className="sm-bio">{user.bio}</p> : null}
+          </div>
+        </div>
       </div>
       <form className="sm-form sm-thought-form" onSubmit={postThought}>
         <label>

@@ -101,13 +101,20 @@ export default function PublicProfile({ seed, onClose }) {
         aria-label={`${personTitle(profile)} profile`}
         onClick={(event) => event.stopPropagation()}
       >
+        <div className="sm-public-cover" aria-hidden="true" />
         <header className="sm-public-head">
-          <div>
-            <p className="sm-public-emoji" aria-hidden>{profile?.emoji || '◈'}</p>
+          <span className="sm-public-avatar" aria-hidden="true">{profile?.emoji || '◈'}</span>
+          <div className="sm-public-copy">
             <h2><PresenceDot presence={profile?.presence} />{personTitle(profile)}</h2>
             <p className="sm-local-note">{personHandle(profile)} · #{personNumber(profile)}</p>
             {tagline ? <p className="sm-public-tagline">{tagline}</p> : null}
             {profile?.bio && !locked ? <p className="sm-bio">{profile.bio}</p> : null}
+            {!locked ? (
+              <dl className="sm-public-stats">
+                <div><dt>Posts</dt><dd>{visible.length}</dd></div>
+                {palListOpen ? <div><dt>Pals</dt><dd>{pals.length}</dd></div> : null}
+              </dl>
+            ) : null}
             {!isSelf ? (
               <div className="sm-public-message sm-card-actions">
                 <button
@@ -173,7 +180,12 @@ export default function PublicProfile({ seed, onClose }) {
                   </article>
                 )
               })}
-              {visible.length === 0 ? <p className="sm-local-note">No public posts yet.</p> : null}
+              {visible.length === 0 ? (
+                <div className="sm-public-empty">
+                  <strong>No public posts yet</strong>
+                  <p>Thoughts and saved items this account shares appear here.</p>
+                </div>
+              ) : null}
             </>
           )}
         </div>

@@ -33,22 +33,13 @@ export default function Taskbar({
 }) {
   const now = useClock()
   const navigate = useNavigate()
-  const { user, unread, vault, setOverlay, setWorkspaceTab } = useSuperMapAccount()
+  const { user, unread, vault, setOverlay, setWorkspaceTab, openMessages } = useSuperMapAccount()
   const presence = presenceValue(user?.presence)
   const presenceWord = user ? presenceLabel(user.presence) : 'Sign in'
   const badge = unread > 0 ? unread : vault.length > 0 ? vault.length : 0
   const [homeState, setHomeState] = useState(() => getHomeState()?.state || HOME_STATE.SEED)
   useEffect(() => subscribeHome((next) => setHomeState(next?.state || HOME_STATE.SEED)), [])
   const dot = homeState === HOME_STATE.FAILED ? 'is-error' : homeState === HOME_STATE.SEED ? 'is-stale' : ''
-
-  function openMessages() {
-    if (!user) {
-      setOverlay('auth')
-      return
-    }
-    setWorkspaceTab('messages')
-    navigate('/accounts')
-  }
 
   function openVault() {
     if (!user) {
@@ -88,9 +79,9 @@ export default function Taskbar({
         <button
           type="button"
           className={`xp-tray-presence sm-presence sm-presence--${presence}`}
-          title={`${presenceWord} — open Messages`}
-          aria-label={`${presenceWord}. Open Messages`}
-          onClick={openMessages}
+          title={`${presenceWord} — open the messenger`}
+          aria-label={`${presenceWord}. Open the messenger`}
+          onClick={() => openMessages()}
         />
         <div className="xp-tray-quick" role="toolbar" aria-label="Quick launch">
           <button

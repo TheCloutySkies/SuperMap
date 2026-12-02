@@ -157,6 +157,10 @@ function record(entry) {
     lon,
     t: num(entry.t),
     tags: (Array.isArray(entry.tags) ? entry.tags : []).slice(0, 8).map((tag) => String(tag).slice(0, 24)),
+    // Risk is the desk's own rubric, not a percentage of confidence: carried
+    // as it reads, so a record can say "4/5 · HIGH" instead of "80%".
+    risk: num(entry.risk),
+    riskLabel: entry.riskLabel ? String(entry.riskLabel).slice(0, 12) : null,
     confidence: Math.min(1, Math.max(0, num(entry.confidence, 0.6))),
     theater,
     // Only a theater that is not Global has a reason worth reading out.
@@ -187,6 +191,8 @@ function fromHome(payload) {
       url: props.link || props.url,
       t: atOf(props.timestamp, props.pubDate, props.date),
       tags: props.tags,
+      risk: num(props.risk_score),
+      riskLabel: props.risk_label || null,
       confidence: num(props.risk_score) != null ? Math.min(1, num(props.risk_score) / 5) : 0.6,
     })
     if (item) out.push(item)
@@ -203,6 +209,8 @@ function fromHome(payload) {
       url: post.url,
       t: atOf(post.timestamp, post.createdAtMs, post.date),
       tags: post.tags,
+      risk: num(post.risk_score),
+      riskLabel: post.risk_label || null,
       confidence: num(post.risk_score) != null ? Math.min(1, num(post.risk_score) / 5) : 0.6,
     })
     if (item) out.push(item)
@@ -519,6 +527,8 @@ function fromPublished(row) {
     lon: num(row.lon),
     t: num(row.t),
     tags: (Array.isArray(row.tags) ? row.tags : []).map((tag) => String(tag)),
+    risk: num(row.risk),
+    riskLabel: row.riskLabel ? String(row.riskLabel) : null,
     confidence: Math.min(1, Math.max(0, num(row.confidence, 0.6))),
     theater: row.theater || 'global',
     theaterFrom: row.theaterFrom || 'published',
@@ -604,6 +614,62 @@ export function readLocalVault() {
   return readVault()
 }
 
+const WEB_HITS_KEY = 'supermap.batman.webSearch.v1'
+
+/**
+ * The search hits the analyst kept.
+ *
+ * A web search is a click, never a source the index reaches for: only what was
+ * stored here can appear as a record, and it stays after the tab is gone.
+ */
+export function readWebHits() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(WEB_HITS_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed.filter((row) => row && row.url) : []
+  } catch {
+    return []
+  }
+}
+
+/** Keep one hit, so the tag facet and a filed case can still see it later. */
+export function rememberWebHit(hit) {
+  const url = String(hit?.url || '').trim()
+  if (!url) return null
+  const row = {
+    url,
+    title: String(hit.title || url).slice(0, 180),
+    snippet: String(hit.snippet || hit.content || '').slice(0, 320),
+    source: String(hit.source || 'Web search').slice(0, 60),
+    tags: (Array.isArray(hit.tags) ? hit.tags : ['web']).slice(0, 8).map((tag) => String(tag).slice(0, 24)),
+    t: Number.isFinite(Number(hit.t)) ? Number(hit.t) : Date.now(),
+  }
+  try {
+    const rows = [row, ...readWebHits().filter((entry) => entry.url !== url)].slice(0, 40)
+    localStorage.setItem(WEB_HITS_KEY, JSON.stringify(rows))
+  } catch { /* private mode */ }
+  return row
+}
+
+/** A stored hit becomes an ordinary record: a page, its source and its tags. */
+function fromWebSearch(rows) {
+  const out = []
+  for (const row of rows) {
+    const item = record({
+      id: `web:${row.url}`,
+      kind: 'document',
+      title: row.title,
+      summary: row.snippet || '',
+      source: row.source || 'Web search',
+      sourceId: row.url,
+      url: row.url,
+      t: row.t,
+      tags: row.tags,
+    })
+    if (item) out.push(item)
+  }
+  return out
+}
+
 /**
  * "EMSC" and "emsc" are one outlet, the same way a place and its possessive
  * are one place: a source is folded onto its most published spelling.
@@ -635,6 +701,7 @@ let cached = { key: '', records: [], fuse: null }
 export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
   const home = getHomeState().payload
   const consoleState = getConsoleState()
+  const webHits = readWebHits()
   const key = JSON.stringify([
     publishedIndex?.builtAt || null,
     publishedIndex?.records?.length || 0,
@@ -650,6 +717,7 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
     vault.length,
     userUid || pinnedUid || '',
     localCases(userUid).length,
+    webHits.length,
   ])
   if (!force && cached.key === key) return cached
   // The published build is the desk's own answer, and the same rows ThielBot
@@ -665,6 +733,7 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
       ...fromPins(pins),
       ...fromVault(vault),
       ...fromSignals(consoleState.signals),
+      ...fromWebSearch(webHits),
     ]
     // Nothing published yet: build the same index in the browser, as before.
     : [
@@ -675,6 +744,7 @@ export function getDiscoveryIndex({ userUid = null, force = false } = {}) {
       ...fromEntities(entitiesPayload),
       ...fromSignals(consoleState.signals),
       ...fromHome(home),
+      ...fromWebSearch(webHits),
     ]
   const deduped = new Map()
   for (const item of sources) {

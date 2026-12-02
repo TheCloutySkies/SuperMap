@@ -10,6 +10,7 @@ import {
 } from './discoveryIndex'
 import { requestAddToCase } from '../caseStore'
 import { pathFromView } from '../../../lib/appRoutes'
+import { hostOf } from '../../../lib/webSearchClient'
 
 /**
  * What produced a record, in words that can be checked: the extractor, the
@@ -44,6 +45,7 @@ function toCaseItem(row) {
     // Two copies of one thing filed from two doors are the same node, not two.
     canonicalKey: row.canonicalKey || row.id,
     tags: row.tags,
+    risk: row.risk,
     timestampMs: row.t,
     lat: row.lat,
     lon: row.lon,
@@ -81,6 +83,16 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
     navigate(pathFromView('thielbot'))
   }
 
+  /**
+   * The web search panel sits above the panes, so it takes the query from here:
+   * this record's title, and the host its dork list is built for.
+   */
+  const searchTheWeb = () => {
+    window.dispatchEvent(new CustomEvent('supermap:web-search', {
+      detail: { query: object.title, host: hostOf(object.url) },
+    }))
+  }
+
   const theaterLine = object.theaterFrom === 'none'
     ? (object.lat != null
       ? 'Global — its coordinates fall outside every theater box.'
@@ -100,6 +112,9 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
     ['Time', stamp(object.t)],
     ['Coordinates', object.lat != null ? `${object.lat.toFixed(4)}, ${object.lon?.toFixed(4)}` : '—'],
     ['Confidence', `${Math.round(object.confidence * 100)}%`],
+    ...(object.riskLabel || object.risk != null
+      ? [['Risk', `${object.riskLabel || '—'}${object.risk != null ? ` · ${object.risk}/5` : ''}`]]
+      : []),
     ['Record id', object.sourceId || object.id],
     ...(copies.length
       ? [['Also reported by', `${copies.length} other published ${copies.length === 1 ? 'copy' : 'copies'}`]]
@@ -253,6 +268,7 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
           <Sparkles size={14} strokeWidth={1.5} aria-hidden /> Ask about this
         </button>
         <button type="button" className="gm-btn" onClick={() => requestAddToCase({ ...toCaseItem(object), type: 'signal' })}>Open in graph</button>
+        <button type="button" className="gm-btn" onClick={searchTheWeb}>Search the web</button>
         <button type="button" className="gm-btn" onClick={() => onOpenInMap?.(object)} disabled={object.lat == null}>Open in map</button>
       </footer>
     </aside>

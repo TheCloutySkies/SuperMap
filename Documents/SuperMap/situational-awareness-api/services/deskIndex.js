@@ -119,6 +119,10 @@ function record(entry) {
     t: num(entry.t),
     tags: (Array.isArray(entry.tags) ? entry.tags : []).filter(Boolean).slice(0, 8).map((tag) => String(tag).slice(0, 24)),
     confidence: Math.min(1, Math.max(0, num(entry.confidence, 0.6))),
+    // Risk is published by the desk, so it is carried as risk: folded into
+    // confidence it was shown as a percentage and never as "4/5 · HIGH".
+    risk: num(entry.risk),
+    riskLabel: entry.riskLabel ? String(entry.riskLabel).slice(0, 12) : null,
     confidenceFrom: String(entry.confidenceFrom || 'published source').slice(0, 60),
     theater,
     theaterFrom: theater === 'global' ? 'none' : (entry.theaterFrom || (computed ? 'coordinates' : 'published')),
@@ -149,6 +153,8 @@ function fromHome(payload) {
       tags: props.tags,
       confidence: num(props.risk_score) != null ? Math.min(1, num(props.risk_score) / 5) : 0.6,
       confidenceFrom: num(props.risk_score) != null ? 'published risk score' : 'published source',
+      risk: num(props.risk_score),
+      riskLabel: props.risk_label || undefined,
       canonicalKey: url ? `url:${storyUrlKey(url)}` : `title:${nameKey(props.title || props.headline)}`,
     })
     if (item) out.push(item)
@@ -168,6 +174,8 @@ function fromHome(payload) {
       tags: post.tags,
       confidence: num(post.risk_score) != null ? Math.min(1, num(post.risk_score) / 5) : 0.6,
       confidenceFrom: num(post.risk_score) != null ? 'published risk score' : 'published source',
+      risk: num(post.risk_score),
+      riskLabel: post.risk_label || undefined,
       canonicalKey: url ? `url:${storyUrlKey(url)}` : `title:${nameKey(post.title || post.content)}`,
     })
     if (item) out.push(item)

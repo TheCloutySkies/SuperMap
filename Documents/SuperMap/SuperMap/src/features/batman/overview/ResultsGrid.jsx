@@ -18,6 +18,7 @@ const COLUMNS = [
   { id: 'kind', label: 'Type' },
   { id: 'source', label: 'Source' },
   { id: 'theater', label: 'Theater' },
+  { id: 'riskLabel', label: 'Risk' },
   { id: 't', label: 'Time', mono: true },
   { id: 'confidence', label: 'Confidence', mono: true },
 ]
@@ -116,6 +117,7 @@ export default function ResultsGrid({ rows, active, selectedId, onSelect, onClea
                 <td>{KIND_LABEL[row.kind] || row.kind}</td>
                 <td>{row.source || '—'}</td>
                 <td>{theaterLabel(row.theater)}</td>
+                <td className="gm-num">{row.riskLabel || '—'}</td>
                 <td className="gm-num">{stamp(row.t)}</td>
                 <td className="gm-num">{Math.round(row.confidence * 100)}%</td>
                 <td>
@@ -130,6 +132,9 @@ export default function ResultsGrid({ rows, active, selectedId, onSelect, onClea
                         // Two copies of one record are one node, not two.
                         canonicalKey: row.canonicalKey || row.id,
                         tags: row.tags, timestampMs: row.t, lat: row.lat, lon: row.lon,
+                        // The desk's rubric travels with the record, so a filed
+                        // node keeps the risk it was published under.
+                        risk: row.risk,
                       })
                     }}
                   >

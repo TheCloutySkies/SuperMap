@@ -157,6 +157,14 @@ function eventToFeature(event) {
   } catch (_) {}
   const videoUrl = raw.videoUrl || (Array.isArray(raw.videos) && raw.videos[0]) || null
   const risk_score = readRiskScore(raw) ?? (raw.risk_score != null ? Number(raw.risk_score) : null)
+  // The desk's tags are the topics it linked for this story in the database.
+  // Without them a news feature reached Batman wearing none: the facet rail, a
+  // filed case node and Fuse's tag key were all blind to the tagged item.
+  const tags = [...new Set(
+    (Array.isArray(event.tags) ? event.tags : Array.isArray(raw.tags) ? raw.tags : [])
+      .map((tag) => String(tag).trim())
+      .filter(Boolean),
+  )].slice(0, 8)
   const props = {
     id: event.id,
     title: event.title,
@@ -178,6 +186,7 @@ function eventToFeature(event) {
     props.risk_delta = raw.risk_delta ?? undefined
     props.alertLevel = risk_score >= 4 ? 'high' : risk_score >= 3 ? 'medium' : 'low'
   }
+  if (tags.length) props.tags = tags
   if (event.lat != null && event.lon != null) {
     return {
       type: 'Feature',

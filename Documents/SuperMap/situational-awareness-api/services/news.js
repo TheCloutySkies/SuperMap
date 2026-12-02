@@ -144,6 +144,19 @@ function inferCategory(title = '', snippet = '', source = '') {
   return 'general'
 }
 
+/**
+ * The tags the desk links for one item: its source markers and its topic.
+ *
+ * The ingest step adds whatever the tagger read, so this is the floor an item
+ * wears even on a path that never reaches the database (the MediaStack seed).
+ */
+function itemTags(item) {
+  const tags = ['news']
+  if (item && item.category) tags.push(`cat-${String(item.category).toLowerCase()}`)
+  if (item && item.fromMediaStack) tags.push('mediastack')
+  return [...new Set(tags.map((tag) => String(tag).trim()).filter(Boolean))]
+}
+
 function pickThumbnailFromItem(item) {
   if (!item || typeof item !== 'object') return null
   const encUrl = item.enclosure?.url
@@ -221,6 +234,14 @@ const FEEDS = [
   { url: 'https://theintercept.com/feed/?rss', name: 'The Intercept' },
   { url: 'https://www.occrp.org/en/feed', name: 'OCCRP' },
   { url: 'https://www.atlanticcouncil.org/feed/', name: 'Atlantic Council' },
+  // Official hazard and advisory wires. Each answered 200 in
+  // scripts/probe-report.json, and each is a feed rss-parser already reads, so
+  // no new fetcher and no key: MeteoAlarm's European warning Atom feeds, the
+  // Navy's tropical warnings and the State Department's travel levels.
+  { url: 'https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-germany', name: 'MeteoAlarm — Germany', category: 'weather' },
+  { url: 'https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france', name: 'MeteoAlarm — France', category: 'weather' },
+  { url: 'https://www.metoc.navy.mil/jtwc/rss/jtwc.rss', name: 'JTWC', category: 'weather' },
+  { url: 'https://travel.state.gov/_res/rss/TAsTWs.xml', name: 'State Dept advisories', category: 'politics' },
   // Reuters blocks direct RSS; Google News site: filter is free and stable
   { url: 'https://news.google.com/rss/search?q=site:reuters.com+when:2d&hl=en-US&gl=US&ceid=US:en', name: 'Reuters (Google News)' },
 ]
@@ -434,7 +455,9 @@ async function fetchFeed(feed) {
         contentSnippet,
         thumbnail: pickThumbnailFromItem(item) || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null) || domainFavicon(resolvedLink || ''),
         videoUrl: videoUrl || (ytId ? `https://www.youtube.com/watch?v=${ytId}` : undefined),
-        category: inferCategory(title, contentSnippet, feed.name),
+        // A feed that publishes one desk (a weather warning, a travel advisory)
+        // names it, so its items are never dropped for want of a topic word.
+        category: feed.category || inferCategory(title, contentSnippet, feed.name),
       }
     })
     return rows.filter(isGlowieRelevant)
@@ -608,6 +631,9 @@ function synthesizeNewsFromMediaStack() {
         'news',
         item.source || 'mediastack',
       )
+      // A cached MediaStack row is built without the ingest step, so it wears
+      // the source markers that step would have linked.
+      event.tags = itemTags({ ...item, fromMediaStack: true })
       features.push(eventToFeature(event))
     } catch (_) { /* skip bad row */ }
   }
@@ -739,13 +765,16 @@ async function getNews() {
       event.lon = item.coordinates[0]
       event.lat = item.coordinates[1]
     }
-    const extraTags = ['news']
-    if (item.category) extraTags.push(`cat-${String(item.category).toLowerCase()}`)
-    if (item.fromMediaStack) extraTags.push('mediastack')
-    ingestEvent(event, {
+    const extraTags = itemTags(item)
+    const outcome = ingestEvent(event, {
       extraTags,
       assessment: assessments[i] || undefined,
     })
+    // The tagger's topics live in the database, not on the event: without this
+    // the feature left the desk wearing only its source marker.
+    event.tags = outcome && Array.isArray(outcome.tags) && outcome.tags.length
+      ? outcome.tags
+      : extraTags
     events.push(event)
   }
 

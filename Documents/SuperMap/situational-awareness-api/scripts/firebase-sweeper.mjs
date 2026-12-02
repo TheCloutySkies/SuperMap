@@ -5,6 +5,8 @@
  * Disappearing photos and secure drops are removed by the client that is open,
  * but nothing is open at 4am: this worker is the guarantee. It uses the Admin
  * SDK, so Firestore rules never have to allow a stranger to delete anything.
+ * A project with no Storage bucket still has its documents swept: only the
+ * files under them are skipped, and the run stays green.
  */
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
@@ -20,13 +22,26 @@ if (!raw) {
 const app = initializeApp({ credential: cert(JSON.parse(raw)), projectId })
 const db = getFirestore(app)
 const bucketName = process.env.FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`
-const bucket = getStorage(app).bucket(bucketName)
 const now = Date.now()
+let bucket = null
 let deletedDocs = 0
 let deletedFiles = 0
 
+// A project that never turned Storage on has no bucket, and that is no reason
+// to stop: the bucket only holds the files. The documents that outlive them
+// are swept either way, so a missing bucket skips the files and nothing else.
+async function openBucket() {
+  const candidate = getStorage(app).bucket(bucketName)
+  try {
+    await candidate.getFiles({ maxResults: 1 })
+    bucket = candidate
+  } catch (err) {
+    console.warn('[sweeper] storage skipped:', err.message)
+  }
+}
+
 async function removeFile(path) {
-  if (!path) return
+  if (!path || !bucket) return
   try {
     await bucket.file(path).delete({ ignoreNotFound: true })
     deletedFiles += 1
@@ -52,7 +67,14 @@ async function sweepMessages() {
 async function sweepChatMedia() {
   // A photo whose document is already gone still has its object: compare the
   // bucket against the live message paths and delete what nothing points at.
-  const [files] = await bucket.getFiles({ prefix: 'chat_media/', maxResults: 500 })
+  if (!bucket) return 0
+  let files
+  try {
+    ;[files] = await bucket.getFiles({ prefix: 'chat_media/', maxResults: 500 })
+  } catch (err) {
+    console.warn('[sweeper] chat media skipped:', err.message)
+    return 0
+  }
   if (!files.length) return 0
   const live = await db.collectionGroup('messages').limit(500).get()
   const keep = new Set()
@@ -84,6 +106,7 @@ async function sweepDrops() {
 }
 
 try {
+  await openBucket()
   const [messages, media, drops] = await Promise.all([sweepMessages(), sweepChatMedia(), sweepDrops()])
   console.log(JSON.stringify({ at: new Date(now).toISOString(), messages, media, drops, deletedDocs, deletedFiles }))
   process.exit(0)

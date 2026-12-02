@@ -16,7 +16,6 @@ import XpIcon from '../components/xp/XpIcon'
 import { modeIcon } from '../components/xp/doorIcons'
 import MobileHome from './MobileHome'
 import MobileNews from './MobileNews'
-import MobileWeather from './MobileWeather'
 import MobileCrime from './MobileCrime'
 import MobileBulletin from './MobileBulletin'
 import MobileTools from './MobileTools'
@@ -62,8 +61,8 @@ export default function MobileApp() {
   }, [location.pathname])
   const viewId = route.viewId === 'desktop' ? 'home' : route.viewId
   const tab = tabFor(viewId)
-  // Secondary screens (Crime, Weather, Bulletin…) have no bottom-tab home.
-  const tabHighlight = ['crime', 'weather', 'bulletin', 'tools', 'resources', 'forensics'].includes(viewId) ? null : tab.id
+  // Secondary screens (Crime, Bulletin…) have no bottom-tab home.
+  const tabHighlight = ['crime', 'bulletin', 'tools', 'resources', 'forensics'].includes(viewId) ? null : tab.id
   const [menu, setMenu] = useState(false)
   const { close: closeMenu, dismiss: dismissMenu } = useSheetBack(menu, () => setMenu(false))
   const theme = useMobileTheme()
@@ -110,7 +109,6 @@ export default function MobileApp() {
   const atTabRoot = TABS.some((row) => row.id === tab.id && row.path === location.pathname)
 
   function screen() {
-    if (viewId === 'weather') return <MobileWeather />
     if (viewId === 'crime') return <MobileCrime />
     if (viewId === 'bulletin') return <MobileBulletin />
     if (viewId === 'tools') return <MobileTools />

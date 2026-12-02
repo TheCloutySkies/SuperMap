@@ -14,7 +14,6 @@ export const XP_ART = {
   feeds: 'list-file',
   bulletin: 'network-computers',
   crime: 'minesweeper',
-  weather: 'display',
   batman: 'manage-your-server',
   tools: 'folder-open',
   resources: 'folder-closed',

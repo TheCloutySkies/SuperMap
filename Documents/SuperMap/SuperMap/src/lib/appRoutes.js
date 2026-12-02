@@ -1,4 +1,4 @@
-import { BATMAN_VIEW_ID, CRIME_VIEW_ID, WEATHER_VIEW_ID, STRATEGIC_VIEW_ID, resolveCrimeViewId, CRIME_VIEW_ALIASES } from '../constants'
+import { BATMAN_VIEW_ID, CRIME_VIEW_ID, STRATEGIC_VIEW_ID, resolveCrimeViewId, CRIME_VIEW_ALIASES } from '../constants'
 import { APP_MODES, DOORS, doorById } from './appRegistry'
 
 export { APP_MODES }
@@ -153,8 +153,6 @@ export function pathFromMode(mode) {
       return '/maps'
     case APP_MODES.CRIME:
       return '/crime'
-    case APP_MODES.WEATHER:
-      return '/weather'
     case APP_MODES.BATMAN:
       return '/batman/overview'
     case APP_MODES.FEEDS:

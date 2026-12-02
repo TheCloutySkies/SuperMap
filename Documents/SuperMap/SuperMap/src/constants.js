@@ -13,8 +13,6 @@ export const CRIME_VIEW_ID = 'crime'
 /** Legacy ids redirected to CRIME_VIEW_ID — never open the old Maps crime-map overlay. */
 export const CRIME_VIEW_ALIASES = Object.freeze(['crime-map', 'crime-intel'])
 
-/** Canonical Weather desk view id (ModeRail WEATHER, Radial, Omnibar). */
-export const WEATHER_VIEW_ID = 'weather'
 /** Strategic desk: conflict, orbital, cyber and infrastructure. */
 export const STRATEGIC_VIEW_ID = 'strategic'
 
@@ -37,14 +35,9 @@ export function isCrimeIntelligenceView(viewId) {
   return viewId === CRIME_VIEW_ID || viewId === 'crime-intel'
 }
 
-/** True when the dedicated WeatherView should render. */
 /** Strategic desk routes on STRATEGIC_VIEW_ID. */
 export function isStrategicView(viewId) {
   return viewId === STRATEGIC_VIEW_ID
-}
-
-export function isWeatherView(viewId) {
-  return viewId === WEATHER_VIEW_ID
 }
 
 // LocalStorage keys

@@ -6,7 +6,7 @@ import ItemMenu from '../features/accounts/ItemMenu'
 import CommunityMapView from './CommunityMapView'
 import DataFreshness from './DataFreshness'
 import { xImageProps } from '../lib/snapshotClient'
-import { CRIME_VIEW_ID, WEATHER_VIEW_ID, BRAND_LOGO_SRC, BRAND_LOGO_ALT } from '../constants'
+import { CRIME_VIEW_ID, BRAND_LOGO_SRC, BRAND_LOGO_ALT } from '../constants'
 import './HomeScreen.css'
 import './widgets/widgets.css'
 import {
@@ -41,7 +41,6 @@ const QUICK_LINKS = [
   { id: 'print-map', label: 'Print Map', desc: 'US Letter land-nav / orienteering pages at true scale', icon: '🖨', path: 'print-map' },
   { id: 'conflict-map', label: 'Conflict Map', desc: 'Tactical and conflict layers', icon: '⚔️', path: 'conflict-map' },
   { id: CRIME_VIEW_ID, label: 'Crime Intelligence', desc: 'National snapshot, state & city detail, ask ThielBot', icon: '📉', path: CRIME_VIEW_ID },
-  { id: WEATHER_VIEW_ID, label: 'Weather', desc: 'Forecast, radar layers, air quality & marine', icon: '☁', path: WEATHER_VIEW_ID },
   { id: 'news-feeds', label: 'GPN — Good Palantir News', desc: 'Image-led headlines from trusted publishers', icon: '📰', path: 'news-feeds' },
   { id: 'osint-x', label: 'OSINT (X)', desc: 'Posts from OSINT accounts', icon: '𝕏', path: 'osint-x' },
   { id: 'report-maker', label: 'Report Maker', desc: 'Build and save intelligence reports', icon: '📝', path: 'report-maker' },

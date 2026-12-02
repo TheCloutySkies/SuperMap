@@ -6,7 +6,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity, Bell, BriefcaseBusiness, ChartNoAxesCombined, CloudSun, Compass,
+  Activity, Bell, BriefcaseBusiness, ChartNoAxesCombined, Compass,
   FileText, Globe2, HardDrive, Map, Menu, Newspaper, Radio, Settings,
   Telescope, Search, ChevronLeft, ChevronRight,
 } from 'lucide-react'
@@ -19,7 +19,7 @@ import { LatestBulletin } from '../../features/bulletin/BulletinBoardView'
 import ItemMenu from '../../features/accounts/ItemMenu'
 import { useSuperMapAccount } from '../../features/accounts/SuperMapAccounts'
 import { xImageProps } from '../../lib/snapshotClient'
-import { CRIME_VIEW_ID, WEATHER_VIEW_ID } from '../../constants'
+import { CRIME_VIEW_ID } from '../../constants'
 import { readHomeSnapshot, osintXToImages } from '../../lib/homeBootstrap'
 import { HOME_STATE, subscribeHome, startHomePolling, refreshHomeNow } from '../../lib/homeStore'
 import { subscribeConsole, startConsole } from '../../lib/consoleStore'
@@ -44,7 +44,6 @@ const MODES = [
   { id: 'HOME', label: 'Home', icon: Globe2, view: 'home' },
   { id: 'MAPS', label: 'Maps', icon: Map, view: 'community-map' },
   { id: 'CRIME', label: 'Crime', icon: ChartNoAxesCombined, view: CRIME_VIEW_ID },
-  { id: 'WEATHER', label: 'Weather', icon: CloudSun, view: WEATHER_VIEW_ID },
   { id: 'BATMAN', label: 'Batman Mode', icon: BriefcaseBusiness, view: 'batman-overview' },
   { id: 'FEEDS', label: 'News', icon: Newspaper, view: 'news-feeds' },
   { id: 'BULLETIN', label: 'Bulletin', icon: Bell, view: 'bulletin' },
@@ -309,7 +308,7 @@ export default function OperationsHome({
           ) : null}
 
           {showHazards ? (
-            <Panel index="06" title="Hazards" {...layout.props('hazards')} onOpen={go(WEATHER_VIEW_ID)}>
+            <Panel index="06" title="Hazards" {...layout.props('hazards')} onOpen={go('community-map')}>
               <Suspense fallback={<Skeleton />}><EarthquakesWidget onShowOnMap={onShowLocationOnMap} initialData={piece(home?.earthquakes, Array.isArray(home?.earthquakes?.events) && home.earthquakes.events.length > 0)} bootstrapState={bootstrapState} /></Suspense>
             </Panel>
           ) : null}

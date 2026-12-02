@@ -30,11 +30,6 @@ const OFFERINGS = [
     text: 'Crime intelligence by state and county, with the figures the dashboards are built from.',
   },
   {
-    icon: 'display',
-    title: 'Weather',
-    text: 'Hour by hour and day by day for any point on the map, with the hazards desk beside it.',
-  },
-  {
     icon: 'internet-properties',
     title: 'GPN news',
     text: 'Good Palantir News: the wire, videos, broadcasts and X, de-duplicated so one story reads once.',

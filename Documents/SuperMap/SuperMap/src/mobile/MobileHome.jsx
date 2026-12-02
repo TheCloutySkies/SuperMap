@@ -117,7 +117,6 @@ export default function MobileHome() {
             : 'Nothing on the wire right now.'}
         </p>
         <button type="button" className="mob-action" onClick={() => setHazardOpen(true)}>Hazard details</button>
-        <button type="button" className="mob-action" onClick={() => navigate('/weather')}>Open weather &amp; hazards</button>
       </section>
 
       <section className="mob-card">
@@ -152,9 +151,6 @@ export default function MobileHome() {
                 ))}
               </ul>
             ) : <p className="mob-card-text">No earthquake events in the current snapshot.</p>}
-            <button type="button" className="mob-row" onClick={() => { closeHazards(); navigate('/weather') }}>
-              Open weather &amp; hazards
-            </button>
             <button type="button" className="mob-row mob-row--quiet" onClick={closeHazards}>Close</button>
           </div>
         </div>

@@ -17,7 +17,7 @@ export const PANEL_PREVIEWS = [
   { id: 'headlines', title: 'Headlines', icon: 'internet-properties', size: { w: 440, h: 340 }, component: HeadlinesPreview, pageLabel: 'News', pageView: 'news-feeds' },
   { id: 'x', title: 'X posts', icon: 'camera', size: { w: 460, h: 300 }, component: XPreview, pageLabel: 'X feeds', pageView: 'osint-x' },
   { id: 'markets', title: 'Markets', icon: 'monitor', size: { w: 420, h: 320 }, component: MarketsPreview, pageLabel: 'Markets', pageView: 'news-feeds' },
-  { id: 'hazards', title: 'Hazards', icon: 'laptop', size: { w: 420, h: 300 }, component: HazardsPreview, pageLabel: 'Weather', pageView: 'weather' },
+  { id: 'hazards', title: 'Hazards', icon: 'laptop', size: { w: 420, h: 300 }, component: HazardsPreview, pageLabel: 'Live map', pageView: 'community-map' },
   { id: 'orbital', title: 'NASA EONET', icon: 'pinball', size: { w: 420, h: 300 }, component: OrbitalPreview, pageLabel: 'Batman Mode', pageView: 'batman-overview' },
   { id: 'batman', title: 'Case files', icon: 'folder-closed-alt', size: { w: 420, h: 300 }, component: BatmanPreview, pageLabel: 'Cases', pageView: 'batman-cases' },
   { id: 'bulletin', title: 'Bulletin board', icon: 'file', size: { w: 420, h: 300 }, component: BulletinPreview, pageLabel: 'The Bulletin', pageView: 'bulletin' },

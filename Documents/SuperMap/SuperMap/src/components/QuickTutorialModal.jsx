@@ -12,7 +12,7 @@ const STEPS = [
   },
   {
     title: 'Search Tools',
-    text: 'Top search bar scans map/events/feeds. Place search flies the map. Weather search updates weather by location.',
+    text: 'Top search bar scans map/events/feeds. Place search flies the map, and the weather widget on the map follows it.',
   },
   {
     title: 'Draw & Save',

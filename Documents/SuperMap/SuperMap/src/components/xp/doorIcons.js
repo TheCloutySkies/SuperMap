@@ -10,7 +10,6 @@ export const MODE_ICONS = {
   DESKTOP: 'dashboard',
   MAPS: 'maps',
   CRIME: 'crime',
-  WEATHER: 'weather',
   BATMAN: 'batman',
   FEEDS: 'news',
   BULLETIN: 'bulletin',

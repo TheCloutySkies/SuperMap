@@ -9,7 +9,6 @@ import {
   getVisualsPrefs,
   CRIME_VIEW_ID,
   isCrimeIntelligenceView,
-  isWeatherView,
   isBatmanView,
   BRAND_LOGO_SRC,
   BRAND_LOGO_ALT,
@@ -39,7 +38,6 @@ import {
 } from './lib/xpWindows'
 import { refreshHomeNow } from './lib/homeStore'
 import CrimeIntelligenceView from './components/CrimeIntelligenceView'
-import WeatherView from './components/WeatherView'
 import BatmanView from './features/batman/BatmanView'
 import ThielBotAnalysis from './features/desk/ThielBotAnalysis'
 import CasePickerHost from './features/batman/CasePicker'
@@ -215,20 +213,6 @@ function App() {
     if (activeView !== 'search-results') return
     const q = new URLSearchParams(location.search).get('q')
     if (q != null) setSearchQuery(q)
-  }, [activeView, location.search])
-
-  // The GPN weather box sends a city as /weather?lat=..&lon=..; reading it here
-  // rather than in an effect means the desk opens on that city straight away.
-  const weatherQueryCoords = useMemo(() => {
-    if (activeView !== 'weather') return null
-    const params = new URLSearchParams(location.search)
-    const rawLat = params.get('lat')
-    const rawLon = params.get('lon')
-    if (rawLat == null || rawLon == null) return null
-    const lat = Number(rawLat)
-    const lon = Number(rawLon)
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
-    return { lat, lon }
   }, [activeView, location.search])
 
   const [searchResultsGeoJson, setSearchResultsGeoJson] = useState(null)
@@ -439,7 +423,6 @@ function App() {
   const isCommunityMap = activeView === 'community-map'
   const isLiveMapView = isMapView && !isPrintView && !isCommunityMap
   const isCrimeView = isCrimeIntelligenceView(activeView)
-  const isWeatherPage = isWeatherView(activeView)
   const isBatmanPage = isBatmanView(activeView)
   const isDeskAnalysis = activeView === 'thielbot'
   const isFeedView = ['news-feeds', 'recent-videos', 'osint-x', 'advanced-search', 'broadcasts'].includes(activeView)
@@ -719,15 +702,6 @@ function App() {
         {isCrimeView && (
           <div className="main-content-scroll main-content-scroll--crime">
             <CrimeIntelligenceView focusSegment={crimeFocusSegment} focusEntity={crimeFocusEntity} />
-          </div>
-        )}
-        {isWeatherPage && (
-          <div className="main-content-scroll main-content-scroll--weather">
-            <WeatherView
-              initialLat={weatherQueryCoords?.lat ?? weatherCoords.lat ?? userCoords.lat}
-              initialLon={weatherQueryCoords?.lon ?? weatherCoords.lon ?? userCoords.lon}
-              onLocationChange={(lat, lon) => setWeatherCoords({ lat, lon })}
-            />
           </div>
         )}
         {isBatmanPage && (

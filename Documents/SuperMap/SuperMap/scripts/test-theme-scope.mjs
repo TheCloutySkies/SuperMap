@@ -35,7 +35,6 @@ const DARK_PAGE_ROOTS = [
   { className: 'map-view-wrapper', coveredBy: 'main--map xp-dark-island' },
   { className: 'community-map' },
   { className: 'print-map-view' },
-  { className: 'weather-desk' },
   { className: 'osint-x-view' },
   { className: 'ci-view' },
   { className: 'bench' },

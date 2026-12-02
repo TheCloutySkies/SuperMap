@@ -20,20 +20,6 @@ const GEO_REGIONS = ['ukraine', 'baltic', 'mideast', 'europe', 'pacific', 'south
 
 const COPYRIGHT_YEAR = String(new Date().getFullYear())
 
-/** Cities the weather box can carry, since the weather view takes a lat/lon. */
-const WEATHER_CITIES = [
-  { label: 'London', lat: 51.5074, lon: -0.1278 },
-  { label: 'Washington', lat: 38.9072, lon: -77.0369 },
-  { label: 'New York', lat: 40.7128, lon: -74.006 },
-  { label: 'Brussels', lat: 50.8476, lon: 4.3572 },
-  { label: 'Kyiv', lat: 50.4501, lon: 30.5234 },
-  { label: 'Jerusalem', lat: 31.7683, lon: 35.2137 },
-  { label: 'Dubai', lat: 25.2048, lon: 55.2708 },
-  { label: 'Singapore', lat: 1.3521, lon: 103.8198 },
-  { label: 'Tokyo', lat: 35.6762, lon: 139.6503 },
-  { label: 'Sydney', lat: -33.8688, lon: 151.2093 },
-]
-
 function isRealImage(url) {
   if (!url || typeof url !== 'string') return false
   if (url.includes('google.com/s2/favicons')) return false
@@ -193,7 +179,6 @@ export default function GpnNewsPage({
 }) {
   const navigate = useNavigate()
   const pageRef = useRef(null)
-  const [city, setCity] = useState('')
   const [updatedAt, setUpdatedAt] = useState(() => getSnapshotState().manifest?.generatedAt || '')
 
   useEffect(() => {
@@ -263,12 +248,6 @@ export default function GpnNewsPage({
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const openWeather = () => {
-    const pick = WEATHER_CITIES.find((entry) => entry.label === city)
-    if (!pick) return
-    navigate(`/weather?lat=${pick.lat}&lon=${pick.lon}`)
-  }
-
   return (
     <div className="gpn-page" ref={pageRef}>
       <div className="gpn-utility">
@@ -280,8 +259,6 @@ export default function GpnNewsPage({
           <button type="button" className="gpn-link" onClick={() => navigate('/news')}>News</button>
           <span className="gpn-pipe" aria-hidden="true">|</span>
           <button type="button" className="gpn-link" onClick={() => navigate('/maps')}>Maps</button>
-          <span className="gpn-pipe" aria-hidden="true">|</span>
-          <button type="button" className="gpn-link" onClick={() => navigate('/weather')}>Weather</button>
           <span className="gpn-pipe" aria-hidden="true">|</span>
           <button type="button" className="gpn-link" onClick={() => navigate('/batman/overview')}>Batman</button>
           <span className="gpn-pipe" aria-hidden="true">|</span>
@@ -400,9 +377,6 @@ export default function GpnNewsPage({
           <WorldMark />
           <button type="button" className="gpn-block gpn-block--live" onClick={() => navigate('/news/broadcasts')}>
             GPN LIVE
-          </button>
-          <button type="button" className="gpn-block gpn-block--weather" onClick={() => navigate('/weather')}>
-            GPN WEATHER
           </button>
           <button type="button" className="gpn-block gpn-block--pictures" onClick={() => navigate('/news/x')}>
             IN PICTURES
@@ -651,18 +625,14 @@ export default function GpnNewsPage({
             </p>
           </div>
 
-          <div className="gpn-weather">
-            <h2 className="gpn-weather-title">GPN Weather</h2>
-            <label className="gpn-weather-field">
-              Select a city:
-              <select value={city} onChange={(event) => setCity(event.target.value)}>
-                <option value="">Choose a city</option>
-                {WEATHER_CITIES.map((entry) => (
-                  <option key={entry.label} value={entry.label}>{entry.label}</option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="gpn-btn" onClick={openWeather} disabled={!city}>Go</button>
+          <div className="gpn-rail-block">
+            <h2 className="gpn-rail-title">GPN Maps</h2>
+            <button type="button" className="gpn-link" onClick={() => navigate('/maps')}>
+              Open the live map
+            </button>
+            <p className="gpn-rail-text">
+              OSINT, conflict, Flock cameras and weather layers over one map.
+            </p>
           </div>
         </aside>
       </div>
@@ -699,7 +669,6 @@ export default function GpnNewsPage({
         <p className="gpn-footer-links">
           <button type="button" className="gpn-link" onClick={() => navigate('/dashboard')}>GPN Homepage &gt;&gt;</button>
           <button type="button" className="gpn-link" onClick={() => navigate('/maps')}>Maps &gt;&gt;</button>
-          <button type="button" className="gpn-link" onClick={() => navigate('/weather')}>Weather &gt;&gt;</button>
           <button type="button" className="gpn-link" onClick={() => navigate('/batman/overview')}>Batman &gt;&gt;</button>
         </p>
         <p className="gpn-footer-links">

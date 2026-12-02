@@ -69,3 +69,22 @@ button:focus-visible {
 }
 
 /* App uses dark theme only */
+
+
+/* Above asks the browser for dark controls, which paints every native input,
+   select and textarea black — the Report Maker's title box and the X feed's
+   filters among them. Every light XP surface asks for light ones instead. */
+body .xp-window-body,
+body .xp-applet-body,
+body .xp-dialog .window-body,
+body .xp-scrim,
+body .sm-account-page,
+body .item-menu-pop,
+body .sm-msg-menu-pop,
+body .omnibar-results,
+body .omnibar-pop,
+body .popover-panel,
+body .xp-menu-pop,
+body .xp-context {
+  color-scheme: light;
+}

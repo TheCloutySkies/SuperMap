@@ -38,7 +38,16 @@
 body .xp-window-body,
 body .xp-applet-body,
 body .xp-dialog .window-body,
-body .xp-window-body .window-body {
+body .xp-window-body .window-body,
+/* Pop-up surfaces that open outside a window body are light too, so their rows
+   take the light token set instead of the dark one on :root. */
+body .item-menu-pop,
+body .sm-msg-menu-pop,
+body .omnibar-results,
+body .omnibar-pop,
+body .popover-panel,
+body .xp-menu-pop,
+body .xp-context {
   --y2k-bg: #ffffff;
   --y2k-surface: #ffffff;
   --y2k-surface-2: #f4f2e8;
@@ -143,7 +152,7 @@ body .xp-window-body .window-body {
   position: fixed;
   z-index: var(--z-start);
   min-width: 130px;
-  background: #fff;
+  background: var(--y2k-surface);
   border: 1px solid var(--xp-shadow);
   box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3);
   padding: 2px;
@@ -309,6 +318,7 @@ menu[role="tablist"].xp-tabs { margin: 0; padding: 0 0 2px; display: flex; flex-
 /* Dark islands keep their own surfaces and tokens: maps, radar, the Batman
    board, the media bench. Everything outside them is the light XP face. */
 .xp-dark-island {
+  color-scheme: dark;
   --y2k-bg: #070a08;
   --y2k-bg-deep: #050706;
   --y2k-surface: #0c110e;

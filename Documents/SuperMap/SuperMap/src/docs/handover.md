@@ -41,6 +41,33 @@ If a page ever looks unstyled again, check the deployed asset hash against
 `dist/assets/` before reading any CSS: a stale deployment looks exactly like a
 broken stylesheet.
 
+## One surface, one palette
+
+Three palettes live here — the light XP face, the night-ops dark set, and the
+dark islands of the map — and every element must wear exactly one of them.
+
+- The light XP face is `.xp-window-body`, `.xp-applet-body`,
+  `.xp-dialog .window-body` and the pop-ups that open outside a window body
+  (`.item-menu-pop`, `.sm-msg-menu-pop`, `.omnibar-results`, `.omnibar-pop`,
+  `.popover-panel`, `.xp-menu-pop`, `.xp-context`). `src/styles/xp-content.css`
+  gives them the light token set and `src/index.css` asks the browser for light
+  native controls inside them.
+- `.xp-dark-island` is the night-ops set: the map window (`main--map`) and what
+  sits inside it — the docked layers panel, MapControls, the community globe,
+  the print desk, the weather desk, the crime desk, the X feed, the forensics
+  bench, the Batman board.
+- The layers panel is a map tool, so it docks inside the map window on the
+  right, beside the map, and keeps the map's dark face. It is not a beige panel
+  beside the window.
+- A shell rule must not repaint a surface with `!important` while its rows read
+  the other palette: that is what made the layers panel beige with grey-on-beige
+  headings and black basemap slabs.
+
+`node scripts/test-theme-scope.mjs` enforces it: no light paint inside a dark
+island, no dark token under a light paint, every dark page root marked, and no
+unexplained `!important` surface in `App.css` or `src/styles`. A new dark page
+root has to be added to the list in that script with its island.
+
 ## What is uncommitted in the working tree
 
 A full security hardening pass, written but **not committed and not deployed**.

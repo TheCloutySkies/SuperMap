@@ -1303,7 +1303,7 @@ export default function CrimeIntelligenceView({ focusSegment = null, focusEntity
   }, [national, compareStateA, compareStateB, offenseBreakdown, pins, hateCrimeTop])
 
   return (
-    <div className="ci-view xp-page" role="region" aria-label="Crime Intelligence">
+    <div className="ci-view xp-page xp-dark-island" role="region" aria-label="Crime Intelligence">
       <div className="ci-topbar xp-page-tools">
         <menu role="tablist" className="ci-segments xp-tabs" aria-label="Crime sections">
           {SEGMENTS.map((s) => (

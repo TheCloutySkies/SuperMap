@@ -1057,7 +1057,7 @@ export default function CommunityMapView({ variant = 'full', flyToTarget = null,
   }
 
   return (
-    <div className={`community-map ${compact ? 'community-map--home' : 'community-map--full'}`}>
+    <div className={`community-map xp-dark-island ${compact ? 'community-map--home' : 'community-map--full'}`}>
       <div ref={containerRef} className="community-map-canvas" />
       {compact ? <div className="community-map-stars" aria-hidden="true" /> : null}
       <div className="community-map-tools">

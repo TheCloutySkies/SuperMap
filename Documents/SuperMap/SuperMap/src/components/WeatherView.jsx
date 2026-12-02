@@ -772,7 +772,7 @@ export default function WeatherView({ initialLat, initialLon, onLocationChange }
   const windUsesWindy = Boolean(windLayerOn && (radarMeta?.windyConfigured || windyReady || windyStatus === 'loading'))
 
   return (
-    <div className={`weather-desk xp-page${mapFullscreen ? ' weather-desk--map-fs' : ''}`}>
+    <div className={`weather-desk xp-page xp-dark-island${mapFullscreen ? ' weather-desk--map-fs' : ''}`}>
       <div className="weather-desk-topbar xp-page-tools">
         <form className="weather-desk-locate" onSubmit={handleSearch}>
           <label className="weather-desk-sr" htmlFor="weather-place-search">Location</label>

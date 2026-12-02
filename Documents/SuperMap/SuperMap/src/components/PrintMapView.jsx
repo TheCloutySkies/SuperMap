@@ -658,7 +658,7 @@ export default function PrintMapView({
   }
 
   return (
-    <div className={`print-map-view ${placing ? 'is-placing' : ''} ${busy ? 'is-busy' : ''}`}>
+    <div className={`print-map-view xp-dark-island ${placing ? 'is-placing' : ''} ${busy ? 'is-busy' : ''}`}>
       <PrintControlPanel
         scaleId={scaleId}
         onScaleId={setScaleId}

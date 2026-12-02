@@ -445,7 +445,7 @@ export default function OsintXView({ keywordFilter = '', onClearFilter }) {
   }
 
   return (
-    <div className="osint-x-view x-feed">
+    <div className="osint-x-view x-feed xp-dark-island">
       <div className="x-feed-header xp-page-tools" role="toolbar" aria-label="OSINT on X">
         <button
           type="button"

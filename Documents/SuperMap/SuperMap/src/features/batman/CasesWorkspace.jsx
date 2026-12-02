@@ -35,6 +35,7 @@ import TimelineBoard from './TimelineBoard'
 import AnalysisPanel from './AnalysisPanel'
 import AiPanel from './AiPanel'
 import EnrichmentPanel from './EnrichmentPanel'
+import PersonCard from './PersonCard'
 import KindIcon from './kindIcons'
 import './batman.css'
 
@@ -335,6 +336,14 @@ export default function CasesWorkspace() {
               {selected ? (
                 <aside className="batman-inspector">
                   <h3>{kindMeta(selected.kind).label} details</h3>
+                  {selected.kind === 'person' ? (
+                    <PersonCard
+                      node={selected}
+                      links={nodes.filter((node) => node.id !== selected.id && node.ref?.url
+                        && edges.some((edge) => (edge.from === selected.id && edge.to === node.id)
+                          || (edge.to === selected.id && edge.from === node.id)))}
+                    />
+                  ) : null}
                   <label>
                     Title
                     <input
@@ -549,7 +558,8 @@ export default function CasesWorkspace() {
               ownerUid={ownerUid}
               onImport={(incoming) => patch((prev) => ({
                 ...prev,
-                nodes: [...(prev.nodes || []), ...incoming].slice(0, CASE_LIMITS.nodes),
+                nodes: [...(prev.nodes || []), ...(incoming?.nodes || [])].slice(0, CASE_LIMITS.nodes),
+                edges: [...(prev.edges || []), ...(incoming?.edges || [])].slice(0, CASE_LIMITS.edges),
               }))}
             />
           ) : null}

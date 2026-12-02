@@ -286,3 +286,44 @@
   display: flex; flex-direction: row; align-items: center; gap: 6px;
   color: var(--gm-dim); font-family: var(--gm-font); font-size: 11px;
 }
+
+/* A person in the case is a card, not a row of fields: who Keybase, GitHub,
+   Reddit and Wikidata answered for, the facts the profiles state, and the
+   profiles that answer for them — the links the import brought in. */
+.batman-mode .batman-person-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  border: 1px solid var(--gm-border); border-left: 3px solid var(--gm-accent);
+  border-radius: var(--gm-radius); background: var(--gm-surface-2);
+}
+.batman-mode .batman-person-head { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.batman-mode .batman-person-avatar {
+  flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--gm-accent); background: var(--gm-bg);
+  color: var(--gm-ink); font-family: var(--gm-mono); font-size: 11px; letter-spacing: .04em;
+}
+.batman-mode .batman-person-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.batman-mode .batman-person-who strong {
+  font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.batman-mode .batman-person-who em {
+  color: var(--gm-dim); font-family: var(--gm-mono); font-size: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.batman-mode .batman-person-bio { margin: 0; font-size: 11px; color: var(--gm-dim); }
+.batman-mode .batman-person-facts {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; font-size: 11px;
+}
+.batman-mode .batman-person-facts dt { color: var(--gm-faint); }
+.batman-mode .batman-person-facts dd {
+  margin: 0; color: var(--gm-ink); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.batman-mode .batman-person-links {
+  list-style: none; margin: 0; padding: 6px 0 0; display: flex; flex-direction: column; gap: 3px;
+  border-top: 1px solid var(--gm-border); font-size: 11px;
+}
+.batman-mode .batman-person-links li { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.batman-mode .batman-person-links span {
+  flex: 0 0 auto; color: var(--gm-faint); font-family: var(--gm-mono); font-size: 10px;
+}
+.batman-mode .batman-person-links a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,0 +1,56 @@
+# ThreatFox enrichment for Batman Mode.
+#
+# A scan request names the provider; this worker asks abuse.ch which malware
+# family uses an indicator, how confident the report is and which samples
+# MalwareBazaar holds, and writes `enrichment/{id}`, private to the owner under
+# the Firestore rules. Targets and results never enter the repo.
+#
+# One free Auth-Key from https://auth.abuse.ch/ answers every abuse.ch platform,
+# kept as the repository secret ABUSE_CH_AUTH_KEY; the worker also reads
+# URLHAUS_AUTH_KEY, so the key that already answers URLhaus answers this too.
+# Without either, the worker fails each request with that reason instead of
+# leaving it pending.
+name: ThreatFox enrichment
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  # A change to the worker runs it once, so a broken answer shows up now rather
+  # than on some later tick of a schedule GitHub is free to delay.
+  push:
+    paths:
+      - '.github/workflows/threatfox-scan.yml'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/threatfox-scan.mjs'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/threatfox-map.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: threatfox-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the Admin SDK
+        working-directory: Documents/SuperMap/situational-awareness-api
+        run: npm install firebase-admin --no-save --no-audit --no-fund
+      - name: Check the answer mapper
+        working-directory: Documents/SuperMap/situational-awareness-api
+        run: node --test scripts/threatfox-map.test.mjs
+      - name: Run the queued ThreatFox lookups
+        working-directory: Documents/SuperMap/situational-awareness-api
+        env:
+          ABUSE_CH_AUTH_KEY: ${{ secrets.ABUSE_CH_AUTH_KEY }}
+          URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: node scripts/threatfox-scan.mjs

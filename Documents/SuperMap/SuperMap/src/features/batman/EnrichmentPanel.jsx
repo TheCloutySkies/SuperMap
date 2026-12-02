@@ -1,15 +1,17 @@
 /**
- * Passive enrichment for this case, from OpenOSINT or SpiderFoot.
+ * Passive enrichment for this case, from OpenOSINT, SpiderFoot, the abuse.ch
+ * feeds or a person investigation.
  *
  * The panel only ever asks: it writes a target into `scan_requests` and waits.
- * The Actions worker for that provider scans and writes `enrichment/{id}`,
- * which the rules keep private to the owner. Importing the result is a normal
- * node add, so the case stays the one copy.
+ * The Actions worker for that provider looks the target up and writes
+ * `enrichment/{id}`, which the rules keep private to the owner. Importing the
+ * result is a normal node add, so the case stays the one copy — and the links a
+ * result carries come in with it, which is what makes a person worth importing.
  */
 import { useEffect, useState } from 'react'
 import { collection, doc, getDoc, limit, onSnapshot, query, setDoc, where } from 'firebase/firestore'
 import { getAccountsFirebase } from '../accounts/firebaseClient'
-import { nodeOf } from './caseModel'
+import { edgeOf, nodeOf } from './caseModel'
 
 const PROVIDER_TYPES = {
   openosint: [
@@ -29,20 +31,42 @@ const PROVIDER_TYPES = {
     { id: 'host', label: 'Host or IP' },
     { id: 'url', label: 'URL' },
   ],
+  threatfox: [
+    { id: 'ioc', label: 'IP, domain or URL' },
+    { id: 'hash', label: 'File hash' },
+  ],
+  person: [
+    { id: 'username', label: 'Username' },
+    { id: 'email', label: 'Email' },
+    { id: 'name', label: 'Real name' },
+  ],
 }
 
 const PROVIDERS = {
   openosint: {
     label: 'OpenOSINT',
     hint: 'Keyless passive public records: DNS, WHOIS, RDAP, the email and registration exposure checks, GDELT and dork links. Nothing touches the target beyond public lookup services.',
+    placeholder: 'example.com',
   },
   spiderfoot: {
     label: 'SpiderFoot',
     hint: 'Passive modules only: DNS, WHOIS, certificates, archives, GitHub, breach and abuse feeds. Nothing is scanned directly.',
+    placeholder: 'example.com',
   },
   urlhaus: {
     label: 'URLhaus',
     hint: 'Passive abuse.ch reports: the malware URLs filed against a host, or the payloads behind one URL. Needs the free abuse.ch Auth-Key in the repository secrets; without it the request fails and nothing is looked up.',
+    placeholder: 'example.com or a malware URL',
+  },
+  threatfox: {
+    label: 'ThreatFox',
+    hint: 'Passive abuse.ch IOCs: the malware family that uses an address, a domain, a URL or a hash, its confidence, and the samples MalwareBazaar holds. The same free abuse.ch Auth-Key answers it.',
+    placeholder: '203.0.113.4:443 or a file hash',
+  },
+  person: {
+    label: 'Person',
+    hint: 'Keyless public profiles: Keybase, which accounts one person proves to own; GitHub and Reddit, what those accounts have done; Wikidata, the real-world names a name matches. The person comes back with their links, and only a Keybase proof is filed as the same person.',
+    placeholder: 'a handle, an email or a full name',
   },
 }
 
@@ -87,8 +111,9 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
   function chooseProvider(nextProvider) {
     setProvider(nextProvider)
     const types = PROVIDER_TYPES[nextProvider]
-    // URLhaus has no domain check, OpenOSINT no email one: fall back to the
-    // provider's first type rather than a type it cannot ask about.
+    // Each provider asks its own questions: URLhaus about hosts, ThreatFox about
+    // indicators. Fall back to the provider's first type rather than a type it
+    // cannot ask about.
     if (!types.some((type) => type.id === targetType)) setTargetType(types[0].id)
   }
 
@@ -136,11 +161,18 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
         setStatus('That result is not written yet.')
         return
       }
-      const rows = snap.data()?.nodes || []
+      const data = snap.data() || {}
+      const rows = Array.isArray(data.nodes) ? data.nodes : []
       const existing = new Set((caseDoc?.nodes || []).map((node) => `${node.kind}:${node.title}`))
-      const fresh = rows
-        .filter((row) => !existing.has(`${row.kind}:${row.title}`))
-        .map((row) => nodeOf({
+      const fresh = []
+      // A result's links name its own nodes, so the import keeps the map from the
+      // worker's ids to the case's new ones: a person arrives with their links.
+      const idMap = new Map()
+      for (const row of rows) {
+        const key = `${row.kind}:${row.title}`
+        if (existing.has(key)) continue
+        existing.add(key)
+        const node = nodeOf({
           kind: row.kind,
           title: row.title,
           data: row.data,
@@ -150,13 +182,32 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
           lon: row.lon,
           confidence: row.confidence,
           ref: { source: row.source || sourceLabel, url: row.ref?.url || row.url || null },
+        })
+        if (row.id) idMap.set(String(row.id), node.id)
+        fresh.push(node)
+      }
+      const links = []
+      for (const row of (Array.isArray(data.edges) ? data.edges : [])) {
+        const from = idMap.get(String(row.from || ''))
+        const to = idMap.get(String(row.to || ''))
+        if (!from || !to || from === to) continue
+        if ((caseDoc?.edges || []).some((edge) => edge.from === from && edge.to === to)) continue
+        links.push(edgeOf({
+          from,
+          to,
+          type: row.type,
+          confidence: row.confidence,
+          note: row.note,
         }))
-      if (!fresh.length) {
+      }
+      if (!fresh.length && !links.length) {
         setStatus('Everything in that result is already in the case.')
         return
       }
-      onImport?.(fresh)
-      setStatus(`Imported ${fresh.length} item${fresh.length === 1 ? '' : 's'}.`)
+      onImport?.({ nodes: fresh, edges: links })
+      const items = `${fresh.length} item${fresh.length === 1 ? '' : 's'}`
+      const named = `${links.length} link${links.length === 1 ? '' : 's'}`
+      setStatus(`Imported ${items}${links.length ? ` and ${named}` : ''}.`)
     } catch (error) {
       setStatus(error.message || 'Could not read the result.')
     } finally {
@@ -173,7 +224,7 @@ export default function EnrichmentPanel({ caseDoc, ownerUid, onImport }) {
           <input
             value={target}
             onChange={(event) => setTarget(event.target.value)}
-            placeholder="example.com"
+            placeholder={providerMeta.placeholder || 'example.com'}
           />
         </label>
         <label>

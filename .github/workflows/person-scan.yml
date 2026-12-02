@@ -1,0 +1,55 @@
+# Person investigation for Batman Mode.
+#
+# A scan request names the provider and a handle, an email or a name; this worker
+# asks the keyless public sources (Keybase proofs, GitHub, Reddit, Wikidata),
+# maps the answers into case nodes and the links between them, and writes
+# `enrichment/{id}`, private to the owner under the Firestore rules. Targets and
+# results never enter the repo.
+#
+# No secret of its own: every source is keyless. The runner's token lifts the
+# GitHub rate limit from 60 requests an hour to 5,000, so the first few scans do
+# not throttle the job. Pass only public profiles and search endpoints are read,
+# and the User-Agent names the tool, which GitHub and Reddit ask for.
+name: Person investigation
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  # A change to the worker runs it once, so a broken answer shows up now rather
+  # than on some later tick of a schedule GitHub is free to delay.
+  push:
+    paths:
+      - '.github/workflows/person-scan.yml'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/person-scan.mjs'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/person-map.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: person-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the Admin SDK
+        working-directory: Documents/SuperMap/situational-awareness-api
+        run: npm install firebase-admin --no-save --no-audit --no-fund
+      - name: Check the answer mapper
+        working-directory: Documents/SuperMap/situational-awareness-api
+        run: node --test scripts/person-map.test.mjs
+      - name: Run the queued person lookups
+        working-directory: Documents/SuperMap/situational-awareness-api
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: node scripts/person-scan.mjs

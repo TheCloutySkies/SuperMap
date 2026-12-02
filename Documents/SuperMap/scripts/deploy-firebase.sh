@@ -33,11 +33,24 @@ fi
 
 echo "Folder:  $PROJECT_DIR"
 echo "Project: $PROJECT"
-echo "Targets: --only firestore:rules,firestore:indexes,storage"
+echo "Targets: firestore:rules, firestore:indexes, then storage"
 echo
 
 set -x
-"${FB[@]}" deploy --only firestore:rules,firestore:indexes,storage --project "$PROJECT" --non-interactive
+# Firestore first and on its own: it is the half the app cannot run without,
+# and a Storage deploy on a project that never turned Storage on aborts the
+# whole command before any rules are released.
+"${FB[@]}" deploy --only firestore:rules,firestore:indexes --project "$PROJECT" --non-interactive
+set +x
+
+set -x
+if ! "${FB[@]}" deploy --only storage --project "$PROJECT" --non-interactive; then
+  set +x
+  echo
+  echo "Storage rules were NOT deployed: this project has no Storage bucket yet." >&2
+  echo "Open https://console.firebase.google.com/project/$PROJECT/storage, click" >&2
+  echo "'Get Started', then run this script again. The Firestore rules above are live." >&2
+fi
 set +x
 
 echo

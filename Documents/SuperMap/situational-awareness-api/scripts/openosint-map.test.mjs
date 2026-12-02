@@ -114,9 +114,63 @@ test('an ip answer keeps its source url on the nodes it produced', () => {
   assert.ok(!nodes.some((node) => node.title === '203.0.113.4')) // the target echo
 })
 
+// Captured from the CLI itself (openosint 2.38.2), trimmed: every answer is
+// `{ tool, target, timestamp, results: [lines], error }`, and the lines carry
+// the CLI's own markers.
+const realDns = {
+  tool: 'search_dns',
+  target: 'example.com',
+  timestamp: '2026-12-02T08:30:49.112774+00:00',
+  results: [
+    '[DNS] Domain: example.com',
+    '[DNS] A: 172.66.147.243, 104.20.23.154',
+    '[DNS] MX records:',
+    '• 0 .',
+    '[DNS] SPF: v=spf1 -all',
+    '[DNS] DKIM not checked: selector probing is enumeration (needs --allow-active).',
+  ],
+  error: null,
+}
+
+const realRdap = {
+  tool: 'search_rdap',
+  target: 'example.com',
+  timestamp: '2026-12-02T08:31:13.853842+00:00',
+  results: [
+    "RDAP registration data for 'example.com':",
+    '[+] Registered: 1995-08-14T04:00:00Z',
+    '[*] RDAP omits registrant contact details by design (ICANN redaction policy).',
+  ],
+  error: null,
+}
+
+const realExposure = {
+  domain: 'example.com',
+  checked_at: '2026-12-02T08:31:33+00:00',
+  duration_ms: 1104,
+  grade: null,
+  score: null,
+  checks: {
+    email: {
+      status: 'ok',
+      noise: 'passive',
+      dns_lookups: [{ name: '_dmarc.example.com', type: 'TXT', dns_source: 'authoritative', ns_ip: '108.162.195.228' }],
+    },
+  },
+  findings: [
+    {
+      id: 'dmarc_no_rua',
+      category: 'email',
+      severity: 'low',
+      title: 'DMARC has no aggregate report address',
+      evidence: 'v=DMARC1;p=reject;sp=reject (found at _dmarc.example.com)',
+    },
+  ],
+}
+
 test('exposure findings and dork links are evidence too', () => {
   const nodes = nodesFromCommand('exposure', exposureOutput, 'example.com')
-  const finding = nodes.find((node) => node.title === 'DMARC has no aggregate report address')
+  const finding = nodes.find((node) => node.title === 'LOW: DMARC has no aggregate report address')
   assert.ok(finding)
   assert.equal(finding.ref.url, 'https://dmarc.org/')
   assert.equal(finding.data.command, 'exposure')
@@ -126,6 +180,35 @@ test('exposure findings and dork links are evidence too', () => {
   const link = dorks.find((node) => node.kind === 'link')
   assert.ok(link)
   assert.match(link.title, /^https:\/\/www\.google\.com/)
+})
+
+test('the tool name, the run timestamp and the headings never become findings', () => {
+  const titles = nodesFromCommand('dns', realDns, 'example.com').map((node) => node.title)
+  assert.deepEqual(titles, [
+    'Domain: example.com',
+    'A: 172.66.147.243, 104.20.23.154',
+    'SPF: v=spf1 -all',
+    'DKIM not checked: selector probing is enumeration (needs --allow-active).',
+  ])
+  assert.ok(!titles.includes('search_dns'))
+  assert.ok(!titles.some((title) => title.startsWith('2026-')))
+  assert.ok(!titles.includes('MX records:'))
+  assert.ok(!titles.includes('0 .'))
+})
+
+test("the CLI's notes are dropped and its field lines are kept", () => {
+  const nodes = nodesFromCommand('rdap', realRdap, 'example.com')
+  assert.deepEqual(nodes.map((node) => node.title), ['Registered: 1995-08-14T04:00:00Z'])
+})
+
+test('an exposure report yields its findings and none of its DNS plumbing', () => {
+  const nodes = nodesFromCommand('exposure', realExposure, 'example.com')
+  assert.deepEqual(nodes.map((node) => node.title), ['LOW: DMARC has no aggregate report address'])
+  assert.equal(nodes[0].data.key, 'dmarc_no_rua')
+  assert.match(nodes[0].data.evidence, /^v=DMARC1/)
+
+  const bare = { ...realExposure, findings: [] }
+  assert.deepEqual(nodesFromCommand('exposure', bare, 'example.com'), [])
 })
 
 test('raw stdout, junk and empty answers cannot crash a run', () => {

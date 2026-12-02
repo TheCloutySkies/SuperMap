@@ -25,8 +25,11 @@ export const COMMANDS = {
     { command: 'whois', args: (target) => [target, '--timeout', '60'] },
     { command: 'rdap', args: (target) => [target, '--timeout', '60'] },
     {
+      // The exposure report has no `--timeout` flag of its own; the 90 second
+      // kill in runCommand is what bounds it. Email and registration are the
+      // passive checks, and --public-only refuses a target pointing inward.
       command: 'exposure',
-      args: (target) => [target, '--checks', 'email,registration', '--public-only', '--timeout', '60'],
+      args: (target) => [target, '--checks', 'email,registration', '--public-only'],
     },
     { command: 'dorks', args: (target) => [target] },
   ],

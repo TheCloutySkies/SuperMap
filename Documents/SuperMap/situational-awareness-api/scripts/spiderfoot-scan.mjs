@@ -88,10 +88,13 @@ function nodesFrom(output, target) {
 }
 
 try {
-  const snap = await db.collection('scan_requests').where('status', '==', 'pending').limit(3).get()
+  const snap = await db.collection('scan_requests').where('status', '==', 'pending').limit(12).get()
   const results = []
   for (const request of snap.docs) {
     const data = request.data() || {}
+    // OpenOSINT rows belong to the other worker; provider-less rows are the
+    // original SpiderFoot queue and are handled exactly as before.
+    if (data.provider && data.provider !== 'spiderfoot') continue
     await request.ref.set({ status: 'running', startedAtMs: Date.now() }, { merge: true })
     try {
       const output = await runSpiderFoot(String(data.target || ''), String(data.targetType || 'domain'))

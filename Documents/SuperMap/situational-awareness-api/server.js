@@ -64,6 +64,9 @@ app.use('/api/crime/ask', rateLimit({ name: 'crime-ask', max: 10 }))
 app.use('/api/threat-score-report', rateLimit({ name: 'score-report', max: 20 }))
 app.use('/api/pins/locate', rateLimit({ name: 'pins-locate', max: 20 }))
 app.use('/api/geocode', rateLimit({ name: 'geocode', max: 30 }))
+// Web search spends a third party's quota for an anonymous caller, and each
+// miss costs two upstream attempts, so it is the tightest read cap here.
+app.use('/api/search/searxng', rateLimit({ name: 'web-search', max: 20 }))
 app.use('/api/proxy-video', rateLimit({ name: 'proxy-video', max: 60 }))
 app.use('/api/stream/proxy', rateLimit({ name: 'stream-proxy', max: 60 }))
 app.use('/api', rateLimit({ name: 'api', max: 120 }))
@@ -88,7 +91,8 @@ app.get('/', (req, res) => {
       financeSearch: '/api/finance/search?search=AA',
       newsRapid: '/api/news/rapid?topic=TECHNOLOGY&limit=50',
       searchAdvanced: 'POST /api/search/advanced (body: { query })',
-      searchSearxng: 'GET /api/search/searxng?q=',
+      searchSearxng: 'GET /api/search/searxng?q=&limit=',
+      searchDorks: 'GET /api/search/dorks?target=',
       streamProxy: 'GET /api/stream/proxy?url=&referer= (HLS allowlist)',
       weatherHourly: '/api/weather/hourly?station=10637&start=&end=&tz=',
       weatherNearby: '/api/weather/nearby?lat=&lon=',

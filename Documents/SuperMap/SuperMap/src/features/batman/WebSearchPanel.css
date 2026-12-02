@@ -1,0 +1,48 @@
+/* Web search in the Batman console — one palette, the console's own tokens. */
+.batman-mode .ws-panel {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--gm-border);
+  background: var(--gm-surface);
+}
+.batman-mode .ws-head { display: flex; gap: 8px; align-items: center; }
+.batman-mode .ws-head > svg { color: var(--gm-accent); flex: none; }
+.batman-mode .ws-head h3 { font-size: 12px; margin: 0; color: var(--gm-ink); }
+.batman-mode .ws-hint { margin-left: auto; color: var(--gm-dim); font-size: 11px; }
+
+.batman-mode .ws-form { display: flex; gap: 8px; align-items: center; }
+.batman-mode .ws-form input {
+  flex: 1; min-width: 0; padding: 7px 10px;
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius);
+  background: var(--gm-surface); color: var(--gm-ink); font: inherit; font-size: 12px;
+}
+.batman-mode .ws-form input:focus { outline: none; border-color: var(--gm-accent); }
+
+.batman-mode .ws-note { margin: 0; color: var(--gm-dim); font-size: 11px; }
+
+.batman-mode .ws-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
+.batman-mode .ws-result {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 6px 2px; border-bottom: 1px solid var(--gm-border);
+}
+.batman-mode .ws-result-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.batman-mode .ws-result-text strong { color: var(--gm-ink); font-size: 12px; font-weight: 600; }
+.batman-mode .ws-snippet { color: var(--gm-ink); font-size: 11px; opacity: 0.82; }
+.batman-mode .ws-url { color: var(--gm-dim); font-size: 10px; word-break: break-all; }
+.batman-mode .ws-result-actions { display: flex; gap: 6px; align-items: center; flex: none; }
+.batman-mode .ws-result-actions a { color: var(--gm-accent); display: inline-flex; }
+
+.batman-mode .ws-dorks { border-top: 1px solid var(--gm-border); padding-top: 6px; }
+.batman-mode .ws-dorks summary {
+  cursor: pointer; color: var(--gm-dim); font-size: 11px;
+  display: flex; gap: 6px; align-items: center;
+}
+.batman-mode .ws-dorks summary .gm-num { color: var(--gm-accent); }
+.batman-mode .ws-dorks ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.batman-mode .ws-dorks li { display: flex; gap: 8px; align-items: center; font-size: 11px; }
+.batman-mode .ws-dorks li > a { color: var(--gm-ink); text-decoration: none; border-bottom: 1px dotted var(--gm-border); }
+.batman-mode .ws-dorks li > a:hover { border-bottom-color: var(--gm-accent); }
+.batman-mode .ws-dork-query {
+  flex: 1; min-width: 0; color: var(--gm-dim); font-size: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

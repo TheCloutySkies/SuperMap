@@ -1840,13 +1840,14 @@ const BRAVE_SEARCH_API_KEY = (process.env.BRAVE_SEARCH_API_KEY || '').trim()
 router.get('/search/searxng', async (req, res) => {
   const q = (req.query.q || '').trim()
   if (!q) return res.status(400).json({ error: 'q required' })
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 30)
 
   // 1) Try Brave Search first when key is set (reliable, same styling in-app)
   if (BRAVE_SEARCH_API_KEY) {
     try {
       const brave = await performBraveSearch(q, BRAVE_SEARCH_API_KEY)
       if (brave && Array.isArray(brave.results)) {
-        return res.json({ results: brave.results, query: brave.query || q })
+        return res.json({ results: brave.results.slice(0, limit), query: brave.query || q })
       }
     } catch (err) {
       console.warn('[API /search/searxng] Brave fallback', err.message)
@@ -1855,7 +1856,7 @@ router.get('/search/searxng', async (req, res) => {
 
   // 2) Fallback: rotating SearXNG instances
   try {
-    const data = await performSearxSearch(q)
+    const data = await performSearxSearch(q, { limit })
     if (data.error) {
       return res.status(502).json({
         error: BRAVE_SEARCH_API_KEY
@@ -1877,6 +1878,19 @@ router.get('/search/searxng', async (req, res) => {
         : 'Search failed. Set BRAVE_SEARCH_API_KEY in the API .env for reliable results, or use "Open DuckDuckGo in new tab" below.',
     })
   }
+})
+
+/**
+ * GET /api/search/dorks?target=
+ *
+ * The dork list for one target: a pure builder, so no upstream call, no cache
+ * and no key. Each `url` is opened by the visitor's own browser.
+ */
+router.get('/search/dorks', (req, res) => {
+  const target = (req.query.target || req.query.q || '').trim()
+  if (!target) return res.status(400).json({ error: 'target required' })
+  const { buildDorks, targetHost } = require('../services/search/osintOperators')
+  res.json({ target: targetHost(target), dorks: buildDorks(target) })
 })
 
 /** Stream proxy for HLS (works from localhost when streams require Referer/CORS). Allowlist only. */

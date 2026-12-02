@@ -333,6 +333,31 @@
   overflow: hidden;
 }
 
+/* The live map is a row: the map fills it and the layers panel docks on its
+   right edge inside the window. The map keeps its own box so MapLibre resizes
+   when the panel opens and closes instead of the canvas spilling over.
+   Named `.main.main--map` because the shared scroll rules in
+   operations/scroll.css set `.main` to a column and are imported after this. */
+@media (min-width: 901px) {
+  .main.main--map {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .main.main--map > .map-view-wrapper {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  .main.main--map > .sidebar-right {
+    flex: 0 0 260px;
+    width: 260px;
+    min-width: 260px;
+    height: auto;
+    min-height: 0;
+  }
+}
+
 .main:not(.main--map) {
   overflow: hidden;
 }

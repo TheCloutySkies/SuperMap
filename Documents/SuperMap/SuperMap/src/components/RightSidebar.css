@@ -1,11 +1,21 @@
+/* Docked in the map window, so it wears the map's dark island tokens: the
+   panel is 260px of a flex row beside the map, full height, and only itself
+   scrolls — the desktop and the window around it do not. */
 .sidebar-right {
+  display: flex;
+  flex-direction: column;
   width: 260px;
   min-width: 260px;
+  height: 100%;
+  box-sizing: border-box;
   background: var(--y2k-surface);
   border-left: 1px solid var(--y2k-border);
   padding: 1rem 1.25rem;
   overflow-y: auto;
   flex-shrink: 0;
+  font-family: var(--xp-font);
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .right-sidebar-title {

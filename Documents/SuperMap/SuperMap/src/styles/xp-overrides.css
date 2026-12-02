@@ -404,46 +404,33 @@ body .app .xp-frame {
 .mode-rail { display: none !important; }
 .sidebar-left { display: none !important; }
 
-/* Menus and pop-out panels: white face, 1px hairline, XP type. */
+/* Menus and pop-out panels take the light token set from xp-content.css; this
+   file only draws the XP hairline, shadow and type, and never repaints a face
+   while its rows read the other palette. */
 .item-menu-pop,
 .sm-msg-menu-pop,
-.xp-context,
 .settings-menu-pop,
 .omnibar-results,
 .omnibar-pop,
 .popover-panel {
-  background: #fff !important;
-  border: 1px solid var(--xp-shadow) !important;
-  border-radius: 0 !important;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3) !important;
-  color: #1a1a1a !important;
-  font: 11px/1.3 var(--xp-font) !important;
+  border: 1px solid var(--xp-shadow);
+  border-radius: 0;
+  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+  font: 11px/1.3 var(--xp-font);
 }
 .item-menu-pop button,
 .sm-msg-menu-pop button,
 .omnibar-results button,
 .omnibar-pop button {
-  color: #1a1a1a !important;
-  border-radius: 0 !important;
-  font: 11px/1.3 var(--xp-font) !important;
+  border-radius: 0;
+  font: 11px/1.3 var(--xp-font);
 }
 .item-menu-pop button:hover,
 .sm-msg-menu-pop button:hover,
 .omnibar-results button:hover {
-  background: var(--xp-sel) !important;
-  color: #fff !important;
+  background: var(--xp-sel);
+  color: #fff;
 }
-
-/* The right-hand panel keeps its function (layers, tools) but not its neon. */
-.sidebar-right,
-.right-sidebar {
-  background: var(--xp-face) !important;
-  border-left: 1px solid var(--xp-shadow) !important;
-  color: #1a1a1a !important;
-  font: 11px/1.3 var(--xp-font) !important;
-}
-.sidebar-right :is(h2, h3, h4),
-.right-sidebar :is(h2, h3, h4) { color: #003399 !important; }
 
 /* Native pickers read as system controls. */
 select,
@@ -493,7 +480,7 @@ select,
   z-index: 40;
   min-width: 176px;
   padding: 2px;
-  background: #fff;
+  background: var(--y2k-surface);
   border: 1px solid #7f9db9;
   box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.28);
 }
@@ -638,15 +625,4 @@ select,
   .sm-account-page .xp-page-body { padding: 8px; }
   .sm-account-page .sm-row,
   .sm-account-page .sm-card-actions button { min-height: 44px; }
-}
-
-/* index.css asks the browser for dark controls, which paints every native
-   input, select and textarea black — the Report Maker's title box and the X
-   feed's filters among them. XP surfaces ask for light ones instead. */
-body .xp-window-body,
-body .xp-applet-body,
-body .xp-dialog .window-body,
-body .xp-scrim,
-body .sm-account-page {
-  color-scheme: light;
 }

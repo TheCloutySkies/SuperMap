@@ -908,10 +908,12 @@ function App() {
           />
           <main className={`main${isMobileLayout ? ' main--mobile' : ''}${footerTransition ? ' main--y2k-transition' : ''} ${activeView === 'home' ? 'main--operations' : ''} ${isMapView ? 'main--map xp-dark-island' : ''} ${(isBatmanPage || isDeskAnalysis) ? 'main--batman xp-dark-island' : ''} ${isCrimeView ? 'main--crime' : ''}`}>
             {mainContent}
+            {/* The layers panel is a map tool, so it docks inside the map
+                window beside the map and wears the map's dark island. */}
+            {isLiveMapView ? sidebar : null}
           </main>
         </XpWindow>
       )}
-      {sidebar}
         </>
       )}
       </div>

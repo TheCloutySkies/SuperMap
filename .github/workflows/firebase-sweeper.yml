@@ -9,6 +9,12 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+  # A change to the worker runs it once, so a broken sweep shows up now rather
+  # than on some later tick of a schedule GitHub is free to delay.
+  push:
+    paths:
+      - '.github/workflows/firebase-sweeper.yml'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/firebase-sweeper.mjs'
 
 permissions:
   contents: read

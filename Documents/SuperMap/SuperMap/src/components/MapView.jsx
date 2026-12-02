@@ -91,6 +91,104 @@ const MIN_WEBCAM_ZOOM = 8
 const WEBCAM_FETCH_DEBOUNCE_MS = 450
 const FLOCK_MARKER_URL = '/assets/flock-camera-marker.png'
 const FLOCK_ICON_ID = 'flock-camera-marker'
+/* DeFlock records the bearing each ALPR camera faces, so the view can be drawn as
+   the wedge it reads plates through. The arc and the range are the estimate: a
+   plate is read over roughly 40° at about 30 m, and the popup says so. */
+const FLOCK_CONE_HALF_ANGLE_DEG = 20
+const FLOCK_CONE_RANGE_M = 30
+const FLOCK_CONE_STEPS = 8
+/** Below this zoom the whole country is in view and a cone per camera is noise. */
+const FLOCK_CONE_MIN_ZOOM = 14
+/** The last fetched camera set, so a pan can redraw cones without fetching again. */
+let flockCameraFeatures = []
+
+/** A point `metres` from [lon, lat] along `bearingDeg`, clockwise from north. */
+function pointAlong([lon, lat], bearingDeg, metres) {
+  const earthRadius = 6371008.8
+  const angular = metres / earthRadius
+  const bearing = (bearingDeg * Math.PI) / 180
+  const lat1 = (lat * Math.PI) / 180
+  const lon1 = (lon * Math.PI) / 180
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(angular) + Math.cos(lat1) * Math.sin(angular) * Math.cos(bearing))
+  const lon2 = lon1 + Math.atan2(
+    Math.sin(bearing) * Math.sin(angular) * Math.cos(lat1),
+    Math.cos(angular) - Math.sin(lat1) * Math.sin(lat2),
+  )
+  return [(lon2 * 180) / Math.PI, (lat2 * 180) / Math.PI]
+}
+
+/** The wedge a camera sees through, or null when its record carries no bearing. */
+function flockConeFeature(feature) {
+  const coords = feature?.geometry?.coordinates
+  const bearing = Number(feature?.properties?.direction)
+  if (!Array.isArray(coords) || !Number.isFinite(bearing)) return null
+  const ring = [coords]
+  for (let step = 0; step <= FLOCK_CONE_STEPS; step += 1) {
+    const offset = -FLOCK_CONE_HALF_ANGLE_DEG + (step * FLOCK_CONE_HALF_ANGLE_DEG * 2) / FLOCK_CONE_STEPS
+    ring.push(pointAlong(coords, bearing + offset, FLOCK_CONE_RANGE_M))
+  }
+  ring.push(coords)
+  return {
+    type: 'Feature',
+    properties: {
+      ...feature.properties,
+      coneHalfAngleDeg: FLOCK_CONE_HALF_ANGLE_DEG,
+      coneRangeM: FLOCK_CONE_RANGE_M,
+    },
+    geometry: { type: 'Polygon', coordinates: [ring] },
+  }
+}
+
+/**
+ * Draw one cone per camera in view, under the markers. It is rebuilt on every pan
+ * and zoom from the set already fetched, so the source only ever holds what is on
+ * screen and never the whole country.
+ */
+function buildFlockCones(map) {
+  if (!map || !map.getStyle?.()) return
+  const zoom = map.getZoom()
+  const bounds = map.getBounds()
+  const features = zoom >= FLOCK_CONE_MIN_ZOOM
+    ? flockCameraFeatures
+      .filter((feature) => Array.isArray(feature?.geometry?.coordinates) && bounds.contains(feature.geometry.coordinates))
+      .map(flockConeFeature)
+      .filter(Boolean)
+    : []
+  const data = { type: 'FeatureCollection', features }
+
+  if (map.getSource('intel-flock-cones')) {
+    map.getSource('intel-flock-cones').setData(data)
+    return
+  }
+  map.addSource('intel-flock-cones', { type: 'geojson', data })
+  // Under the markers: a cone is context for the icon it belongs to.
+  const before = ['intel-flock-cameras-clusters', 'intel-flock-cameras-layer', 'intel-flock-cameras-icon']
+    .find((id) => map.getLayer(id))
+  map.addLayer({
+    id: 'intel-flock-cones-fill',
+    type: 'fill',
+    source: 'intel-flock-cones',
+    minzoom: FLOCK_CONE_MIN_ZOOM,
+    paint: {
+      'fill-color': '#4DA6FF',
+      'fill-opacity': 0.2,
+      'fill-outline-color': '#93CBFF',
+    },
+  }, before)
+  // A pale fill alone washes out over the light topo basemap, so the two edges
+  // of the wedge are drawn in the camera's own cyan.
+  map.addLayer({
+    id: 'intel-flock-cones-line',
+    type: 'line',
+    source: 'intel-flock-cones',
+    minzoom: FLOCK_CONE_MIN_ZOOM,
+    paint: {
+      'line-color': '#4DA6FF',
+      'line-width': 1,
+      'line-opacity': 0.55,
+    },
+  })
+}
 
 /** Layer emoji markers (documented in PR): hurricane 🌀, volcano 🌋, news 📰, mil ✈, FCC 📡 */
 const LAYER_EMOJI = {
@@ -744,6 +842,7 @@ function addOrUpdateLayer(map, layerToggles, onLoading, getRadarWanted) {
   /** DeFlock-style cyan ALPR markers (FoggedLens/deflockhopper_maps cameras-us).
    * Clusters stay as cyan circles; photo icon only on unclustered (individual) cameras. */
   const addFlockCameras = (geoJson) => {
+    flockCameraFeatures = Array.isArray(geoJson?.features) ? geoJson.features : []
     const hideCircleFallback = () => {
       if (map.getLayer('intel-flock-cameras-icon') && map.getLayer('intel-flock-cameras-layer')) {
         map.setLayoutProperty('intel-flock-cameras-layer', 'visibility', 'none')
@@ -776,6 +875,7 @@ function addOrUpdateLayer(map, layerToggles, onLoading, getRadarWanted) {
       if (map.getSource('intel-flock-cameras')) {
         map.getSource('intel-flock-cameras').setData(geoJson)
         ensureIconLayer()
+        buildFlockCones(map)
         return
       }
       map.addSource('intel-flock-cameras', {
@@ -829,6 +929,7 @@ function addOrUpdateLayer(map, layerToggles, onLoading, getRadarWanted) {
     }
 
     mountLayers()
+    buildFlockCones(map)
     if (map.hasImage(FLOCK_ICON_ID)) {
       ensureIconLayer()
       return
@@ -850,6 +951,8 @@ function addOrUpdateLayer(map, layerToggles, onLoading, getRadarWanted) {
 
   const removeFlockCameras = () => {
     ;[
+      'intel-flock-cones-line',
+      'intel-flock-cones-fill',
       'intel-flock-cameras-icon',
       'intel-flock-cameras-layer',
       'intel-flock-cameras-glow',
@@ -858,6 +961,7 @@ function addOrUpdateLayer(map, layerToggles, onLoading, getRadarWanted) {
     ].forEach((id) => {
       if (map.getLayer(id)) map.removeLayer(id)
     })
+    if (map.getSource('intel-flock-cones')) map.removeSource('intel-flock-cones')
     if (map.getSource('intel-flock-cameras')) map.removeSource('intel-flock-cameras')
   }
 
@@ -2398,6 +2502,11 @@ export default function MapView({
 
     const existingClickableLayers = () => {
       const layers = CLICKABLE_POINT_LAYERS.filter((id) => !!map.getLayer(id))
+      // A view cone is a shape, not a point, so it joins the clickable set here
+      // rather than in the point list: clicking one opens its camera.
+      ;['intel-flock-cones-fill', 'intel-flock-cones-line']
+        .filter((id) => !!map.getLayer(id))
+        .forEach((id) => layers.push(id))
       if (map.getLayer('intel-crime-states-fill')) layers.unshift('intel-crime-states-fill')
       return layers
     }
@@ -2473,7 +2582,7 @@ export default function MapView({
         popup.setLngLat(lngLat).setHTML(html).addTo(map)
         return
       }
-      if (feat.layer?.id === 'intel-flock-cameras-layer' || feat.layer?.id === 'intel-flock-cameras-icon') {
+      if (feat.layer?.id === 'intel-flock-cameras-layer' || feat.layer?.id === 'intel-flock-cameras-icon' || feat.layer?.id === 'intel-flock-cones-fill' || feat.layer?.id === 'intel-flock-cones-line') {
         const props = feat.properties || {}
         const title = escHtml(props.brand || props.operator || 'ALPR camera')
         const rows = [
@@ -2482,7 +2591,9 @@ export default function MapView({
           props.surveillanceZone ? `<div><strong>Zone</strong>: ${escHtml(props.surveillanceZone)}</div>` : '',
           props.mountType ? `<div><strong>Mount</strong>: ${escHtml(props.mountType)}</div>` : '',
           props.direction !== '' && props.direction != null
-            ? `<div><strong>Direction</strong>: ${escHtml(props.directionCardinal || props.direction)}°</div>`
+            ? `<div><strong>Direction</strong>: ${escHtml(props.directionCardinal || props.direction)}°</div>` : '',
+          props.coneHalfAngleDeg
+            ? `<div><strong>View cone</strong>: ±${escHtml(props.coneHalfAngleDeg)}° over about ${escHtml(props.coneRangeM)} m (estimated)</div>`
             : '',
         ].filter(Boolean).join('')
         const html = `<div class="map-popup-content">
@@ -2490,7 +2601,12 @@ export default function MapView({
           ${rows}
           <div class="map-popup-source">DeFlock / FlockHopper · OSM · FoggedLens/deflockhopper_maps</div>
         </div>`
-        const coords = feat.geometry?.coordinates?.slice?.() || [e.lngLat.lng, e.lngLat.lat]
+        // The popup stands on the camera: a marker's geometry is its point, and
+        // a cone's first ring point is the camera it fans out from.
+        const geometry = feat.geometry || {}
+        const coords = geometry.type === 'Polygon'
+          ? (geometry.coordinates?.[0]?.[0] || [e.lngLat.lng, e.lngLat.lat])
+          : (geometry.coordinates?.slice?.() || [e.lngLat.lng, e.lngLat.lat])
         popup.setLngLat(coords).setHTML(html).addTo(map)
         return
       }
@@ -2748,6 +2864,9 @@ export default function MapView({
         const b = map.getBounds()
         return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]
       })()
+      // The flock map is not fetched again on a pan, so its view cones follow the
+      // viewport here: they are rebuilt from the cameras already loaded.
+      if (activeViewRef.current === 'flock-map') buildFlockCones(map)
       const toggles = layerTogglesRef.current || {}
       const needsRefresh =
         toggles.liveWildfires ||

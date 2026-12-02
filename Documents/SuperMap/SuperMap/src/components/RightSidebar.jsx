@@ -327,6 +327,8 @@ export default function RightSidebar({
           <h3>Flock Cameras</h3>
           <p className="layers-hint">
             ALPR camera locations for the United States. Pan and zoom to explore an area.
+            Zoom in past level 14 to see the wedge each camera faces through, where the
+            record gives a direction (about 40° over 30 m, estimated).
             Data: DeFlock Maps (FoggedLens/deflockhopper_maps) · OSM-derived.
           </p>
         </section>

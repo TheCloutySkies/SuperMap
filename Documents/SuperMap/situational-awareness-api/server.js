@@ -1,6 +1,7 @@
 require('dotenv').config()
 const express = require('express')
 const cors = require('cors')
+const { rateLimit } = require('./services/rateLimit')
 const apiRouter = require('./routes/api')
 const newsService = require('./services/news')
 const osintService = require('./services/osint')
@@ -14,7 +15,36 @@ const { warmHomeCaches, refreshHomeImagesBackground } = require('./services/home
 const app = express()
 const PORT = process.env.PORT || 3001
 
-app.use(cors())
+// Render and Cloudflare sit in front of the free instance, so a visitor's own
+// address only reaches the app in X-Forwarded-For; the limiter keys on that.
+app.set('trust proxy', 1)
+
+// The browser only calls this API from the deployed front end and from the Vite
+// dev server. Set ALLOWED_ORIGINS (comma separated) for a custom domain; a
+// request with no Origin (curl, another server) is unaffected.
+const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+function originAllowed(origin) {
+  if (!origin) return true
+  if (ALLOWED_ORIGINS.includes(origin)) return true
+  let host = ''
+  try {
+    host = new URL(origin).hostname.toLowerCase()
+  } catch {
+    return false
+  }
+  if (host === 'localhost' || host === '127.0.0.1') return true
+  return host.endsWith('.vercel.app') || host.endsWith('.onrender.com')
+}
+
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, originAllowed(origin))
+  },
+}))
 // A body larger than this is never a request this API makes, so the limit keeps
 // an unauthenticated POST from parking megabytes in memory on a 512 MB instance.
 app.use(express.json({ limit: '256kb' }))
@@ -27,6 +57,16 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()')
   next()
 })
+// Cost and abuse caps per client per minute: /api/ask spends an LLM call and the
+// write routes take a payload from anyone, so they are tighter than plain reads.
+app.use('/api/ask', rateLimit({ name: 'ask', max: 10 }))
+app.use('/api/crime/ask', rateLimit({ name: 'crime-ask', max: 10 }))
+app.use('/api/threat-score-report', rateLimit({ name: 'score-report', max: 20 }))
+app.use('/api/pins/locate', rateLimit({ name: 'pins-locate', max: 20 }))
+app.use('/api/geocode', rateLimit({ name: 'geocode', max: 30 }))
+app.use('/api/proxy-video', rateLimit({ name: 'proxy-video', max: 60 }))
+app.use('/api/stream/proxy', rateLimit({ name: 'stream-proxy', max: 60 }))
+app.use('/api', rateLimit({ name: 'api', max: 120 }))
 app.use('/api', apiRouter)
 
 app.get('/', (req, res) => {
@@ -76,9 +116,10 @@ app.get('/', (req, res) => {
   })
 })
 
-/** Liveness for Render Free keepalive + browsers. Intentionally unrestricted
- *  (no express-rate-limit in this app). Edge HTTP 429s come from Render/CF on
- *  *.onrender.com during cold spin-up — see .github/workflows/api-keepalive.yml. */
+/** Liveness for Render Free keepalive + browsers. Deliberately outside the /api
+ *  limiter, because a keepalive ping is the one call that must always pass.
+ *  Edge HTTP 429s come from Render/CF on *.onrender.com during cold spin-up —
+ *  see .github/workflows/api-keepalive.yml. */
 app.get('/health', (req, res) => {
   res.set('Cache-Control', 'no-store')
   res.json({ ok: true })

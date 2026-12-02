@@ -42,6 +42,10 @@ function writeLocal(rows) {
 }
 
 export function isSiteAdmin(user) {
+  // The rules decide this with the `admin` claim the admin worker sets; this is
+  // the same answer for the interface, with the verified owner email as the
+  // fallback until the claim reaches the token.
+  if (user?.isAdmin === true) return true
   return String(user?.email || '').toLowerCase() === ADMIN_EMAIL
 }
 
@@ -74,6 +78,9 @@ export function subscribeCommunityPins(cb) {
 export async function createCommunityPin(input) {
   const ownerUid = input?.ownerUid
   if (!ownerUid) return { ok: false, error: 'Sign in to pin to the community map.' }
+  if (getAccountsFirebase()?.auth?.currentUser?.isAnonymous) {
+    return { ok: false, error: 'Guest accounts can read the community map. Sign in with an email to pin.' }
+  }
   if (await isUserBanned(ownerUid)) return { ok: false, error: 'This account is banned from pinning.' }
   const geometry = input?.geometry
   if (!geometry || !geometry.type) return { ok: false, error: 'That pin needs a place on the map.' }

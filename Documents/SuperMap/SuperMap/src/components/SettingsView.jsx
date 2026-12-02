@@ -23,10 +23,20 @@ const TAB_LABELS = {
 }
 
 const CONFIG_WRITE_TOKEN_KEY = 'supermap_configWriteToken'
+const CONFIG_WRITE_TOKEN_SESSION_KEY = 'supermap_configWriteToken.session'
 
 function readConfigWriteToken() {
   try {
-    return String(localStorage.getItem(CONFIG_WRITE_TOKEN_KEY) || '')
+    // Session memory, not localStorage: the token dies with the tab, and a script
+    // running in this origin cannot read it back from storage on a later visit.
+    const live = String(sessionStorage.getItem(CONFIG_WRITE_TOKEN_SESSION_KEY) || '')
+    if (live) return live
+    const legacy = String(localStorage.getItem(CONFIG_WRITE_TOKEN_KEY) || '')
+    if (legacy) {
+      sessionStorage.setItem(CONFIG_WRITE_TOKEN_SESSION_KEY, legacy)
+      localStorage.removeItem(CONFIG_WRITE_TOKEN_KEY)
+    }
+    return legacy
   } catch {
     return ''
   }

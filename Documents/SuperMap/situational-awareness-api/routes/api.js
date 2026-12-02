@@ -2836,7 +2836,9 @@ router.post('/threat-score-report', (req, res) => {
 router.post('/ask', async (req, res) => {
   try {
     const siteAsk = require('../services/siteAsk')
-    const question = req.body?.question ?? req.body?.q ?? ''
+    // A question is a sentence, not a document: the cap keeps one LLM call cheap.
+    const question = String(req.body?.question ?? req.body?.q ?? '').trim().slice(0, 500)
+    if (!question) return res.status(400).json({ error: 'Ask a question first.' })
     const result = await siteAsk.askSite(question)
     return res.json({ data: result })
   } catch (err) {

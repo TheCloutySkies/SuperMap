@@ -155,7 +155,11 @@ export default function BulletinBoardView() {
   }, [threads])
 
   function requireUser() {
-    if (user) return true
+    if (user && user.anonymous !== true) return true
+    if (user) {
+      setError('Guest accounts can read the board. Sign in with an email to post.')
+      return false
+    }
     setOverlay('auth')
     return false
   }

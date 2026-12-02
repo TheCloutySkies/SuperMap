@@ -76,6 +76,17 @@ function db() {
   return getAccountsFirebase()?.db || null
 }
 
+/**
+ * A guest account is an anonymous sign-in: it reads the public surfaces but has
+ * no account behind it, so posting needs a real one. The rules refuse the write
+ * either way; this turns the refusal into a sentence the reader can act on.
+ */
+function guestRefusal(user) {
+  if (!user?.uid) return 'Sign in first.'
+  if (user.anonymous === true) return 'Guest accounts can read. Sign in with an email to post.'
+  return null
+}
+
 async function banMessage(userUid) {
   const firestore = db()
   if (!firestore || !userUid) return null
@@ -239,35 +250,20 @@ export async function openDirectConversation({ from, to }) {
 }
 
 export async function ensureStarterBoards() {
-  const firestore = db()
-  if (!firestore) {
-    const store = readStore()
-    const ids = new Set(store.boards.map((board) => board.id))
-    let changed = false
-    for (const board of STARTER_BOARDS) {
-      if (!ids.has(board.id)) {
-        store.boards.push({ ...board, threadCount: 0, createdAtMs: 0, createdBy: 'starter' })
-        changed = true
-      }
-    }
-    if (changed) writeStore(store)
-    return
-  }
+  // The starter boards are seeded by scripts/seed-starter-boards.mjs with the
+  // Admin SDK. A browser used to write them, which meant any signed-in account
+  // could create a board claiming createdBy 'starter'; this keeps the local copy
+  // in step for a browser with no account database.
+  const store = readStore()
+  const ids = new Set(store.boards.map((board) => board.id))
+  let changed = false
   for (const board of STARTER_BOARDS) {
-    const ref = doc(firestore, 'boards', board.id)
-    const snap = await getDoc(ref)
-    if (!snap.exists()) {
-      try {
-        await setDoc(ref, {
-          ...board,
-          threadCount: 0,
-          createdAtMs: Date.now(),
-          createdBy: 'starter',
-          createdAt: serverTimestamp(),
-        })
-      } catch { /* unsigned visitors cannot seed boards */ }
+    if (!ids.has(board.id)) {
+      store.boards.push({ ...board, threadCount: 0, createdAtMs: 0, createdBy: 'starter' })
+      changed = true
     }
   }
+  if (changed) writeStore(store)
 }
 
 export function subscribeBoards(cb) {
@@ -355,6 +351,8 @@ export async function loadUserProfile(uid) {
 }
 
 export async function createBoard({ name, description, emoji, author }) {
+  const guest = guestRefusal(author)
+  if (guest) return { ok: false, error: guest }
   const blocked = await banMessage(author?.uid)
   if (blocked) return { ok: false, error: blocked }
   const board = {
@@ -379,6 +377,8 @@ export async function createBoard({ name, description, emoji, author }) {
 }
 
 export async function createThread({ boardId, title, body, author }) {
+  const guest = guestRefusal(author)
+  if (guest) return { ok: false, error: guest }
   const blocked = await banMessage(author?.uid)
   if (blocked) return { ok: false, error: blocked }
   const now = Date.now()
@@ -443,6 +443,8 @@ export async function createThread({ boardId, title, body, author }) {
 }
 
 export async function addThreadPost({ thread, body, author }) {
+  const guest = guestRefusal(author)
+  if (guest) return { ok: false, error: guest }
   const blocked = await banMessage(author?.uid)
   if (blocked) return { ok: false, error: blocked }
   const text = String(body || '').trim().slice(0, 6000)
@@ -486,7 +488,7 @@ export async function addThreadPost({ thread, body, author }) {
     lastAuthorName: post.authorName,
     lastAuthorUid: author.uid,
     lastEmoji: post.authorEmoji,
-  })
+  }).catch(() => {})
   await updateDoc(doc(firestore, 'boards', thread.boardId), {
     lastPostAtMs: now,
     lastAuthorName: post.authorName,
@@ -531,6 +533,8 @@ export function subscribeProfilePosts(ownerUid, cb) {
 }
 
 export async function createProfilePost(author, item) {
+  const guest = guestRefusal(author)
+  if (guest) return { ok: false, error: guest }
   const blocked = await banMessage(author?.uid)
   if (blocked) return { ok: false, error: blocked }
   const thought = item.type === 'thought'
@@ -843,6 +847,8 @@ export function subscribeTyping(conversationIdValue, cb) {
 }
 
 export async function fileReport({ reporter, reason, note, item, suggestedScore }) {
+  const guest = guestRefusal(reporter)
+  if (guest) return { ok: false, error: guest }
   const report = {
     id: uid(),
     reporterUid: reporter.uid,

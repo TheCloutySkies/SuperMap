@@ -1,0 +1,38 @@
+# The Firestore rules decide what one account may read and change, so a change to
+# them has to be proven against the emulator before it is deployed.
+name: Firestore rules tests
+
+on:
+  push:
+    paths:
+      - 'Documents/SuperMap/SuperMap/firestore.rules'
+      - 'Documents/SuperMap/SuperMap/firebase.json'
+      - 'Documents/SuperMap/SuperMap/tests/rules/**'
+      - '.github/workflows/rules-tests.yml'
+  pull_request:
+    paths:
+      - 'Documents/SuperMap/SuperMap/firestore.rules'
+      - 'Documents/SuperMap/SuperMap/firebase.json'
+      - 'Documents/SuperMap/SuperMap/tests/rules/**'
+      - '.github/workflows/rules-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the rules test dependencies
+        working-directory: Documents/SuperMap/SuperMap/tests/rules
+        run: npm install --no-audit --no-fund
+      - name: Run the rules tests
+        working-directory: Documents/SuperMap/SuperMap
+        # firebase-tools 14 and later need Java 21; the runner and this Mac have 17.
+        run: npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-supermap-rules "node --test tests/rules/rules.test.mjs"

@@ -3,13 +3,20 @@ service firebase.storage {
   match /b/{bucket}/o {
     // A chat photo is readable and deletable only by the two members, and the
     // membership is stamped into the object's own metadata: Storage rules cannot
-    // read Firestore and have no split(), so the uids are two fields.
+    // read Firestore and have no split(), so the uids are two fields. Both must
+    // be present and different, so an upload cannot name one victim account and
+    // nobody else.
     match /chat_media/{conversationId}/{fileName} {
       allow read: if request.auth != null && (
         request.auth.uid == resource.metadata.memberA
         || request.auth.uid == resource.metadata.memberB
       );
       allow create: if request.auth != null
+        && request.resource.metadata.memberA is string
+        && request.resource.metadata.memberB is string
+        && request.resource.metadata.memberA.size() > 0
+        && request.resource.metadata.memberB.size() > 0
+        && request.resource.metadata.memberA != request.resource.metadata.memberB
         && (
           request.auth.uid == request.resource.metadata.memberA
           || request.auth.uid == request.resource.metadata.memberB

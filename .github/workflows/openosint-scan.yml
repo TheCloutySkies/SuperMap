@@ -10,6 +10,13 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+  # A change to the worker runs it once, so a broken answer shows up now rather
+  # than on some later tick of a schedule GitHub is free to delay.
+  push:
+    paths:
+      - '.github/workflows/openosint-scan.yml'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/openosint-scan.mjs'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/openosint-map.mjs'
 
 permissions:
   contents: read

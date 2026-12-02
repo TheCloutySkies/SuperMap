@@ -224,9 +224,18 @@
 }
 .xp-window-body .operations-home .op-panel-body,
 .dashboard-window .operations-home .op-panel-body {
-  flex: none;
-  overflow: visible;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
   padding: 10px;
+}
+/* The corner buttons sit over the head's right end, so the head keeps a
+   gutter for them: the title and its meta stopped under the grip. */
+@media (min-width: 901px) {
+  .xp-window-body .operations-home .op-panel-head,
+  .dashboard-window .operations-home .op-panel-head { padding-right: 92px; }
+  .xp-window-body .operations-home .op-grid,
+  .dashboard-window .operations-home .op-grid { grid-auto-rows: minmax(0, auto); }
 }
 .xp-window-body .operations-home .op-panel[data-panel-id="map"],
 .dashboard-window .operations-home .op-panel[data-panel-id="map"] { min-height: 360px; }

@@ -52,6 +52,9 @@ export default function AccountWorkspace() {
           </p>
         </div>
         <span className="xp-spacer" />
+        {/* The way back to the desktop from here: the account window used to be
+            a sheet with no door out of it but Sign out and a reload. */}
+        <button type="button" onClick={() => navigate('/')}>Dashboard</button>
         <button type="button" onClick={account.signOutUser}>Sign out</button>
       </div>
       <menu role="tablist" className="xp-tabs" aria-label="Account sections">

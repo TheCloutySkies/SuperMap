@@ -191,7 +191,7 @@
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
-  z-index: 10000;
+  z-index: var(--z-toast);
   display: flex;
   gap: 12px;
   align-items: center;

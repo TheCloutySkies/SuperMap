@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { useNavigate } from 'react-router-dom'
 import XpBalloon from '../../components/xp/XpBalloon'
 import {
   GoogleAuthProvider,
@@ -40,8 +41,6 @@ import { readVaultLock, setVaultUnlocked } from './vaultLock'
 import { accountHandle, accountNumber, personHandle, personNumber } from './accountIdentity'
 import { getModeVisibility, setModeVisibility } from './menuCatalog'
 import { deleteOwnedContent, subscribeConversations } from './socialData'
-import { usePhoneShell } from '../../lib/layoutPref'
-import AccountWorkspace from './AccountWorkspace'
 import PublicProfile from './PublicProfile'
 import './accounts.css'
 
@@ -215,6 +214,7 @@ export function onOpenPlaceRequest(callback) {
 }
 
 export function AccountsProvider({ children }) {
+  const navigate = useNavigate()
   const [local, setLocal] = useState(readLocal)
   const [user, setUser] = useState(() => (firebaseReady ? null : readLocal().user))
   const [authReady, setAuthReady] = useState(!firebaseReady)
@@ -344,7 +344,7 @@ export function AccountsProvider({ children }) {
     getRedirectResult(f.auth)
       .then((result) => {
         if (cancelled || !result?.user) return
-        setOverlay('workspace')
+        setOverlay(null)
         showToast({ tone: 'success', message: 'Signed in with Google' })
       })
       .catch((error) => {
@@ -376,7 +376,7 @@ export function AccountsProvider({ children }) {
   const openLocalUser = useCallback((profile) => {
     setLocal((current) => ({ ...current, user: profile }))
     setUser(profile)
-    setOverlay('workspace')
+    setOverlay(null)
   }, [])
 
   const signUpEmail = useCallback(async (email, password, displayName) => {
@@ -387,7 +387,7 @@ export function AccountsProvider({ children }) {
       const profile = { uid: localUid, email, displayName: name, handle: accountHandle(localUid), accountNumber: accountNumber(localUid), photoURL: null, provider: 'password', local: true }
       setLocal((current) => ({ ...current, account: profile, user: profile }))
       setUser(profile)
-      setOverlay('workspace')
+      setOverlay(null)
       showToast({ tone: 'info', message: 'Account saved on this device.' })
       return { ok: true }
     }
@@ -405,7 +405,7 @@ export function AccountsProvider({ children }) {
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
       }, { merge: true })
-      setOverlay('workspace')
+      setOverlay(null)
       return { ok: true }
     } catch (error) {
       return { ok: false, error: friendlyAuthError(error) }
@@ -431,7 +431,7 @@ export function AccountsProvider({ children }) {
     }
     try {
       await signInWithEmailAndPassword(f.auth, email, password)
-      setOverlay('workspace')
+      setOverlay(null)
       return { ok: true }
     } catch (error) {
       return { ok: false, error: friendlyAuthError(error) }
@@ -449,7 +449,7 @@ export function AccountsProvider({ children }) {
         return { ok: true }
       }
       await signInWithPopup(f.auth, provider)
-      setOverlay('workspace')
+      setOverlay(null)
       return { ok: true }
     } catch (error) {
       return { ok: false, error: friendlyAuthError(error) }
@@ -463,7 +463,7 @@ export function AccountsProvider({ children }) {
       const profile = { uid: localUid, email: null, displayName: 'Anonymous', handle: accountHandle(localUid), accountNumber: accountNumber(localUid), emoji: '🎭', discoverable: false, anonymous: true, provider: 'anonymous', local: true }
       setLocal((current) => ({ ...current, account: profile, user: profile }))
       setUser(profile)
-      setOverlay('workspace')
+      setOverlay(null)
       return { ok: true }
     }
     try {
@@ -482,7 +482,7 @@ export function AccountsProvider({ children }) {
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
       }, { merge: true })
-      setOverlay('workspace')
+      setOverlay(null)
       return { ok: true }
     } catch (error) {
       return { ok: false, error: friendlyAuthError(error) }
@@ -605,8 +605,12 @@ export function AccountsProvider({ children }) {
   const openMessages = useCallback((person) => {
     setMessageDraft(person || null)
     setWorkspaceTab('messages')
-    setOverlay('workspace')
-  }, [])
+    // Messages is a section of the Accounts window, so the window is what opens.
+    // A full-screen copy of it painted over the page and took the Start click,
+    // which is what made a signed-in visitor look stuck until a reload.
+    setOverlay(null)
+    navigate('/accounts')
+  }, [navigate])
 
   useEffect(() => {
     const onOpen = (event) => {
@@ -952,15 +956,7 @@ export function SaveMapRecipeButton(props) {
 }
 
 export function AccountsOverlay() {
-  const { overlay, setOverlay, publicProfile, closePublicProfile, toast, setToast } = useSuperMapAccount()
-  const phone = usePhoneShell()
-
-  // On a phone the Account tab already is the workspace, so a full-screen copy
-  // of it drew the page twice right after signing in. Close it and let the tab
-  // be the page; the sign-in card still opens as a sheet from other screens.
-  useEffect(() => {
-    if (phone && overlay === 'workspace') setOverlay(null)
-  }, [phone, overlay, setOverlay])
+  const { overlay, publicProfile, closePublicProfile, toast, setToast } = useSuperMapAccount()
 
   // 'auth:signup' is the one door that asks for the create form; 'auth' is
   // every door labelled "Sign in".
@@ -974,7 +970,6 @@ export function AccountsOverlay() {
         // one it mounted with.
         <AuthModal key={overlay} initialMode={overlay === 'auth:signup' ? 'signup' : 'signin'} />
       ) : null}
-      {overlay === 'workspace' && !phone ? <AccountWorkspace /> : null}
       {publicProfile ? <PublicProfile seed={publicProfile} onClose={closePublicProfile} /> : null}
       <XpBalloon toast={toast} onClose={() => setToast(null)} />
     </>
@@ -983,9 +978,28 @@ export function AccountsOverlay() {
 
 function AuthModal({ initialMode }) {
   const { setOverlay } = useSuperMapAccount()
+  const close = useCallback(() => setOverlay(null), [setOverlay])
+
+  // The card is a sheet, so a click outside it and Escape close it, as they do
+  // on a public profile. A sheet that only its own button could dismiss already
+  // held the page: the Start menu opens under it, so the click landed on the
+  // scrim and Start looked broken.
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [close])
+
   return (
-    <div className="sm-modal-scrim" role="dialog" aria-modal="true">
-      <AuthPanel initialMode={initialMode} onClose={() => setOverlay(null)} />
+    <div
+      className="sm-modal-scrim"
+      role="dialog"
+      aria-modal="true"
+      onClick={(event) => { if (event.target === event.currentTarget) close() }}
+    >
+      <AuthPanel initialMode={initialMode} onClose={close} />
     </div>
   )
 }

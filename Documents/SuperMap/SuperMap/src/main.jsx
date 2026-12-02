@@ -19,13 +19,15 @@ wakeApiEarly()
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
-      <AccountsProvider>
-        <BrowserRouter>
+      {/* The router is the outer shell: the accounts provider takes the visitor
+          to the Accounts window itself, so it needs the router's navigate. */}
+      <BrowserRouter>
+        <AccountsProvider>
           <App />
           {/* Inside the router: the accounts overlay and the messenger use router hooks. */}
           <AccountsOverlay />
-        </BrowserRouter>
-      </AccountsProvider>
+        </AccountsProvider>
+      </BrowserRouter>
       <Analytics />
     </ErrorBoundary>
   </StrictMode>,

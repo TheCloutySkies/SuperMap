@@ -16,9 +16,14 @@
   --xp-tray-1: #1290e9;
   --xp-tray-2: #0c59b9;
   --z-window: 10;
-  --z-taskbar: 100;
-  --z-start: 110;
-  --z-balloon: 120;
+  /* The shell sits above the account sheets, which run from 9995 to 9998. At 100
+     the taskbar and the Start menu painted under an open sign-in card, so the card
+     took the Start click and the page looked stuck until a reload. Nothing an app
+     opens may cover the shell, and a toast still reads above the balloon. */
+  --z-taskbar: 20000;
+  --z-start: 20100;
+  --z-balloon: 20200;
+  --z-toast: 20300;
   --z-dialog: 130;
   --xp-font: Tahoma, "Segoe UI", sans-serif;
 }
@@ -30,13 +35,13 @@ body {
   margin: 0;
   background: #3a6ea5;
 }
+/* The desktop behind the icons. The backdrop paints it; this near-black base is
+   what shows for the frame before it does, so the desktop never flashes. */
 .xp-desktop {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background:
-    radial-gradient(140% 70% at 50% 68%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
-    linear-gradient(#3a6ea5 0%, #4a7fb5 42%, #7fb2e5 62%, #79a845 62.5%, #5a8f3c 100%);
+  background: #050806;
 }
 
 /* ── the app is one maximised window ─────────────────────── */

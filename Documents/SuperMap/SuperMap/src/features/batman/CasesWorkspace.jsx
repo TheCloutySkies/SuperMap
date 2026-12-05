@@ -1,7 +1,10 @@
 /**
  * The investigation workbench: one case document seen as a board, a timeline,
- * an evidence list, a report and a desk answer. This was BatmanView before the
- * Overview was added; it is mounted unchanged inside the two-view shell.
+ * an evidence list, a report and a desk answer.
+ *
+ * `embedded` mounts it as the lower half of Investigate, so a finding is filed
+ * without leaving that page and no case has to be named first: what is typed
+ * then is a draft in this browser until it is saved to the account.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useSuperMapAccount } from '../accounts/SuperMapAccounts'
@@ -18,14 +21,19 @@ import {
   nodeOf,
 } from './caseModel'
 import {
+  claimDraft,
+  clearDraft,
   createCase,
   fetchCase,
   persistCase,
+  readDraft,
   removeCase,
   requestAddToCase,
+  saveDraft,
   scheduleSave,
   setVisibility,
   shareUrl,
+  startDraft,
   subscribeCases,
 } from './caseStore'
 import { CASE_TAB_EVENT } from './tourSteps'
@@ -50,6 +58,9 @@ const TABS = [
   { id: 'ai', label: 'AI' },
 ]
 
+/** How long a draft can sit unsaved before the workbench says so once. */
+const DRAFT_REMINDER_MS = 10 * 60 * 1000
+
 function download(filename, text, mime = 'text/plain') {
   try {
     const url = URL.createObjectURL(new Blob([text], { type: mime }))
@@ -69,12 +80,14 @@ function stamp(ms) {
   return new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export default function CasesWorkspace() {
+export default function CasesWorkspace({ embedded = false, onGoCases }) {
   const { user } = useSuperMapAccount()
   const ownerUid = user?.uid || 'local'
   const [cases, setCases] = useState([])
   const [pickedId, setPickedId] = useState(null)
-  const [caseDoc, setCaseDoc] = useState(null)
+  const [openedCase, setOpenedCase] = useState(null)
+  const [draft, setDraft] = useState(() => (embedded ? readDraft() : null))
+  const [busy, setBusy] = useState(false)
   const [tab, setTab] = useState('board')
   const [selectedId, setSelectedId] = useState(null)
   const [status, setStatus] = useState('')
@@ -97,14 +110,29 @@ export default function CasesWorkspace() {
 
   // The open case is derived, not stored: the first case is open until one is picked.
   const caseId = pickedId || cases[0]?.id || null
+  // A draft is a case that is not saved yet, so it wins over the open case.
+  const caseDoc = draft || openedCase
+  const drafting = Boolean(draft)
 
   useEffect(() => {
+    if (drafting) return undefined
     let alive = true
     fetchCase(caseId).then((doc) => {
-      if (alive) setCaseDoc(doc || null)
+      if (alive) setOpenedCase(doc || null)
     })
     return () => { alive = false }
-  }, [caseId])
+  }, [caseId, drafting])
+
+  // Ten minutes of a draft is one reload from gone, so it says so once.
+  const draftStartedAt = draft?.startedAtMs || 0
+  useEffect(() => {
+    if (!draftStartedAt) return undefined
+    const remaining = Math.max(0, DRAFT_REMINDER_MS - (Date.now() - draftStartedAt))
+    const timer = setTimeout(() => {
+      setStatus('This investigation is only in this browser. Save it to your account to keep it.')
+    }, remaining)
+    return () => clearTimeout(timer)
+  }, [draftStartedAt])
 
   const selected = useMemo(
     () => (caseDoc?.nodes || []).find((node) => node.id === selectedId) || null,
@@ -115,9 +143,25 @@ export default function CasesWorkspace() {
   const byId = new Map(nodes.map((node) => [node.id, node]))
 
   const patch = (updater, { debounce = false } = {}) => {
-    setCaseDoc((prev) => {
+    const apply = (prev) => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater })
+    // A draft is written to this browser only; a case is written to the account.
+    if (draft) {
+      const next = apply(draft)
+      saveDraft(next)
+      setDraft(next)
+      return
+    }
+    if (!openedCase) {
+      if (!embedded) return
+      const started = apply(startDraft({ title: newTitle.trim() }))
+      saveDraft(started)
+      setDraft(started)
+      setStatus('A draft in this browser. Save it to your account to keep it.')
+      return
+    }
+    setOpenedCase((prev) => {
       if (!prev) return prev
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }
+      const next = apply(prev)
       if (debounce) {
         scheduleSave(next)
       } else {
@@ -183,8 +227,42 @@ export default function CasesWorkspace() {
     patch((prev) => ({ ...prev, edges: [...(prev.edges || []), edge] }))
   }
 
+  function startInvestigation() {
+    const started = startDraft({ title: newTitle.trim() })
+    saveDraft(started)
+    setDraft(started)
+    setSelectedId(null)
+    setTab('board')
+    setStatus('A draft in this browser. Save it to your account to keep it.')
+  }
+
+  async function onSaveDraft() {
+    if (!draft || busy) return
+    setBusy(true)
+    const result = await claimDraft(ownerUid, draft.title)
+    setBusy(false)
+    if (!result.ok) {
+      setStatus(result.error || 'Could not save the case.')
+      return
+    }
+    setDraft(null)
+    setPickedId(result.caseDoc.id)
+    setStatus('Saved to your account.')
+  }
+
+  function onDiscardDraft() {
+    clearDraft()
+    setDraft(null)
+    setSelectedId(null)
+    setStatus('The draft was discarded.')
+  }
+
   async function onCreateCase(event) {
     event.preventDefault()
+    if (draft) {
+      setStatus('Save or discard the draft before opening another case.')
+      return
+    }
     const title = newTitle.trim()
     if (!title) return
     const created = await createCase({ ownerUid, title })
@@ -204,7 +282,7 @@ export default function CasesWorkspace() {
       setStatus(result.error || 'Could not delete the case.')
       return
     }
-    setCaseDoc(null)
+    setOpenedCase(null)
     setPickedId(null)
   }
 
@@ -216,24 +294,28 @@ export default function CasesWorkspace() {
       setStatus(result.error || 'Could not change sharing.')
       return
     }
-    setCaseDoc(result.caseDoc)
+    setOpenedCase(result.caseDoc)
     setStatus(visible ? 'Read-only link on. Anyone with the link can read this case.' : 'Private again.')
   }
 
   return (
-    <>
+    <section className={embedded ? 'batman-workbench' : undefined}>
       <header className="batman-head">
-        <div className="batman-title">
-          <h2>Cases</h2>
-          <p>Build the picture: connect what you found, keep the sources, write the report.</p>
-        </div>
+        {embedded ? null : (
+          <div className="batman-title">
+            <h2>Cases</h2>
+            <p>Build the picture: connect what you found, keep the sources, write the report.</p>
+          </div>
+        )}
         <div className="batman-head-tools" data-tour="case-new">
           <select
-            value={pickedId || ''}
+            value={draft ? '' : (pickedId || '')}
             onChange={(event) => { setPickedId(event.target.value || null); setSelectedId(null) }}
-            aria-label="Open a case"
+            aria-label={draft ? 'A draft is open' : 'Open a case'}
+            title={draft ? 'Save or discard the draft first.' : undefined}
+            disabled={Boolean(draft)}
           >
-            <option value="">{cases.length ? 'Pick a case' : 'No cases yet'}</option>
+            <option value="">{draft ? 'Draft — not saved' : cases.length ? 'Pick a case' : 'No cases yet'}</option>
             {cases.map((row) => (
               <option key={row.id} value={row.id}>{row.title || 'Untitled case'}</option>
             ))}
@@ -250,17 +332,45 @@ export default function CasesWorkspace() {
         </div>
       </header>
 
+      {draft ? (
+        <div className="batman-draft-bar">
+          <span className="batman-draft-flag">Not saved yet</span>
+          <input
+            className="batman-case-title"
+            value={draft.title || ''}
+            onChange={(event) => patch({ title: event.target.value.slice(0, 120) })}
+            placeholder="Name this investigation"
+            aria-label="Draft investigation name"
+          />
+          <span className="batman-counts">{nodes.length} items · {edges.length} links</span>
+          <div className="batman-bar-actions">
+            <button type="button" className="batman-btn" onClick={onSaveDraft} disabled={busy}>
+              {busy ? 'Saving…' : 'Save to my account'}
+            </button>
+            <button type="button" className="batman-btn batman-btn-ghost" onClick={onDiscardDraft} disabled={busy}>
+              Discard
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {!caseDoc ? (
         <section className="batman-empty">
-          <h3>No case open</h3>
+          <h3>{embedded ? 'Start an investigation' : 'No case open'}</h3>
           <p>
-            A case holds the people, articles, posts, places and tracks around one question, the links
-            between them, a timeline and a report. Create one above, or send evidence from anywhere in
-            Batman Mode with <b>Add to case</b>.
+            {embedded
+              ? 'Add a finding and it is held as a draft in this browser until you save it to your account. A case holds the people, articles, posts, places and tracks around one question, the links between them, a timeline and a report.'
+              : 'A case holds the people, articles, posts, places and tracks around one question, the links between them, a timeline and a report. Create one above, or send evidence from anywhere in Batman Mode with Add to case.'}
           </p>
+          {embedded ? (
+            <button type="button" className="batman-btn" onClick={startInvestigation}>
+              Start an investigation
+            </button>
+          ) : null}
         </section>
       ) : (
         <>
+          {draft ? null : (
           <div className="batman-case-bar">
             <input
               className="batman-case-title"
@@ -279,6 +389,7 @@ export default function CasesWorkspace() {
               <button type="button" className="batman-btn batman-btn-ghost" onClick={onDeleteCase}>Delete</button>
             </div>
           </div>
+          )}
 
           {caseDoc.visibility === 'link' ? (
             <p className="batman-share">
@@ -573,6 +684,13 @@ export default function CasesWorkspace() {
           ) : null}
         </>
       )}
-    </>
+
+      {embedded ? (
+        <footer className="gm-console-foot">
+          <span>Nothing here is saved until you add it to a case. A draft stays in this browser.</span>
+          {onGoCases ? <button type="button" className="gm-btn" onClick={onGoCases}>Open Cases</button> : null}
+        </footer>
+      ) : null}
+    </section>
   )
 }

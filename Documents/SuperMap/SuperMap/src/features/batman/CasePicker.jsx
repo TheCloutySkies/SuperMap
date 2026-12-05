@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSuperMapAccount } from '../accounts/SuperMapAccounts'
-import { createCase, fetchCase, persistCase, subscribeCases } from './caseStore'
+import { createCase, fetchCase, persistCase, readDraft, saveDraft, subscribeCases } from './caseStore'
 import { cleanItemForNode, nodeFromItem, NODE_KINDS } from './caseModel'
 import KindIcon from './kindIcons'
 import './batman.css'
@@ -20,6 +20,7 @@ export default function CasePickerHost() {
   const { user } = useSuperMapAccount()
   const [item, setItem] = useState(null)
   const [cases, setCases] = useState([])
+  const [draft, setDraft] = useState(() => readDraft())
   const [title, setTitle] = useState('')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,6 +31,7 @@ export default function CasePickerHost() {
       if (!next) return
       setItem(next)
       setStatus('')
+      setDraft(readDraft())
       const nextItems = itemList(next)
       setTitle(String(nextItems.length > 1 ? `${nextItems.length} findings` : (nextItems[0]?.title || nextItems[0]?.name || '')).slice(0, 80))
     }
@@ -79,6 +81,37 @@ export default function CasePickerHost() {
     setItem(null)
   }
 
+  /**
+   * The draft on Investigate is a case that has no name yet, so an item goes
+   * there first when one is open: filing it elsewhere would leave the draft
+   * behind with no sign that the finding went somewhere else.
+   */
+  async function appendToDraft() {
+    const current = readDraft()
+    if (!current) {
+      setStatus('There is no draft in progress.')
+      return
+    }
+    setBusy(true)
+    const existing = new Set((current.nodes || []).map((node) => `${node.kind}:${node.title}`))
+    const newNodes = []
+    for (const entry of itemList(item)) {
+      const node = nodeFromItem(entry)
+      const key = `${node.kind}:${node.title}`
+      if (existing.has(key)) continue
+      existing.add(key)
+      newNodes.push(node)
+    }
+    if (!newNodes.length) {
+      setBusy(false)
+      setStatus('Those items are already in the draft.')
+      return
+    }
+    saveDraft({ ...current, nodes: [...(current.nodes || []), ...newNodes] })
+    setBusy(false)
+    setItem(null)
+  }
+
   async function pick(caseId) {
     setBusy(true)
     setStatus('')
@@ -122,6 +155,16 @@ export default function CasePickerHost() {
             ? `${items.length} findings selected`
             : String(first.title || first.name || 'Untitled').slice(0, 120)}
         </p>
+
+        {draft ? (
+          <button type="button" className="batman-draft-pick" onClick={appendToDraft} disabled={busy}>
+            <strong>The investigation in progress</strong>
+            <em>
+              {draft.title || 'Not saved yet'} · {(draft.nodes || []).length} item
+              {(draft.nodes || []).length === 1 ? '' : 's'}
+            </em>
+          </button>
+        ) : null}
 
         <form
           className="batman-new-case"

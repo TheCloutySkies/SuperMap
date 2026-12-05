@@ -327,3 +327,44 @@
   flex: 0 0 auto; color: var(--gm-faint); font-family: var(--gm-mono); font-size: 10px;
 }
 .batman-mode .batman-person-links a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Investigate holds the case workbench, so a finding is filed in place. */
+.batman-mode .batman-workbench {
+  display: flex; flex-direction: column; border-top: 1px solid var(--gm-border);
+}
+.batman-mode .batman-workbench .batman-head { background: var(--gm-bg); }
+.batman-mode .batman-workbench .batman-empty {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+.batman-mode .batman-workbench .batman-empty p { margin: 0; max-width: 72ch; line-height: 1.6; }
+.batman-mode .batman-workbench .batman-empty .batman-btn { color: var(--gm-ink); }
+
+/* A draft is a case that is not saved yet, so its bar says exactly that. */
+.batman-mode .batman-draft-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 9px 16px; background: var(--gm-surface); border-bottom: 1px solid var(--gm-border);
+}
+.batman-mode .batman-draft-flag {
+  border: 1px solid var(--gm-alert); border-radius: var(--gm-radius); padding: 2px 7px;
+  color: var(--gm-alert); font-family: var(--gm-mono); font-size: 10px; text-transform: uppercase;
+}
+.batman-mode .batman-draft-pick {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; margin-bottom: 10px;
+  padding: 9px 10px; text-align: left; cursor: pointer; font: inherit;
+  border: 1px dashed var(--gm-alert); border-radius: var(--gm-radius); background: transparent;
+}
+.batman-mode .batman-draft-pick:hover { background: var(--gm-surface-2); }
+.batman-mode .batman-draft-pick strong { color: var(--gm-ink); font-size: 12px; }
+.batman-mode .batman-draft-pick em { color: var(--gm-dim); font-size: 11px; font-style: normal; }
+
+/* The dossier "Read this person" returns: the filed fields, read back. */
+.batman-mode .batman-person-dossier {
+  display: flex; flex-direction: column; gap: 6px;
+  border-top: 1px solid var(--gm-border); padding-top: 8px;
+}
+.batman-mode .batman-person-dossier p { margin: 0; font-size: 11px; line-height: 1.55; color: var(--gm-ink); }
+.batman-mode .batman-person-gaps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.batman-mode .batman-person-gaps li::before { content: 'Not known: '; color: var(--gm-faint); }
+.batman-mode .batman-person-gaps li { color: var(--gm-alert); font-size: 11px; }
+.batman-mode .batman-person-source { color: var(--gm-dim) !important; font-family: var(--gm-mono); font-size: 10px; }
+.batman-mode .batman-person-read { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

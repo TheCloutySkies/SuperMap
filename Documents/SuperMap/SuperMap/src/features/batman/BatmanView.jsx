@@ -22,7 +22,7 @@ import './overview/overview.css'
 const VIEW_KEY = 'supermap.batman.view.v1'
 
 /** The tab strip says words; the view id and the stored order stay lowercase. */
-const VIEW_LABELS = { overview: 'Overview', cases: 'Cases', reports: 'Reports' }
+const VIEW_LABELS = { overview: 'Investigate', cases: 'Cases', reports: 'Reports' }
 
 function savedView() {
   try {
@@ -47,7 +47,7 @@ export default function BatmanView({ view }) {
   const choose = useCallback((next) => {
     setTab(next)
     try { localStorage.setItem(VIEW_KEY, next) } catch { /* private mode */ }
-    navigate(next === 'cases' ? '/batman/cases' : next === 'reports' ? '/batman/reports' : '/batman/overview')
+    navigate(next === 'cases' ? '/batman/cases' : next === 'reports' ? '/batman/reports' : '/batman/investigate')
   }, [navigate])
 
   return (

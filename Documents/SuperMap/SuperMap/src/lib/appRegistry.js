@@ -62,7 +62,7 @@ export const DOORS = Object.freeze([
   { id: 'live-webcams', title: 'Live webcams', path: '/maps/webcams', aliases: [], mode: APP_MODES.MAPS },
   { id: 'print-map', title: 'Print map', path: '/maps/print', aliases: [], mode: APP_MODES.MAPS },
   { id: 'crime', title: 'Crime Intelligence', path: '/crime', aliases: [], mode: APP_MODES.CRIME },
-  { id: 'batman-overview', title: 'Batman Overview', path: '/batman/overview', aliases: ['/batman'], mode: APP_MODES.BATMAN },
+  { id: 'batman-overview', title: 'Investigate', path: '/batman/investigate', aliases: ['/batman', '/batman/overview'], mode: APP_MODES.BATMAN },
   { id: 'batman-cases', title: 'Cases', path: '/batman/cases', aliases: [], mode: APP_MODES.BATMAN },
   { id: 'batman-reports', title: 'Case reports', path: '/batman/reports', aliases: [], mode: APP_MODES.BATMAN },
   { id: 'thielbot', title: 'ThielBot Analysis', path: '/thielbot', aliases: ['/strategic', '/situation'], mode: APP_MODES.BATMAN },

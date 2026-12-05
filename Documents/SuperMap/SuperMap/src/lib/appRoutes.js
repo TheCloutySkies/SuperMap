@@ -46,7 +46,7 @@ const VIEW_TO_MAP_TOOL = Object.freeze({
 const VIEW_TO_PATH = Object.freeze({
   desktop: '/',
   ...Object.fromEntries(DOORS.map((door) => [door.id, door.path])),
-  [BATMAN_VIEW_ID]: '/batman/overview',
+  [BATMAN_VIEW_ID]: '/batman/investigate',
   [STRATEGIC_VIEW_ID]: '/thielbot', // the old desk id now opens ThielBot Analysis
   'crime-intel': '/crime',
   'crime-map': '/crime',
@@ -154,7 +154,7 @@ export function pathFromMode(mode) {
     case APP_MODES.CRIME:
       return '/crime'
     case APP_MODES.BATMAN:
-      return '/batman/overview'
+      return '/batman/investigate'
     case APP_MODES.FEEDS:
       return '/news'
     case APP_MODES.BULLETIN:

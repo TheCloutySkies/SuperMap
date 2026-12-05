@@ -278,3 +278,47 @@
 .batman-mode .gm-openosint-results li strong { display: block; color: var(--gm-ink); font-size: 11px; word-break: break-word; }
 .batman-mode .gm-openosint-results li em { display: block; color: var(--gm-dim); font-size: 10px; font-style: normal; word-break: break-word; }
 @media (max-width: 900px) { .batman-mode .gm-openosint-form { padding: 10px; } }
+
+/* The five ways in: a way in is a preset narrow, not a template. */
+.batman-mode .bm-start {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px 10px; border-bottom: 1px solid var(--gm-border); background: var(--gm-surface);
+}
+.batman-mode .bm-start-title { font-size: 13px; color: var(--gm-ink); }
+.batman-mode .bm-start-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.batman-mode .bm-start-card {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start;
+  padding: 10px 11px; text-align: left; cursor: pointer; font: inherit;
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius);
+  background: var(--gm-surface-2); color: var(--gm-dim);
+}
+.batman-mode .bm-start-card:hover { border-color: var(--gm-accent); }
+.batman-mode .bm-start-card.is-on { border-color: var(--gm-accent); box-shadow: inset 0 -2px 0 var(--gm-accent); }
+.batman-mode .bm-start-icon { display: inline-flex; color: var(--gm-accent); }
+.batman-mode .bm-start-card strong { color: var(--gm-ink); font-size: 12px; }
+.batman-mode .bm-start-text { font-size: 11px; line-height: 1.45; }
+.batman-mode .bm-start-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.batman-mode .bm-start-chips-label {
+  color: var(--gm-faint); font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+}
+.batman-mode .bm-start-chips button {
+  border: 1px solid var(--gm-border); background: transparent; color: var(--gm-ink);
+  border-radius: var(--gm-radius); padding: 3px 8px; cursor: pointer; font: inherit; font-size: 11px;
+}
+.batman-mode .bm-start-chips button:hover { border-color: var(--gm-accent); }
+.batman-mode .bm-start-hint { color: var(--gm-faint); font-size: 11px; }
+
+/* What the chosen way in reads, and the way back to all of it. */
+.batman-mode .gm-focus-note {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  margin: 0; padding: 7px 16px; border-bottom: 1px solid var(--gm-border);
+  background: var(--gm-surface); color: var(--gm-dim); font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .batman-mode .bm-start { padding: 12px 10px 8px; }
+  .batman-mode .bm-start-cards { grid-template-columns: 1fr; }
+  .batman-mode .bm-start-card { min-height: 44px; }
+  .batman-mode .bm-start-chips button { min-height: 32px; }
+  .batman-mode .gm-focus-note { padding: 8px 10px; }
+}

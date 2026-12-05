@@ -76,7 +76,7 @@ export default function ThielBotAnalysis({ embedded = false }) {
       navigate('/maps/osint')
       return
     }
-    navigate('/batman/overview')
+    navigate('/batman/investigate')
   }
 
   return (

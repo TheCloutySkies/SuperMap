@@ -39,7 +39,7 @@ const TABS = [
   { id: 'news', label: 'News', icon: 'news', path: '/news', views: ['news-feeds', 'recent-videos', 'osint-x', 'broadcasts'] },
   // Batman Mode opens where the desktop door opens (Overview) and holds every
   // view of the mode, so no Batman address lands on Home.
-  { id: 'cases', label: 'Batman Mode', icon: 'batman', path: '/batman/overview', views: ['batman-overview', 'batman-cases', 'batman-reports', 'batman', 'thielbot'] },
+  { id: 'cases', label: 'Batman Mode', icon: 'batman', path: '/batman/investigate', views: ['batman-overview', 'batman-cases', 'batman-reports', 'batman', 'thielbot'] },
   { id: 'account', label: 'Account', icon: 'accounts', path: '/accounts', views: ['accounts', 'settings', 'reports', 'search-results'] },
 ]
 

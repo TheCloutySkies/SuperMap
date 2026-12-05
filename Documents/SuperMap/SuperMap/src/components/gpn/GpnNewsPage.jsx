@@ -260,7 +260,7 @@ export default function GpnNewsPage({
           <span className="gpn-pipe" aria-hidden="true">|</span>
           <button type="button" className="gpn-link" onClick={() => navigate('/maps')}>Maps</button>
           <span className="gpn-pipe" aria-hidden="true">|</span>
-          <button type="button" className="gpn-link" onClick={() => navigate('/batman/overview')}>Batman</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/batman/investigate')}>Batman</button>
           <span className="gpn-pipe" aria-hidden="true">|</span>
           <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>Resources</button>
         </nav>
@@ -669,7 +669,7 @@ export default function GpnNewsPage({
         <p className="gpn-footer-links">
           <button type="button" className="gpn-link" onClick={() => navigate('/dashboard')}>GPN Homepage &gt;&gt;</button>
           <button type="button" className="gpn-link" onClick={() => navigate('/maps')}>Maps &gt;&gt;</button>
-          <button type="button" className="gpn-link" onClick={() => navigate('/batman/overview')}>Batman &gt;&gt;</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/batman/investigate')}>Batman &gt;&gt;</button>
         </p>
         <p className="gpn-footer-links">
           <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>About GPN</button>

@@ -1,7 +1,9 @@
 /**
- * Batman Mode Overview on a phone. A search field, object-type chips and
- * readable result cards — not the desktop's three-pane table squeezed down.
- * Same discovery store and case actions as the desktop view.
+ * Investigate on a phone. It opens on the five ways in, then a search field,
+ * object-type chips and readable result cards — not the desktop's three-pane
+ * table squeezed down. The open-web panel replaces the list while "Web search"
+ * is chosen, so the screen has one job at a time. Same discovery store, the
+ * same focus (shared with the desktop) and the same case actions.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -10,10 +12,13 @@ import {
   searchIndex, setDiscoveryVault, sourceMentions, startDiscoverySources, subscribePins,
   theaterFromLabel, theaterLabel,
 } from '../features/batman/overview/discoveryIndex'
+import { focusKinds, readFocus, writeFocus } from '../features/batman/overview/investigateFocus'
+import InvestigateStart from '../features/batman/overview/InvestigateStart'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import { requestAddToCase } from '../features/batman/caseStore'
 import { useSheetBack } from '../lib/sheetBack'
 import MobileTourSheet from './MobileTourSheet'
+import MobileWebSearch from './MobileWebSearch'
 
 const PAGE = 30
 
@@ -25,6 +30,7 @@ function when(ms) {
 export default function MobileOverview() {
   const navigate = useNavigate()
   const { user, vault } = useSuperMapAccount()
+  const [focus, setFocus] = useState(readFocus)
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState('')
   const [source, setSource] = useState('')
@@ -71,6 +77,9 @@ export default function MobileOverview() {
 
   const rows = useMemo(() => {
     let list = query.trim() ? searchIndex(index, query) : index.records.slice()
+    // A way in is the first narrow; the chips narrow inside it.
+    const wanted = focusKinds(focus)
+    if (wanted.length) list = list.filter((row) => wanted.includes(row.kind))
     if (kind) list = list.filter((row) => row.kind === kind)
     if (source) list = list.filter((row) => row.source === source)
     // Entity extraction produces "Ukraine", "Ukraine:", "Ukraine," — collapse
@@ -83,108 +92,135 @@ export default function MobileOverview() {
       return true
     })
     return list.sort((a, b) => (b.t || 0) - (a.t || 0))
-  }, [index, query, kind, source])
+  }, [index, query, kind, source, focus])
 
-  const active = Boolean(query.trim() || kind || source)
-  const reset = () => { setQuery(''); setKind(''); setSource(''); setLimit(PAGE) }
+  const focused = focusKinds(focus)
+  // Everything a way in narrows to, so the "All" chip counts the same scope.
+  const shown = focused.length
+    ? index.records.filter((row) => focused.includes(row.kind)).length
+    : index.records.length
+  const active = Boolean(query.trim() || kind || source || focused.length)
+  const reset = () => {
+    setQuery(''); setKind(''); setSource('')
+    setFocus('everything'); writeFocus('everything')
+    setLimit(PAGE)
+  }
+  // Choosing a way in replaces the one before it rather than stacking on it.
+  const chooseFocus = (next) => {
+    setFocus(next); writeFocus(next)
+    setKind('')
+    setLimit(PAGE)
+  }
 
   return (
     <div className="mob-batman">
-      <form className="mob-batman-search" onSubmit={(event) => event.preventDefault()} role="search">
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => { setQuery(event.target.value); setLimit(PAGE) }}
-          placeholder="Search people, places, stories…"
-          aria-label="Search indexed records"
-        />
-        {active ? <button type="button" className="mob-batman-clear" onClick={reset}>Clear</button> : null}
-      </form>
+      <div className="mob-start">
+        <InvestigateStart focus={focus} onFocus={chooseFocus} />
+      </div>
+
+      {focus === 'web' ? null : (
+        <form className="mob-batman-search" onSubmit={(event) => event.preventDefault()} role="search">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setLimit(PAGE) }}
+            placeholder="Search people, places, stories…"
+            aria-label="Search indexed records"
+          />
+          {active ? <button type="button" className="mob-batman-clear" onClick={reset}>Clear</button> : null}
+        </form>
+      )}
 
       <button type="button" className="mob-row mob-row--quiet" onClick={() => setTourOpen(true)}>
         How it works
       </button>
 
-      <div className="mob-chips" role="group" aria-label="Object types">
-        <button
-          type="button"
-          className={`mob-chip${!kind ? ' is-on' : ''}`}
-          aria-pressed={!kind}
-          onClick={() => { setKind(''); setLimit(PAGE) }}
-        >
-          All {index.records.length}
-        </button>
-        {OBJECT_KINDS.filter((entry) => kindCounts[entry.id] > 0).map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            className={`mob-chip${kind === entry.id ? ' is-on' : ''}`}
-            aria-pressed={kind === entry.id}
-            onClick={() => { setKind(kind === entry.id ? '' : entry.id); setLimit(PAGE) }}
-          >
-            {entry.label} {kindCounts[entry.id]}
-          </button>
-        ))}
-      </div>
-
-      {sources.length ? (
-        <div className="mob-chips" role="group" aria-label="Sources">
-          <button
-            type="button"
-            className={`mob-chip${!source ? ' is-on' : ''}`}
-            aria-pressed={!source}
-            onClick={() => { setSource(''); setLimit(PAGE) }}
-          >
-            Every source
-          </button>
-          {sources.map((entry) => (
+      {focus === 'web' ? <MobileWebSearch seed={query} /> : (
+        <>
+          <div className="mob-chips" role="group" aria-label="Object types">
             <button
-              key={entry.value}
               type="button"
-              className={`mob-chip${source === entry.value ? ' is-on' : ''}`}
-              aria-pressed={source === entry.value}
-              onClick={() => { setSource(source === entry.value ? '' : entry.value); setLimit(PAGE) }}
+              className={`mob-chip${!kind ? ' is-on' : ''}`}
+              aria-pressed={!kind}
+              onClick={() => { setKind(''); setLimit(PAGE) }}
             >
-              {entry.short} {entry.count}
+              All {shown}
             </button>
-          ))}
-        </div>
-      ) : null}
+            {OBJECT_KINDS
+              .filter((entry) => kindCounts[entry.id] > 0 && (!focused.length || focused.includes(entry.id)))
+              .map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={`mob-chip${kind === entry.id ? ' is-on' : ''}`}
+                  aria-pressed={kind === entry.id}
+                  onClick={() => { setKind(kind === entry.id ? '' : entry.id); setLimit(PAGE) }}
+                >
+                  {entry.label} {kindCounts[entry.id]}
+                </button>
+              ))}
+          </div>
 
-      {!active ? (
-        <section className="mob-card">
-          <p className="mob-card-kicker">Batman Mode</p>
-          <p className="mob-card-text">
-            {index.records.length} objects are indexed from published sources, your saved items and your cases.
-            Search a name or place, or pick a type above to begin.
-          </p>
-        </section>
-      ) : rows.length === 0 ? (
-        <section className="mob-card">
-          <p className="mob-card-text">No records match. Try another search or clear the filters.</p>
-        </section>
-      ) : (
-        <ul className="mob-batman-results">
-          {rows.slice(0, limit).map((row) => (
-            <li key={row.id}>
-              <button type="button" className="mob-batman-row" onClick={() => setSelected(row)}>
-                <span className="mob-batman-kind">{OBJECT_KINDS.find((entry) => entry.id === row.kind)?.label || row.kind}</span>
-                <span className="mob-batman-title">{row.title}</span>
-                {row.summary ? <span className="mob-batman-summary">{row.summary}</span> : null}
-                <span className="mob-batman-meta">
-                  {[row.source, theaterLabel(row.theater), when(row.t)].filter(Boolean).join(' · ')}
-                </span>
+          {sources.length ? (
+            <div className="mob-chips" role="group" aria-label="Sources">
+              <button
+                type="button"
+                className={`mob-chip${!source ? ' is-on' : ''}`}
+                aria-pressed={!source}
+                onClick={() => { setSource(''); setLimit(PAGE) }}
+              >
+                Every source
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
+              {sources.map((entry) => (
+                <button
+                  key={entry.value}
+                  type="button"
+                  className={`mob-chip${source === entry.value ? ' is-on' : ''}`}
+                  aria-pressed={source === entry.value}
+                  onClick={() => { setSource(source === entry.value ? '' : entry.value); setLimit(PAGE) }}
+                >
+                  {entry.short} {entry.count}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-      {active && rows.length > limit ? (
-        <button type="button" className="mob-row mob-row--quiet" onClick={() => setLimit((n) => n + PAGE)}>
-          Show {Math.min(PAGE, rows.length - limit)} more · {rows.length - limit} left
-        </button>
-      ) : null}
+          {!active ? (
+            <section className="mob-card">
+              <p className="mob-card-kicker">Everything is on</p>
+              <p className="mob-card-text">
+                {index.records.length} objects are indexed from published sources, your saved items and your cases.
+                Pick a way in above to narrow them, or search a name or a place.
+              </p>
+            </section>
+          ) : rows.length === 0 ? (
+            <section className="mob-card">
+              <p className="mob-card-text">No records match. Try another search or clear the filters.</p>
+            </section>
+          ) : (
+            <ul className="mob-batman-results">
+              {rows.slice(0, limit).map((row) => (
+                <li key={row.id}>
+                  <button type="button" className="mob-batman-row" onClick={() => setSelected(row)}>
+                    <span className="mob-batman-kind">{OBJECT_KINDS.find((entry) => entry.id === row.kind)?.label || row.kind}</span>
+                    <span className="mob-batman-title">{row.title}</span>
+                    {row.summary ? <span className="mob-batman-summary">{row.summary}</span> : null}
+                    <span className="mob-batman-meta">
+                      {[row.source, theaterLabel(row.theater), when(row.t)].filter(Boolean).join(' · ')}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {active && rows.length > limit ? (
+            <button type="button" className="mob-row mob-row--quiet" onClick={() => setLimit((n) => n + PAGE)}>
+              Show {Math.min(PAGE, rows.length - limit)} more · {rows.length - limit} left
+            </button>
+          ) : null}
+        </>
+      )}
 
       {selected ? (
         <div className="mob-sheet-backdrop" role="presentation" onClick={closeDetail}>

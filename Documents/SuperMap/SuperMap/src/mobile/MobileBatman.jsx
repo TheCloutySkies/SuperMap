@@ -17,7 +17,7 @@ import '../features/batman/batman.css'
 
 /** Every view of the mode, so no Batman address falls back to another screen. */
 const VIEWS = [
-  { id: 'overview', view: 'batman-overview', path: '/batman/overview', chip: 'Overview' },
+  { id: 'overview', view: 'batman-overview', path: '/batman/investigate', chip: 'Investigate' },
   { id: 'cases', view: 'batman-cases', path: '/batman/cases', chip: 'Cases' },
   { id: 'reports', view: 'batman-reports', path: '/batman/reports', chip: 'Reports' },
   { id: 'ask', view: 'thielbot', path: '/thielbot', chip: AI_ASSISTANT_NAME },

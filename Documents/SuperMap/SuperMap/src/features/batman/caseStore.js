@@ -157,6 +157,75 @@ export function scheduleSave(caseDoc) {
 
 const TRASH_KEY = 'supermap.batman.trash.v1'
 
+const DRAFT_KEY = 'supermap.batman.draft.v1'
+const DRAFT_ID = 'draft'
+
+/**
+ * A draft is an investigation in this browser that is not a case yet.
+ *
+ * It is kept apart from the cases rather than in the list, because a case in
+ * the list is one the account holds. Saving the draft is what turns it into a
+ * case, and a failed save leaves the draft exactly where it was.
+ */
+export function readDraft() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
+    return parsed && typeof parsed === 'object' && parsed.id === DRAFT_ID ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function saveDraft(draft) {
+  if (!draft) return
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, id: DRAFT_ID, savedAtMs: Date.now() }))
+  } catch { /* private mode */ }
+}
+
+export function startDraft(seed = {}) {
+  const draft = {
+    id: DRAFT_ID,
+    title: String(seed.title || '').slice(0, 120),
+    nodes: [],
+    edges: [],
+    map: null,
+    report: null,
+    aiNotes: [],
+    startedAtMs: Date.now(),
+  }
+  saveDraft(draft)
+  return draft
+}
+
+export function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY)
+  } catch { /* private mode */ }
+}
+
+/** Save the draft as a case in the account: the case first, then the draft goes. */
+export async function claimDraft(ownerUid, title) {
+  const draft = readDraft()
+  if (!draft) return { ok: false, error: 'There is no draft to save.' }
+  const created = await createCase({
+    ownerUid,
+    title: String(title || draft.title || '').trim() || 'Untitled case',
+  })
+  if (!created.ok) return created
+  const merged = {
+    ...created.caseDoc,
+    nodes: (draft.nodes || []).slice(0, CASE_LIMITS.nodes),
+    edges: (draft.edges || []).slice(0, CASE_LIMITS.edges),
+    map: draft.map || created.caseDoc.map,
+    report: draft.report || created.caseDoc.report,
+  }
+  const result = await persistCase(merged)
+  if (!result.ok) return result
+  clearDraft()
+  return { ok: true, caseDoc: merged }
+}
+
 function readTrash() {
   try {
     const parsed = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]')

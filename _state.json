@@ -1,0 +1,431 @@
+{
+  "sources": {
+    "news": {
+      "lastSuccessAt": "2026-12-05T11:38:00.031Z",
+      "lastOkAt": "2026-12-05T11:38:00.031Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 120,
+      "etag": null,
+      "lastModified": null
+    },
+    "osint": {
+      "lastSuccessAt": "2026-12-05T11:38:00.045Z",
+      "lastOkAt": "2026-12-05T11:38:00.045Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 200,
+      "etag": null,
+      "lastModified": null
+    },
+    "osint-x": {
+      "lastSuccessAt": "2026-12-05T11:38:13.456Z",
+      "lastOkAt": "2026-12-05T11:38:13.456Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 50,
+      "etag": null,
+      "lastModified": null
+    },
+    "videos": {
+      "lastSuccessAt": "2026-12-05T11:38:14.964Z",
+      "lastOkAt": "2026-12-05T11:38:14.964Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 87,
+      "etag": null,
+      "lastModified": null
+    },
+    "threat-summary": {
+      "lastSuccessAt": "2026-12-05T11:38:15.148Z",
+      "lastOkAt": "2026-12-05T11:38:15.148Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 11,
+      "etag": null,
+      "lastModified": null
+    },
+    "stocks": {
+      "lastSuccessAt": "2026-12-05T11:38:15.380Z",
+      "lastOkAt": "2026-12-05T11:38:15.380Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 4,
+      "etag": null,
+      "lastModified": null
+    },
+    "gas-prices": {
+      "lastSuccessAt": "2026-12-05T11:38:17.489Z",
+      "lastOkAt": "2026-12-05T11:38:17.489Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 16,
+      "etag": null,
+      "lastModified": null
+    },
+    "space": {
+      "lastSuccessAt": "2026-12-05T11:38:17.491Z",
+      "lastOkAt": "2026-12-05T11:38:17.491Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 6,
+      "etag": null,
+      "lastModified": null
+    },
+    "defcon": {
+      "lastSuccessAt": "2026-12-05T11:38:17.689Z",
+      "lastOkAt": "2026-12-05T11:38:17.689Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 4,
+      "etag": null,
+      "lastModified": null
+    },
+    "netblocks": {
+      "lastSuccessAt": "2026-12-05T11:38:17.762Z",
+      "lastOkAt": "2026-12-05T11:38:17.762Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 2,
+      "etag": null,
+      "lastModified": null
+    },
+    "earthquakes": {
+      "lastSuccessAt": "2026-12-05T11:38:17.765Z",
+      "lastOkAt": "2026-12-05T11:38:17.765Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 12,
+      "etag": null,
+      "lastModified": null
+    },
+    "earthquakes-feed": {
+      "lastSuccessAt": "2026-12-05T11:38:33.877Z",
+      "lastOkAt": "2026-12-05T11:38:33.877Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 500,
+      "etag": null,
+      "lastModified": null
+    },
+    "hazards-nws": {
+      "lastSuccessAt": "2026-12-05T11:38:34.306Z",
+      "lastOkAt": "2026-12-05T11:38:34.306Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 5,
+      "etag": null,
+      "lastModified": null
+    },
+    "hazards-emsc": {
+      "lastSuccessAt": "2026-12-05T11:38:35.483Z",
+      "lastOkAt": "2026-12-05T11:38:35.483Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 100,
+      "etag": null,
+      "lastModified": null
+    },
+    "volcanoes": {
+      "lastSuccessAt": "2026-12-05T11:38:35.686Z",
+      "lastOkAt": "2026-12-05T11:38:35.686Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 3,
+      "etag": null,
+      "lastModified": null
+    },
+    "nhc": {
+      "lastSuccessAt": "2026-12-05T11:38:35.842Z",
+      "lastOkAt": "2026-12-05T11:38:35.842Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 0,
+      "etag": null,
+      "lastModified": null
+    },
+    "space-weather": {
+      "lastSuccessAt": "2026-12-05T11:38:36.046Z",
+      "lastOkAt": "2026-12-05T11:38:36.046Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 4,
+      "etag": "W/\"11d0-661e16b1cd784\"",
+      "lastModified": "Sat, 05 Dec 2026 11:37:32 GMT"
+    },
+    "outages-internet": {
+      "consecutiveFailures": 1,
+      "breakerUntil": null,
+      "lastError": "empty payload kept out of the snapshot",
+      "lastErrorAt": "2026-12-05T11:38:36.325Z"
+    },
+    "frontline": {
+      "lastSuccessAt": "2026-12-05T11:38:36.501Z",
+      "lastOkAt": "2026-12-05T11:38:36.501Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 4,
+      "etag": "W/\"995aa-39IuFLEd4Um79SFIDb2CTP024ss\"",
+      "lastModified": null
+    },
+    "liveuamap": {
+      "consecutiveFailures": 1,
+      "breakerUntil": null,
+      "lastError": "HTTP 502 Request failed with status code 403",
+      "lastErrorAt": "2026-12-05T11:38:36.601Z"
+    },
+    "datacenters": {
+      "consecutiveFailures": 1,
+      "breakerUntil": null,
+      "lastError": "HTTP 502 Request failed with status code 404",
+      "lastErrorAt": "2026-12-05T11:38:36.788Z"
+    },
+    "firms": {
+      "consecutiveFailures": 1,
+      "breakerUntil": null,
+      "lastError": "empty payload kept out of the snapshot",
+      "lastErrorAt": "2026-12-05T11:38:36.790Z"
+    },
+    "utility-outages": {
+      "lastSuccessAt": "2026-12-05T11:38:36.919Z",
+      "lastOkAt": "2026-12-05T11:38:36.919Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 51,
+      "etag": "sd39151_-52589918",
+      "lastModified": "Sat, 05 Dec 2026 11:28:58 GMT"
+    },
+    "fcc-towers": {
+      "consecutiveFailures": 1,
+      "breakerUntil": null,
+      "lastError": "empty payload kept out of the snapshot",
+      "lastErrorAt": "2026-12-05T11:38:36.921Z"
+    },
+    "conflict-gdelt": {
+      "lastSuccessAt": "2026-12-05T11:38:37.796Z",
+      "lastOkAt": "2026-12-05T11:38:37.796Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 200,
+      "etag": null,
+      "lastModified": null
+    },
+    "conflict-acled": {
+      "lastSuccessAt": "2026-12-05T11:38:37.805Z",
+      "lastOkAt": "2026-12-05T11:38:37.805Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 200,
+      "etag": null,
+      "lastModified": null
+    },
+    "major-hazards": {
+      "lastSuccessAt": "2026-12-05T11:38:41.877Z",
+      "lastOkAt": "2026-12-05T11:38:41.877Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 241,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-warspotting": {
+      "lastSuccessAt": "2026-12-05T11:38:41.881Z",
+      "lastOkAt": "2026-12-05T11:38:41.881Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 47,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-satellites": {
+      "lastSuccessAt": "2026-12-05T11:38:41.886Z",
+      "lastOkAt": "2026-12-05T11:38:41.886Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 170,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-launches": {
+      "lastSuccessAt": "2026-12-05T11:38:41.888Z",
+      "lastOkAt": "2026-12-05T11:38:41.888Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 6,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-briefs": {
+      "lastSuccessAt": "2026-12-05T11:38:41.889Z",
+      "lastOkAt": "2026-12-05T11:38:41.889Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 12,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-ucdp": {
+      "lastSuccessAt": "2026-12-05T11:38:41.891Z",
+      "lastOkAt": "2026-12-05T11:38:41.891Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 5,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-censorship": {
+      "lastSuccessAt": "2026-12-05T11:38:41.893Z",
+      "lastOkAt": "2026-12-05T11:38:41.893Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 8,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-kev": {
+      "lastSuccessAt": "2026-12-05T11:38:41.894Z",
+      "lastOkAt": "2026-12-05T11:38:41.894Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 10,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-ransomware": {
+      "lastSuccessAt": "2026-12-05T11:38:41.896Z",
+      "lastOkAt": "2026-12-05T11:38:41.896Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 8,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-radiation": {
+      "lastSuccessAt": "2026-12-05T11:38:41.897Z",
+      "lastOkAt": "2026-12-05T11:38:41.897Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 23,
+      "etag": null,
+      "lastModified": null
+    },
+    "strategic-balloons": {
+      "lastSuccessAt": "2026-12-05T11:38:41.900Z",
+      "lastOkAt": "2026-12-05T11:38:41.900Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 500,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-abuse-ch": {
+      "lastSuccessAt": "2026-12-05T11:38:41.902Z",
+      "lastOkAt": "2026-12-05T11:38:41.902Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 16,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-ripestat": {
+      "lastSuccessAt": "2026-12-05T11:38:41.903Z",
+      "lastOkAt": "2026-12-05T11:38:41.903Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 12,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-unhcr": {
+      "lastSuccessAt": "2026-12-05T11:38:41.905Z",
+      "lastOkAt": "2026-12-05T11:38:41.905Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 27,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-nwss": {
+      "lastSuccessAt": "2026-12-05T11:38:41.909Z",
+      "lastOkAt": "2026-12-05T11:38:41.909Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 14,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-hpai": {
+      "lastSuccessAt": "2026-12-05T11:38:41.911Z",
+      "lastOkAt": "2026-12-05T11:38:41.911Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 48,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-usgs-water": {
+      "lastSuccessAt": "2026-12-05T11:38:41.913Z",
+      "lastOkAt": "2026-12-05T11:38:41.913Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 11,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-meteoalarm": {
+      "lastSuccessAt": "2026-12-05T11:38:41.916Z",
+      "lastOkAt": "2026-12-05T11:38:41.916Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 65,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-advisories": {
+      "lastSuccessAt": "2026-12-05T11:38:41.924Z",
+      "lastOkAt": "2026-12-05T11:38:41.924Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 218,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-nas-airspace": {
+      "lastSuccessAt": "2026-12-05T11:38:42.065Z",
+      "lastOkAt": "2026-12-05T11:38:42.065Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 5,
+      "etag": null,
+      "lastModified": null
+    },
+    "free-cyclones": {
+      "lastSuccessAt": "2026-12-05T11:38:42.067Z",
+      "lastOkAt": "2026-12-05T11:38:42.067Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 0,
+      "etag": null,
+      "lastModified": null
+    },
+    "home": {
+      "lastSuccessAt": "2026-12-05T11:38:42.091Z",
+      "lastOkAt": "2026-12-05T11:38:42.091Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 12,
+      "etag": null,
+      "lastModified": null
+    },
+    "index": {
+      "lastSuccessAt": "2026-12-05T11:38:42.176Z",
+      "lastOkAt": "2026-12-05T11:38:42.176Z",
+      "consecutiveFailures": 0,
+      "breakerUntil": null,
+      "lastCount": 1017,
+      "etag": null,
+      "lastModified": null
+    }
+  },
+  "lastRunId": "20261205T1136Z"
+}

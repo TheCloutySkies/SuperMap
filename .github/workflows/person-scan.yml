@@ -1,8 +1,9 @@
 # Person investigation for Batman Mode.
 #
 # A scan request names the provider and a handle, an email or a name; this worker
-# asks the keyless public sources (Keybase proofs, GitHub, Reddit, Wikidata),
-# maps the answers into case nodes and the links between them, and writes
+# asks the keyless public sources (Keybase proofs, GitHub, Reddit, Wikidata, the
+# site checks and four breach, stealer, archive and Hacker News APIs), maps the
+# answers into case nodes and the links between them, and writes
 # `enrichment/{id}`, private to the owner under the Firestore rules. Targets and
 # results never enter the repo.
 #
@@ -23,6 +24,7 @@ on:
       - '.github/workflows/person-scan.yml'
       - 'Documents/SuperMap/situational-awareness-api/scripts/person-scan.mjs'
       - 'Documents/SuperMap/situational-awareness-api/scripts/person-map.mjs'
+      - 'Documents/SuperMap/situational-awareness-api/scripts/checks.mjs'
 
 permissions:
   contents: read
@@ -43,9 +45,9 @@ jobs:
       - name: Install the Admin SDK
         working-directory: Documents/SuperMap/situational-awareness-api
         run: npm install firebase-admin --no-save --no-audit --no-fund
-      - name: Check the answer mapper
+      - name: Check the answer mappers
         working-directory: Documents/SuperMap/situational-awareness-api
-        run: node --test scripts/person-map.test.mjs
+        run: node --test scripts/person-map.test.mjs scripts/checks.test.mjs
       - name: Run the queued person lookups
         working-directory: Documents/SuperMap/situational-awareness-api
         env:

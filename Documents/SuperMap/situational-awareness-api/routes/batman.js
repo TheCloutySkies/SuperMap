@@ -128,6 +128,102 @@ function parseAnswer(text) {
   }
 }
 
+/** The fields a person card files, under the labels the panel shows. */
+const PERSON_LABELS = {
+  handle: 'Handle',
+  location: 'Location',
+  joined: 'Joined',
+  repos: 'Public repos',
+  followers: 'Followers',
+  karma: 'Reddit karma',
+}
+
+const NO_PROFILE = 'No public profile is linked to this person yet.'
+
+function cleanFacts(data) {
+  const facts = {}
+  for (const key of Object.keys(PERSON_LABELS)) {
+    const value = cleanText(data?.[key], 120)
+    if (value) facts[key] = value
+  }
+  return facts
+}
+
+/** Only an http(s) profile is cited: a `javascript:` link is never echoed. */
+function cleanProfiles(rows) {
+  if (!Array.isArray(rows)) return []
+  return rows.slice(0, 8).map((row) => ({
+    source: cleanText(row?.source, 60),
+    title: cleanText(row?.title, 160),
+    url: cleanText(row?.url, 500),
+  })).filter((row) => row.url && /^https?:\/\//i.test(row.url))
+}
+
+/** The dossier without a model: the filed record, read back, nothing inferred. */
+function fallbackDossier({ name, facts, profiles }) {
+  const filed = Object.entries(facts).map(([key, value]) => `${PERSON_LABELS[key] || key}: ${value}`)
+  const narrative = [
+    `${name}${filed.length ? ` — ${filed.join(', ')}` : ''}.`,
+    profiles.length
+      ? `${profiles.length} public profile${profiles.length === 1 ? '' : 's'} answer for this person: ${profiles.map((row) => `${row.source || 'source'} (${row.title || row.url})`).join(', ')}.`
+      : NO_PROFILE,
+    'No model is configured on the API, so this is the filed record read back, with nothing inferred.',
+  ].join(' ')
+  return {
+    name,
+    narrative,
+    facts: Object.entries(facts).map(([key, value]) => ({ key: PERSON_LABELS[key] || key, value })),
+    gaps: profiles.length ? [] : [NO_PROFILE],
+    confidence: 0.3,
+    source: 'facts',
+  }
+}
+
+function buildPersonPrompt({ name, facts, profiles }) {
+  const filed = Object.entries(facts).map(([key, value]) => `- ${PERSON_LABELS[key] || key}: ${value}`)
+  const links = profiles.map((row) => `- ${row.source || 'profile'}: ${row.title || row.url} (${row.url})`)
+  return [
+    'You are a careful investigator writing a short dossier about one person.',
+    'Use ONLY the fields and profiles below. Never invent an employer, an address,',
+    'a date of birth, an account or a motive. What is not known goes in "gaps".',
+    'Answer with JSON only, no prose outside it:',
+    '{"narrative":"3-5 sentences","facts":[{"key":"…","value":"…"}],',
+    '"gaps":["…"],"confidence":0.0}',
+    '',
+    `Person: ${name}`,
+    'Filed:',
+    ...(filed.length ? filed : ['- nothing filed yet']),
+    '',
+    'Profiles:',
+    ...(links.length ? links : ['- none linked']),
+  ].join('\n')
+}
+
+function parsePersonAnswer(text) {
+  if (!text) return null
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start < 0 || end <= start) return null
+  try {
+    const body = JSON.parse(text.slice(start, end + 1))
+    const narrative = cleanText(body.narrative, 2000)
+    if (!narrative) return null
+    return {
+      narrative,
+      facts: Array.isArray(body.facts)
+        ? body.facts.slice(0, 8).map((row) => ({
+          key: cleanText(row?.key, 40),
+          value: cleanText(row?.value, 240),
+        })).filter((row) => row.key && row.value)
+        : [],
+      gaps: Array.isArray(body.gaps) ? body.gaps.slice(0, 6).map((gap) => cleanText(gap, 240)).filter(Boolean) : [],
+      confidence: Number.isFinite(Number(body.confidence)) ? Math.min(1, Math.max(0, Number(body.confidence))) : 0.5,
+    }
+  } catch {
+    return null
+  }
+}
+
 router.post('/analyze', async (req, res) => {
   const question = cleanText(req.body?.question, 300) || 'What connects these items, and what contradicts?'
   const nodes = cleanNodes(req.body?.nodes)
@@ -146,6 +242,29 @@ router.post('/analyze', async (req, res) => {
   res.set('Cache-Control', 'no-store')
   if (!answer) return res.json(local)
   return res.json({ ...answer, source: 'model' })
+})
+
+/**
+ * Read one person: the dossier the card shows, from the fields it already
+ * files. The model never sees anything the panel does not show, and with no
+ * model configured the same fields are read back as the answer.
+ */
+router.post('/person', async (req, res) => {
+  const name = cleanText(req.body?.name, 120)
+  if (!name) return res.status(400).json({ error: 'A person needs a name or a handle.' })
+  const facts = cleanFacts(req.body?.facts)
+  const profiles = cleanProfiles(req.body?.profiles)
+  const local = fallbackDossier({ name, facts, profiles })
+  let answer = null
+  try {
+    const text = await callTagModel(buildPersonPrompt({ name, facts, profiles }), { maxTokens: 800 })
+    answer = parsePersonAnswer(text)
+  } catch (err) {
+    console.warn('[batman] person:', err.message)
+  }
+  res.set('Cache-Control', 'no-store')
+  if (!answer) return res.json(local)
+  return res.json({ ...answer, name, source: 'model' })
 })
 
 module.exports = router

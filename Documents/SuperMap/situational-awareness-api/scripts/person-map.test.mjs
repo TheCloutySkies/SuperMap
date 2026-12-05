@@ -105,6 +105,102 @@ test('four sources answer for one person, and only a proof is called the same', 
   assert.equal(result.edges.find((edge) => edge.to === wiki.id).confidence, 0.4)
 })
 
+test('the wider keyless sources add accounts and papers, and a name match stays related', () => {
+  const result = nodesFromPerson({
+    bluesky: {
+      did: 'did:plc:testperson',
+      handle: 'testperson.bsky.social',
+      displayName: 'Test Person',
+      description: 'Investigates things',
+      followersCount: 12,
+      createdAt: '2024-01-02T03:04:05Z',
+    },
+    mastodon: {
+      id: '1',
+      acct: 'testperson',
+      username: 'testperson',
+      display_name: 'Test Person',
+      note: '<p>Investigates <b>things</b></p>',
+      url: 'https://mastodon.social/@testperson',
+      created_at: '2019-05-06T00:00:00Z',
+      followers_count: 7,
+    },
+    gitlab: {
+      username: 'testperson',
+      name: 'Test Person',
+      bio: 'Builds things',
+      location: 'Montreal',
+      web_url: 'https://gitlab.com/testperson',
+      created_at: '2020-02-03T00:00:00Z',
+    },
+    // The keyserver answers an armored key; the map only reads that one exists.
+    pgp: { found: true },
+    openalex: {
+      results: [{ id: 'https://openalex.org/A1', display_name: 'Test Person', works_count: 40, cited_by_count: 120 }],
+    },
+    crossref: {
+      message: { items: [{ DOI: '10.1234/abc', title: ['A paper about a thing'], URL: 'https://doi.org/10.1234/abc' }] },
+    },
+    pubmed: {
+      ids: ['12345678'],
+      summary: { result: { 12345678: { title: 'A study of a thing', source: 'J Test', pubdate: '2022 Mar' } } },
+    },
+  }, 'testperson', 'username')
+
+  assert.deepEqual(
+    result.nodes.map((node) => node.kind),
+    ['person', 'location', 'link', 'link', 'link', 'link', 'text', 'link', 'link'],
+  )
+
+  const person = result.nodes[0]
+  assert.equal(person.title, 'Test Person')
+  assert.equal(person.data.profiles, 'GitLab, Bluesky, Mastodon, OpenPGP, OpenAlex, Crossref, PubMed')
+  assert.equal(person.data.location, 'Montreal')
+  assert.equal(person.data.bio, 'Builds things')
+  // The earliest join any profile states, not the one a source answered first.
+  assert.equal(person.data.joined, '2020-02-03')
+
+  const bluesky = result.nodes.find((node) => node.id === 'pp-bluesky')
+  assert.equal(bluesky.ref.url, 'https://bsky.app/profile/testperson.bsky.social')
+  assert.equal(bluesky.data.followers, '12')
+
+  const mastodon = result.nodes.find((node) => node.id === 'pp-mastodon')
+  // Mastodon's note arrives as HTML and is read as text.
+  assert.equal(mastodon.data.summary, 'Investigates things')
+  assert.equal(mastodon.data.followers, '7')
+  assert.equal(mastodon.ref.url, 'https://mastodon.social/@testperson')
+
+  const gitlab = result.nodes.find((node) => node.id === 'pp-gitlab')
+  assert.equal(gitlab.ref.url, 'https://gitlab.com/testperson')
+
+  const pgp = result.nodes.find((node) => node.id === 'pp-pgp')
+  assert.equal(pgp.ref.url, 'https://keys.openpgp.org/search?q=testperson')
+
+  const author = result.nodes.find((node) => node.id === 'pp-openalex-0')
+  assert.equal(author.kind, 'text')
+  assert.equal(author.ref.url, 'https://openalex.org/A1')
+  assert.equal(author.data.works, '40')
+
+  const paper = result.nodes.find((node) => node.id === 'pp-crossref-0')
+  assert.equal(paper.title, 'A paper about a thing')
+  assert.equal(paper.ref.url, 'https://doi.org/10.1234/abc')
+
+  const study = result.nodes.find((node) => node.id === 'pp-pubmed-0')
+  assert.equal(study.title, 'A study of a thing')
+  assert.equal(study.data.journal, 'J Test')
+  assert.equal(study.ref.url, 'https://pubmed.ncbi.nlm.nih.gov/12345678/')
+
+  // None of these three is proved on Keybase, so each is the same handle
+  // elsewhere at 0.6 — and no name match is ever a `same-as`.
+  assert.equal(result.edges.filter((edge) => edge.type === 'same-as').length, 3)
+  for (const id of ['pp-bluesky', 'pp-mastodon', 'pp-gitlab']) {
+    const edge = result.edges.find((row) => row.to === id)
+    assert.equal(edge.confidence, 0.6)
+    assert.match(edge.note, /not proved/)
+  }
+  assert.equal(result.edges.filter((edge) => edge.type === 'related').length, 4)
+})
+
 test('without a proof the accounts are still linked, but as unproved', () => {
   const result = nodesFromPerson({
     github: { login: 'exampleuser', html_url: 'https://github.com/exampleuser' },
@@ -147,6 +243,23 @@ test('no answer at all is an empty result; a refusal is a failed request', () =>
     () => nodesFromPerson({ wikidata: { error: { code: 'badquery', info: 'The query is not valid' } } }, 'nobody'),
     /Wikidata answered/,
   )
+  // Each of these answers 200 with a refusal body: a failed request, not a miss.
+  assert.throws(
+    () => nodesFromPerson({ bluesky: { error: 'InvalidRequest', message: 'username does not have a valid format' } }, 'nobody'),
+    /Bluesky answered/,
+  )
+  assert.throws(
+    () => nodesFromPerson({ mastodon: { error: 'Record not found' } }, 'nobody'),
+    /Mastodon answered/,
+  )
+  assert.throws(
+    () => nodesFromPerson({ gitlab: { message: '403 Forbidden' } }, 'nobody'),
+    /GitLab answered/,
+  )
+  assert.throws(
+    () => nodesFromPerson({ openalex: { error: 'Invalid query parameters error.' } }, 'nobody'),
+    /OpenAlex answered/,
+  )
 })
 
 test('a huge answer stays inside the caps and every link names a node it kept', () => {
@@ -176,6 +289,20 @@ test('a huge answer stays inside the caps and every link names a node it kept', 
         })),
       },
     },
+    openalex: {
+      results: Array.from({ length: 40 }, (_, index) => ({ id: `https://openalex.org/A${index}`, display_name: `Author ${index}` })),
+    },
+    crossref: {
+      message: {
+        items: Array.from({ length: 40 }, (_, index) => ({ DOI: `10.1234/${index}`, title: [`Paper ${index}`] })),
+      },
+    },
+    pubmed: {
+      ids: Array.from({ length: 40 }, (_, index) => String(index)),
+      summary: {
+        result: Object.fromEntries(Array.from({ length: 40 }, (_, index) => [String(index), { title: `Study ${index}` }])),
+      },
+    },
     wikidata: { search: Array.from({ length: 300 }, (_, index) => ({ id: `Q${index}`, label: `Candidate ${index}` })) },
   }, 'busy', 'username')
 
@@ -195,4 +322,66 @@ test('a huge answer stays inside the caps and every link names a node it kept', 
   assert.equal(result.nodes.filter((node) => node.kind === 'org').length, 6)
   assert.equal(result.nodes.filter((node) => node.kind === 'xpost').length, 3)
   assert.equal(result.nodes.filter((node) => node.source === 'Wikidata · candidate').length, 3)
+  assert.equal(result.nodes.filter((node) => node.source === 'OpenAlex · candidate').length, 3)
+  assert.equal(result.nodes.filter((node) => node.source === 'Crossref · paper').length, 3)
+  assert.equal(result.nodes.filter((node) => node.source === 'PubMed · paper').length, 3)
+})
+
+
+test('the site checks and the four keyless APIs add hints beside the person', () => {
+  const result = nodesFromPerson({
+    keybase: keybaseAnswer,
+    checks: {
+      sites: [
+        { name: 'Codeberg', label: 'Codeberg', url: 'https://codeberg.org/testperson', found: true },
+        { name: 'Dribbble', label: 'Dribbble', url: 'https://dribbble.com/testperson', found: false },
+        { name: 'Speaker Deck', label: 'Speaker Deck', url: 'https://speakerdeck.com/testperson', found: true },
+      ],
+      skipped: [],
+      breaches: { total: 3, names: ['LinkedIn', 'Xsplit'] },
+      stealers: { total: 1 },
+      posts: [{ title: 'A story about a thing', url: 'https://news.ycombinator.com/item?id=1', at: '2024-01-02T03:04:05Z' }],
+      archive: { count: 2, firstAt: '2002-01-20', lastAt: '2002-03-28' },
+    },
+  }, 'testperson', 'username')
+
+  const person = result.nodes[0]
+  // Two of the three sites answered for the handle, and only those are filed.
+  assert.equal(person.data.sites, '2 of 3')
+  for (const source of ['Site checks', 'XposedOrNot', 'Hudson Rock', 'Hacker News', 'Wayback']) {
+    assert.match(person.data.profiles, new RegExp(source))
+  }
+
+  const sites = result.nodes.filter((node) => node.source.startsWith('Site check ·'))
+  assert.deepEqual(sites.map((node) => node.title), ['Codeberg: testperson', 'Speaker Deck: testperson'])
+  assert.equal(sites[0].ref.url, 'https://codeberg.org/testperson')
+  for (const node of sites) {
+    // A site that answers the same handle is a hint: `related`, never `same-as`.
+    const edge = result.edges.find((row) => row.to === node.id)
+    assert.equal(edge.type, 'related')
+    assert.equal(edge.confidence, 0.6)
+    assert.match(edge.note, /not proved/)
+  }
+  assert.ok(!result.nodes.some((node) => node.title === 'Dribbble: testperson'))
+
+  const breaches = result.nodes.find((node) => node.id === 'pp-breaches')
+  assert.equal(breaches.kind, 'text')
+  assert.equal(breaches.title, '3 breaches name this account')
+  assert.equal(breaches.data.summary, 'LinkedIn, Xsplit')
+  assert.equal(result.edges.find((edge) => edge.to === 'pp-breaches').confidence, 0.5)
+
+  const stealers = result.nodes.find((node) => node.id === 'pp-stealers')
+  assert.equal(stealers.title, '1 infostealer log names this login')
+  assert.equal(stealers.ref.url, 'https://cavalier.hudsonrock.com/')
+
+  const post = result.nodes.find((node) => node.id === 'pp-hn-post-0')
+  assert.equal(post.kind, 'xpost')
+  assert.equal(post.title, 'A story about a thing')
+  assert.equal(post.ref.url, 'https://news.ycombinator.com/item?id=1')
+  assert.equal(result.edges.find((edge) => edge.to === 'pp-hn-post-0').type, 'mentions')
+
+  const archive = result.nodes.find((node) => node.id === 'pp-archive')
+  assert.equal(archive.kind, 'text')
+  assert.equal(archive.data.captures, '2')
+  assert.equal(archive.ref.url, 'https://web.archive.org/web/*/testperson')
 })

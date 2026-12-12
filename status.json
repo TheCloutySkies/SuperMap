@@ -1,0 +1,304 @@
+{
+  "version": "20261212T1750Z",
+  "generatedAt": "2026-12-12T17:55:24.572Z",
+  "runMs": 276741,
+  "ok": 46,
+  "failed": 6,
+  "gated": 0,
+  "results": [
+    {
+      "name": "news",
+      "status": "ok",
+      "ms": 36848,
+      "count": 120
+    },
+    {
+      "name": "osint",
+      "status": "ok",
+      "ms": 22,
+      "count": 200
+    },
+    {
+      "name": "osint-x",
+      "status": "ok",
+      "ms": 15021,
+      "count": 66
+    },
+    {
+      "name": "videos",
+      "status": "ok",
+      "ms": 3916,
+      "count": 90
+    },
+    {
+      "name": "threat-summary",
+      "status": "ok",
+      "ms": 220,
+      "count": 11
+    },
+    {
+      "name": "stocks",
+      "status": "ok",
+      "ms": 210,
+      "count": 4
+    },
+    {
+      "name": "gas-prices",
+      "status": "ok",
+      "ms": 2030,
+      "count": 16
+    },
+    {
+      "name": "space",
+      "status": "ok",
+      "ms": 10664,
+      "count": 3
+    },
+    {
+      "name": "defcon",
+      "status": "ok",
+      "ms": 149,
+      "count": 4
+    },
+    {
+      "name": "netblocks",
+      "status": "ok",
+      "ms": 85,
+      "count": 2
+    },
+    {
+      "name": "earthquakes",
+      "status": "ok",
+      "ms": 2,
+      "count": 12
+    },
+    {
+      "name": "earthquakes-feed",
+      "status": "ok",
+      "ms": 28587,
+      "count": 485
+    },
+    {
+      "name": "hazards-nws",
+      "status": "ok",
+      "ms": 688,
+      "count": 3
+    },
+    {
+      "name": "hazards-emsc",
+      "status": "ok",
+      "ms": 1308,
+      "count": 100
+    },
+    {
+      "name": "volcanoes",
+      "status": "ok",
+      "ms": 181,
+      "count": 3
+    },
+    {
+      "name": "nhc",
+      "status": "ok",
+      "ms": 434,
+      "count": 0
+    },
+    {
+      "name": "space-weather",
+      "status": "ok",
+      "ms": 141,
+      "count": 4
+    },
+    {
+      "name": "outages-internet",
+      "status": "fail",
+      "ms": 632,
+      "error": "empty payload kept out of the snapshot"
+    },
+    {
+      "name": "frontline",
+      "status": "ok",
+      "ms": 328,
+      "count": 4
+    },
+    {
+      "name": "liveuamap",
+      "status": "fail",
+      "ms": 109,
+      "error": "HTTP 502 Request failed with status code 403"
+    },
+    {
+      "name": "datacenters",
+      "status": "fail",
+      "ms": 205,
+      "error": "HTTP 502 Request failed with status code 404"
+    },
+    {
+      "name": "firms",
+      "status": "fail",
+      "ms": 2,
+      "error": "empty payload kept out of the snapshot"
+    },
+    {
+      "name": "utility-outages",
+      "status": "ok",
+      "ms": 126,
+      "count": 126
+    },
+    {
+      "name": "fcc-towers",
+      "status": "fail",
+      "ms": 1,
+      "error": "empty payload kept out of the snapshot"
+    },
+    {
+      "name": "conflict-gdelt",
+      "status": "ok",
+      "ms": 832,
+      "count": 200
+    },
+    {
+      "name": "conflict-acled",
+      "status": "ok",
+      "ms": 5,
+      "count": 200
+    },
+    {
+      "name": "major-hazards",
+      "status": "ok",
+      "ms": 4443,
+      "count": 213
+    },
+    {
+      "name": "strategic-warspotting",
+      "status": "ok",
+      "ms": 3,
+      "count": 51
+    },
+    {
+      "name": "strategic-satellites",
+      "status": "ok",
+      "ms": 4,
+      "count": 170
+    },
+    {
+      "name": "strategic-launches",
+      "status": "ok",
+      "ms": 1,
+      "count": 6
+    },
+    {
+      "name": "strategic-briefs",
+      "status": "ok",
+      "ms": 1,
+      "count": 12
+    },
+    {
+      "name": "strategic-ucdp",
+      "status": "ok",
+      "ms": 1,
+      "count": 5
+    },
+    {
+      "name": "strategic-censorship",
+      "status": "ok",
+      "ms": 1,
+      "count": 8
+    },
+    {
+      "name": "strategic-kev",
+      "status": "ok",
+      "ms": 0,
+      "count": 10
+    },
+    {
+      "name": "strategic-ransomware",
+      "status": "ok",
+      "ms": 0,
+      "count": 8
+    },
+    {
+      "name": "strategic-radiation",
+      "status": "ok",
+      "ms": 1,
+      "count": 25
+    },
+    {
+      "name": "strategic-balloons",
+      "status": "ok",
+      "ms": 3,
+      "count": 500
+    },
+    {
+      "name": "free-abuse-ch",
+      "status": "ok",
+      "ms": 1,
+      "count": 16
+    },
+    {
+      "name": "free-ripestat",
+      "status": "ok",
+      "ms": 1,
+      "count": 12
+    },
+    {
+      "name": "free-unhcr",
+      "status": "ok",
+      "ms": 1,
+      "count": 27
+    },
+    {
+      "name": "free-nwss",
+      "status": "ok",
+      "ms": 1,
+      "count": 14
+    },
+    {
+      "name": "free-hpai",
+      "status": "ok",
+      "ms": 1,
+      "count": 48
+    },
+    {
+      "name": "free-usgs-water",
+      "status": "fail",
+      "ms": 1,
+      "error": "empty payload kept out of the snapshot"
+    },
+    {
+      "name": "free-meteoalarm",
+      "status": "ok",
+      "ms": 1,
+      "count": 35
+    },
+    {
+      "name": "free-advisories",
+      "status": "ok",
+      "ms": 38174,
+      "count": 218
+    },
+    {
+      "name": "free-nas-airspace",
+      "status": "ok",
+      "ms": 1,
+      "count": 7
+    },
+    {
+      "name": "free-cyclones",
+      "status": "ok",
+      "ms": 1,
+      "count": 0
+    },
+    {
+      "name": "home",
+      "status": "ok",
+      "ms": 56,
+      "count": 12
+    },
+    {
+      "name": "index",
+      "status": "ok",
+      "ms": 101,
+      "count": 1155
+    }
+  ]
+}

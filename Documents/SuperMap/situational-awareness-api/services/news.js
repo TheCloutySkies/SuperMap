@@ -132,9 +132,23 @@ function domainFavicon(url) {
   }
 }
 
+/**
+ * A feed field as text. rss-parser hands an element with attributes back as
+ * `{ _: 'text', $: {…} }` with no prototype, which `String()` refuses to
+ * convert at all ("Cannot convert object to primitive value") — The Intercept's
+ * `guid` is one — so the text is read from the shape instead.
+ */
+function feedText(value) {
+  if (value == null) return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (typeof value === 'object' && typeof value._ === 'string') return value._
+  return ''
+}
+
 /** Heuristic category for RSS items (MediaStack provides its own). */
 function inferCategory(title = '', snippet = '', source = '') {
-  const text = `${title} ${snippet} ${source}`.toLowerCase()
+  const text = `${feedText(title)} ${feedText(snippet)} ${feedText(source)}`.toLowerCase()
   if (/\b(weather|storm|hurricane|typhoon|cyclone|tornado|earthquake|wildfire|flood|tsunami|blizzard)\b/.test(text)) return 'weather'
   if (/\b(cyber|hack|ransomware|breach|malware|chip|semiconductor|ai|tech)\b/.test(text)) return 'technology'
   if (/\b(health|hospital|vaccine|disease|outbreak|who|pandemic|covid)\b/.test(text)) return 'health'
@@ -177,11 +191,11 @@ function pickThumbnailFromItem(item) {
   if (typeof itunesImg === 'string' && itunesImg.startsWith('http')) return itunesImg
 
   // YouTube Atom: id is yt:video:VIDEO_ID
-  const ytIdMatch = String(item.id || item.guid || item.link || '').match(/(?:yt:video:|(?:youtube\.com\/watch\?v=|youtu\.be\/))([a-zA-Z0-9_-]{6,})/i)
+  const ytIdMatch = feedText(item.id || item.guid || item.link).match(/(?:yt:video:|(?:youtube\.com\/watch\?v=|youtu\.be\/))([a-zA-Z0-9_-]{6,})/i)
   if (ytIdMatch) return `https://i.ytimg.com/vi/${ytIdMatch[1]}/hqdefault.jpg`
 
   // Fallback: parse first image from HTML content
-  const html = String(item.content || item['content:encoded'] || '').trim()
+  const html = feedText(item.content || item['content:encoded']).trim()
   const m = html.match(/<img[^>]+src=["']([^"']+)["']/i)
   if (m && m[1] && String(m[1]).startsWith('http')) return m[1]
   return null
@@ -190,7 +204,7 @@ function pickThumbnailFromItem(item) {
 /** Pick video URL from item: enclosure (type video), media:content video, or link if youtube/vimeo. */
 function pickVideoUrlFromItem(item) {
   if (!item || typeof item !== 'object') return null
-  const link = (item.link || item.guid || '').trim()
+  const link = feedText(item.link || item.guid).trim()
   if (/youtube\.com|youtu\.be|vimeo\.com/i.test(link)) return link
   const enc = item.enclosure || item.enclosures
   if (enc) {
@@ -440,17 +454,17 @@ async function fetchFeed(feed) {
       }
     }
     const rows = (result.items || []).map((item) => {
-      const link = item.link || item.guid || ''
+      const link = feedText(item.link || item.guid)
       const videoUrl = pickVideoUrlFromItem(item)
-      const title = item.title || ''
-      const contentSnippet = (item.contentSnippet || item.content || '').replace(/<[^>]+>/g, ' ').slice(0, 500)
+      const title = feedText(item.title)
+      const contentSnippet = feedText(item.contentSnippet || item.content).replace(/<[^>]+>/g, ' ').slice(0, 500)
       const ytId = youtubeVideoId(link) || youtubeVideoId(item.id) || youtubeVideoId(item.guid)
       const resolvedLink = ytId ? `https://www.youtube.com/watch?v=${ytId}` : link
       return {
         title,
         link: resolvedLink,
-        guid: item.guid || item.id || '',
-        pubDate: item.pubDate || item.isoDate || item.published || '',
+        guid: feedText(item.guid) || feedText(item.id),
+        pubDate: feedText(item.pubDate || item.isoDate || item.published),
         source: feed.name,
         contentSnippet,
         thumbnail: pickThumbnailFromItem(item) || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null) || domainFavicon(resolvedLink || ''),
@@ -918,7 +932,7 @@ function isVideoThemeRelevant(title = '', source = '', description = '') {
 
 /** Extract YouTube video id from a watch / short / embed URL or yt:video: id. */
 function youtubeVideoId(linkOrId) {
-  const s = String(linkOrId || '')
+  const s = feedText(linkOrId)
   const m =
     s.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/i) ||
     s.match(/^yt:video:([a-zA-Z0-9_-]{6,})$/i) ||

@@ -169,6 +169,23 @@
     color-scheme: dark;
   }
   body .xp-window-body { color: var(--xp-dark-ink); }
+  /* A dialog's body is a .window-body, not a .xp-window-body, so the light ink
+     xp-content.css gives it would leave near-black text on the dark face. */
+  body .xp-dialog .window-body { color: var(--xp-dark-ink); }
+
+  /* The article preview opens in that dialog, so the light-page colours its
+     own sheet gives it are painted with the dark set here. */
+  body .article-preview-media { border-color: var(--xp-dark-line); background: var(--xp-dark-surface); }
+  body .article-preview-meta { color: var(--xp-dark-muted); }
+  body .article-preview-source { color: var(--xp-dark-accent-ink); }
+  body .article-preview-snippet { color: var(--xp-dark-ink); }
+  body .article-preview-open {
+    border-color: var(--xp-dark-edge);
+    background: var(--xp-dark-raise);
+    color: var(--xp-dark-ink);
+    box-shadow: inset -1px -1px #050806, inset 1px 1px #33463c;
+  }
+  body .article-preview-pin-error { color: #ff9a9a; }
 
   /* ── type and the shared snapshots ──────────────────────── */
   body .xp-window-body :is(h1, h2, h3, h4),
@@ -200,7 +217,9 @@
   /* ── Windows controls: bevels stay, the face is dark ─────── */
   body .xp-window-body button,
   body .xp-applet-body button,
-  body .xp-dialog .window-body button {
+  body .xp-dialog .window-body button,
+  /* The dialog's button row sits outside its body, so it is named here too. */
+  body .xp-dialog .xp-dialog-actions button {
     background: var(--xp-dark-raise);
     color: var(--xp-dark-ink);
     box-shadow:
@@ -210,7 +229,8 @@
       inset 2px 2px #23332b;
   }
   body .xp-window-body button:active,
-  body .xp-applet-body button:active {
+  body .xp-applet-body button:active,
+  body .xp-dialog .xp-dialog-actions button:active {
     box-shadow:
       inset -1px -1px #33463c,
       inset 1px 1px #050806,
@@ -218,7 +238,8 @@
       inset 2px 2px #0f1713;
   }
   body .xp-window-body button:disabled,
-  body .xp-applet-body button:disabled {
+  body .xp-applet-body button:disabled,
+  body .xp-dialog .xp-dialog-actions button:disabled {
     color: var(--xp-dark-faint);
     text-shadow: 1px 1px 0 #050806;
   }

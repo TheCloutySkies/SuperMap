@@ -228,7 +228,10 @@ body .xp-context {
   .xp-balloons { left: 8px; right: 8px; max-width: none; }
 }
 
-/* Move buttons on a dashboard panel and the drag lock. */
+/* Move buttons on a dashboard panel and the drag lock. The window's own
+   button rule is beaten here by naming the window body, so the two 20px
+   arrows keep their box instead of the face's 10px padding squeezing them
+   to nothing. */
 .op-panel-move {
   position: absolute;
   top: 4px;
@@ -236,18 +239,22 @@ body .xp-context {
   display: inline-flex;
   gap: 2px;
 }
-.op-panel-move button {
+body .xp-window-body .op-panel-move button {
   width: 20px;
   height: 20px;
+  min-width: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 1px solid var(--op-border, #242c37);
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--op-dim, #9aa7b4);
   cursor: pointer;
 }
-.op-panel-move button:hover { color: var(--op-ink, #e8ecf1); }
+body .xp-window-body .op-panel-move button:hover { color: var(--op-ink, #e8ecf1); border-color: var(--op-accent, #3dd68c); }
 body.xp-dragging { overflow: hidden; }
 @media (pointer: coarse) {
   .op-panel-move button { width: 28px; height: 28px; }

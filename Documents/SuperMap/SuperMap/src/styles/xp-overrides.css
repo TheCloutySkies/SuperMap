@@ -254,14 +254,16 @@ body .app .xp-frame {
 }
 .xp-start-foot button:hover { background: rgba(255, 255, 255, 0.2); }
 
-/* ── mobile: one bar, no task buttons ────────────────────── */
+/* ── mobile: one bar, tighter buttons ────────────────────── */
 @media (max-width: 900px) {
   :root { --xp-taskbar-h: 44px; }
   .app { padding-bottom: var(--xp-taskbar-h); }
   .xp-frame { inset: 0; border-radius: 0; border-left: 0; border-right: 0; }
   .xp-frame > .title-bar { height: 32px; }
-  .xp-tasks { justify-content: center; }
-  .xp-task { display: none; }
+  /* A narrow desktop shell keeps its task buttons, squeezed, rather than
+     leaving a gap between the start button and the tray. */
+  .xp-tasks { justify-content: flex-start; }
+  .xp-task { min-width: 0; max-width: 132px; }
   .xp-start { width: 100%; max-height: 80dvh; }
 }
 
@@ -278,6 +280,8 @@ body .app .xp-frame {
   justify-content: center;
   width: 22px;
   height: 20px;
+  min-width: 22px;
+  max-width: 22px;
   padding: 0;
   border: 1px solid transparent;
   background: transparent;
@@ -558,17 +562,69 @@ select,
 .xp-context button { display: flex; align-items: center; gap: 2px; }
 
 /* ── one bar at every width ─────────────────────────────── */
-.xp-tray-presence {
-  width: 10px;
-  height: 10px;
-  min-width: 10px;
+/* The messenger button is a taskbar button wearing the account's picture, or
+   the empty silhouette when there is no picture; its presence rides on the
+   corner as a dot, so the account reads the same as it does in the messenger. */
+.xp-tray-messenger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 23px;
+  min-width: 28px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+  background: linear-gradient(rgba(255, 255, 255, 0.24), rgba(0, 0, 0, 0.14));
+  box-shadow: inset -1px -1px rgba(0, 0, 0, 0.3), inset 1px 1px rgba(255, 255, 255, 0.34);
+  color: #fff;
   cursor: pointer;
 }
-.xp-tray-presence:hover { outline: 1px solid rgba(255, 255, 255, 0.85); outline-offset: 1px; }
+.xp-tray-messenger:hover { background: linear-gradient(rgba(255, 255, 255, 0.36), rgba(0, 0, 0, 0.08)); }
+.xp-tray-messenger:active { box-shadow: inset 1px 1px rgba(0, 0, 0, 0.32), inset -1px -1px rgba(255, 255, 255, 0.28); }
+.xp-tray-messenger:focus-visible { outline: 1px dotted #fff; outline-offset: -2px; }
+.xp-tray-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 17px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: linear-gradient(#f7f8f8, #dde2e6);
+  box-shadow: inset 1px 1px rgba(0, 0, 0, 0.3), inset -1px -1px rgba(255, 255, 255, 0.7);
+  color: #7b8794;
+  font: 700 11px/1 var(--xp-font);
+}
+.xp-tray-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.xp-tray-avatar-fallback { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.xp-tray-messenger-dot {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6e7c8a;
+  box-shadow: 0 0 0 1px #245edb;
+}
+.xp-tray-messenger[data-presence="online"] .xp-tray-messenger-dot { background: #3dd68c; }
+.xp-tray-messenger[data-presence="away"] .xp-tray-messenger-dot { background: #f2c14e; }
+.xp-tray-messenger[data-presence="busy"] .xp-tray-messenger-dot { background: #f07178; }
+.xp-tray-messenger[data-presence="incognito"] .xp-tray-messenger-dot { background: #f0a04b; }
+
+/* A task button shows the door's picture, so the bar and the window agree. */
+.xp-task-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+.xp-task-icon img { width: 16px; height: 16px; }
 
 @media (max-width: 900px) {
   /* The window fills the phone above the one taskbar. */
@@ -584,7 +640,9 @@ select,
     padding-bottom: env(safe-area-inset-bottom, 0);
   }
   .xp-start-btn { min-height: 34px; }
-  .xp-tray-quick-btn { width: 30px; height: 30px; }
+  .xp-tray-quick-btn { width: 30px; height: 30px; min-width: 30px; max-width: 30px; }
+  .xp-tray-messenger { width: 32px; height: 28px; min-width: 32px; }
+  .xp-tray-avatar { width: 20px; height: 20px; font-size: 12px; }
   .xp-tray { gap: 4px; padding: 0 6px; }
 }
 

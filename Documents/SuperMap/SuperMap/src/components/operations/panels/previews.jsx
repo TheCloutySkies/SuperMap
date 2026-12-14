@@ -71,7 +71,10 @@ function useNow(intervalMs = 60000) {
   return now
 }
 
-function ago(ms, now) {
+// The threat summary stamps itself as an ISO date, the news feed in
+// milliseconds, so both shapes are read here.
+function ago(stamp, now) {
+  const ms = typeof stamp === 'number' ? stamp : Date.parse(String(stamp || ''))
   if (!Number.isFinite(ms) || !ms || !now) return '—'
   const minutes = Math.round((now - ms) / 60000)
   if (minutes < 1) return 'just now'
@@ -119,7 +122,7 @@ export function SituationPreview() {
       {threat?.narrative || threat?.summary ? (
         <p className="xp-preview-text">{threat.narrative || threat.summary}</p>
       ) : <p className="xp-preview-muted">No summary yet.</p>}
-      <p className="xp-preview-muted">Updated {ago(Number(threat?.timestamp) || 0, now)}</p>
+      <p className="xp-preview-muted">Updated {ago(threat?.timestamp, now)}</p>
     </div>
   )
 }

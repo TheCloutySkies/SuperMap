@@ -61,9 +61,12 @@ function clockUtc() {
   }
 }
 
+// The news feed stamps a row in milliseconds, the threat summary as an ISO
+// date, so both shapes are read here.
 function ago(ms) {
-  if (!Number.isFinite(ms) || ms <= 0) return '—'
-  const seconds = Math.max(0, Math.round((Date.now() - ms) / 1000))
+  const stamp = typeof ms === 'number' ? ms : Date.parse(String(ms || ''))
+  if (!Number.isFinite(stamp) || stamp <= 0) return '—'
+  const seconds = Math.max(0, Math.round((Date.now() - stamp) / 1000))
   if (seconds < 60) return `${seconds}s ago`
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
   return `${Math.floor(seconds / 3600)}h ago`

@@ -10,8 +10,11 @@ import { useSheetBack } from '../lib/sheetBack'
 import DataFreshness from '../components/DataFreshness'
 import XpIcon from '../components/xp/XpIcon'
 
-function ago(ms) {
-  if (!ms) return '—'
+// The threat summary stamps itself as an ISO date, the news feed in
+// milliseconds, so both shapes are read here.
+function ago(stamp) {
+  const ms = typeof stamp === 'number' ? stamp : Date.parse(String(stamp || ''))
+  if (!Number.isFinite(ms) || !ms) return '—'
   const minutes = Math.round((Date.now() - ms) / 60000)
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes}m ago`
@@ -78,7 +81,7 @@ export default function MobileHome() {
               {[
                 `${Number(threat.average_score || 0).toFixed(1)}/5 average`,
                 `${threat.high_risk_count ?? 0} high risk`,
-                Number(threat.timestamp) ? ago(Number(threat.timestamp)) : '',
+                threat.timestamp ? ago(threat.timestamp) : '',
               ].filter(Boolean).join(' · ')}
             </p>
           </>

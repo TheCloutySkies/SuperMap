@@ -1,0 +1,384 @@
+{
+  "version": "20261219T1543Z",
+  "generatedAt": "2026-12-19T15:45:30.564Z",
+  "runMs": 119124,
+  "dryRun": false,
+  "sources": {
+    "news": {
+      "file": "news.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:48.672Z",
+      "ok": true,
+      "stale": false,
+      "count": 120
+    },
+    "osint": {
+      "file": "osint.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:48.683Z",
+      "ok": true,
+      "stale": false,
+      "count": 200
+    },
+    "osint-x": {
+      "file": "osint-x.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:51.620Z",
+      "ok": true,
+      "stale": false,
+      "count": 120
+    },
+    "videos": {
+      "file": "videos.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:53.490Z",
+      "ok": true,
+      "stale": false,
+      "count": 80
+    },
+    "threat-summary": {
+      "file": "threat-summary.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:54.895Z",
+      "ok": true,
+      "stale": false,
+      "count": 14
+    },
+    "stocks": {
+      "file": "stocks.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:54.985Z",
+      "ok": true,
+      "stale": false,
+      "count": 4
+    },
+    "gas-prices": {
+      "file": "gas-prices.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:44:55.183Z",
+      "ok": true,
+      "stale": false,
+      "count": 18
+    },
+    "space": {
+      "file": "space.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:03.674Z",
+      "ok": true,
+      "stale": false,
+      "count": 2
+    },
+    "defcon": {
+      "file": "defcon.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:03.796Z",
+      "ok": true,
+      "stale": false,
+      "count": 4
+    },
+    "netblocks": {
+      "file": "netblocks.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:03.867Z",
+      "ok": true,
+      "stale": false,
+      "count": 2
+    },
+    "earthquakes": {
+      "file": "earthquakes.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:03.869Z",
+      "ok": true,
+      "stale": false,
+      "count": 12
+    },
+    "earthquakes-feed": {
+      "file": "earthquakes-feed.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:16.462Z",
+      "ok": true,
+      "stale": false,
+      "count": 493
+    },
+    "hazards-nws": {
+      "file": "hazards-nws.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:16.877Z",
+      "ok": true,
+      "stale": false,
+      "count": 1
+    },
+    "hazards-emsc": {
+      "file": "hazards-emsc.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:17.997Z",
+      "ok": true,
+      "stale": false,
+      "count": 100
+    },
+    "volcanoes": {
+      "file": "volcanoes.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:18.289Z",
+      "ok": true,
+      "stale": false,
+      "count": 3
+    },
+    "nhc": {
+      "file": "nhc.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:18.377Z",
+      "ok": true,
+      "stale": false,
+      "count": 0
+    },
+    "space-weather": {
+      "file": "space-weather.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:18.475Z",
+      "ok": true,
+      "stale": false,
+      "count": 4
+    },
+    "outages-internet": {
+      "file": null,
+      "fetchedAt": null,
+      "ok": false,
+      "stale": false,
+      "optional": true,
+      "error": "empty payload kept out of the snapshot",
+      "count": 0
+    },
+    "frontline": {
+      "file": "frontline.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:19.232Z",
+      "ok": true,
+      "stale": false,
+      "count": 4
+    },
+    "liveuamap": {
+      "file": null,
+      "fetchedAt": null,
+      "ok": false,
+      "stale": false,
+      "optional": true,
+      "error": "HTTP 502 Request failed with status code 403",
+      "count": 0
+    },
+    "datacenters": {
+      "file": null,
+      "fetchedAt": null,
+      "ok": false,
+      "stale": false,
+      "optional": true,
+      "error": "HTTP 502 Request failed with status code 404",
+      "count": 0
+    },
+    "firms": {
+      "file": null,
+      "fetchedAt": null,
+      "ok": false,
+      "stale": true,
+      "optional": false,
+      "error": "empty payload kept out of the snapshot",
+      "count": 0
+    },
+    "utility-outages": {
+      "file": "utility-outages.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:19.670Z",
+      "ok": true,
+      "stale": false,
+      "count": 67
+    },
+    "fcc-towers": {
+      "file": null,
+      "fetchedAt": null,
+      "ok": false,
+      "stale": false,
+      "optional": true,
+      "error": "empty payload kept out of the snapshot",
+      "count": 0
+    },
+    "conflict-gdelt": {
+      "file": "conflict-gdelt.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:20.239Z",
+      "ok": true,
+      "stale": false,
+      "count": 200
+    },
+    "conflict-acled": {
+      "file": "conflict-acled.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:20.244Z",
+      "ok": true,
+      "stale": false,
+      "count": 200
+    },
+    "major-hazards": {
+      "file": "major-hazards.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.652Z",
+      "ok": true,
+      "stale": false,
+      "count": 230
+    },
+    "strategic-warspotting": {
+      "file": "strategic-warspotting.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.655Z",
+      "ok": true,
+      "stale": false,
+      "count": 37
+    },
+    "strategic-satellites": {
+      "file": "strategic-satellites.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.659Z",
+      "ok": true,
+      "stale": false,
+      "count": 169
+    },
+    "strategic-launches": {
+      "file": "strategic-launches.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.660Z",
+      "ok": true,
+      "stale": false,
+      "count": 6
+    },
+    "strategic-briefs": {
+      "file": "strategic-briefs.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.661Z",
+      "ok": true,
+      "stale": false,
+      "count": 12
+    },
+    "strategic-ucdp": {
+      "file": "strategic-ucdp.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.662Z",
+      "ok": true,
+      "stale": false,
+      "count": 5
+    },
+    "strategic-censorship": {
+      "file": "strategic-censorship.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.663Z",
+      "ok": true,
+      "stale": false,
+      "count": 8
+    },
+    "strategic-kev": {
+      "file": "strategic-kev.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.665Z",
+      "ok": true,
+      "stale": false,
+      "count": 10
+    },
+    "strategic-ransomware": {
+      "file": "strategic-ransomware.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.666Z",
+      "ok": true,
+      "stale": false,
+      "count": 8
+    },
+    "strategic-radiation": {
+      "file": "strategic-radiation.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.667Z",
+      "ok": true,
+      "stale": false,
+      "count": 17
+    },
+    "strategic-balloons": {
+      "file": "strategic-balloons.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.670Z",
+      "ok": true,
+      "stale": false,
+      "count": 500
+    },
+    "free-abuse-ch": {
+      "file": "free-abuse-ch.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.671Z",
+      "ok": true,
+      "stale": false,
+      "count": 16
+    },
+    "free-ripestat": {
+      "file": "free-ripestat.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.672Z",
+      "ok": true,
+      "stale": false,
+      "count": 12
+    },
+    "free-unhcr": {
+      "file": "free-unhcr.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.673Z",
+      "ok": true,
+      "stale": false,
+      "count": 27
+    },
+    "free-nwss": {
+      "file": "free-nwss.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.674Z",
+      "ok": true,
+      "stale": false,
+      "count": 14
+    },
+    "free-hpai": {
+      "file": "free-hpai.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.675Z",
+      "ok": true,
+      "stale": false,
+      "count": 48
+    },
+    "free-usgs-water": {
+      "file": null,
+      "fetchedAt": null,
+      "ok": false,
+      "stale": true,
+      "optional": false,
+      "error": "empty payload kept out of the snapshot",
+      "count": 0
+    },
+    "free-meteoalarm": {
+      "file": "free-meteoalarm.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.678Z",
+      "ok": true,
+      "stale": false,
+      "count": 81
+    },
+    "free-advisories": {
+      "file": "free-advisories.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.682Z",
+      "ok": true,
+      "stale": false,
+      "count": 218
+    },
+    "free-nas-airspace": {
+      "file": "free-nas-airspace.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.683Z",
+      "ok": true,
+      "stale": false,
+      "count": 7
+    },
+    "free-cyclones": {
+      "file": "free-cyclones.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.684Z",
+      "ok": true,
+      "stale": false,
+      "count": 0
+    },
+    "home": {
+      "file": "home.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:23.702Z",
+      "ok": true,
+      "stale": false,
+      "count": 14
+    },
+    "index": {
+      "file": "index.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:25.373Z",
+      "ok": true,
+      "stale": false,
+      "count": 1204
+    },
+    "keyword-tags": {
+      "file": "keyword-tags.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:25.389Z",
+      "ok": true,
+      "stale": false,
+      "count": 3
+    },
+    "events": {
+      "file": "events.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:25.420Z",
+      "ok": true,
+      "stale": false,
+      "count": 836
+    },
+    "entities": {
+      "file": "entities.20261219T1543Z.json",
+      "fetchedAt": "2026-12-19T15:45:30.562Z",
+      "ok": true,
+      "stale": false,
+      "count": 1088
+    }
+  }
+}

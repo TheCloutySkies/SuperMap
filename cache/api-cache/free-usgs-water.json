@@ -1,0 +1,1 @@
+{"namespace":"free-usgs-water","updatedAt":"2026-12-19T04:21:48.932Z","entries":{"free-usgs-water":{"value":{"items":[],"alerts":1,"gauges":2845,"failures":[],"fetchedAt":"2026-12-19T04:21:48.682Z","source":"api.waterdata.usgs.gov · api.weather.gov"},"fetchedAt":1797654108682,"ttlSec":7200}}}

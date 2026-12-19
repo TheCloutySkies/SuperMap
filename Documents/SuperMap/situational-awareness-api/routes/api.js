@@ -1679,6 +1679,47 @@ function pause(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+/**
+ * OpenSky's track has the same points adsb.lol's recent trace carries, in
+ * [time, lat, lon, altitude, track, onGround]. It is the fallback when adsb.lol
+ * rate-limits a shared server address.
+ */
+async function fetchOpenSkyTrace(hex) {
+  try {
+    const { data, status } = await axios.get('https://opensky-network.org/api/tracks/all', {
+      params: { icao24: hex, time: 0 },
+      timeout: 12000,
+      validateStatus: () => true,
+      responseType: 'json',
+      headers: ADSB_HEADERS,
+    })
+    const path = Array.isArray(data?.path) ? data.path : []
+    if (status !== 200 || !path.length) return null
+    const start = Number(data.startTime) || Number(path[0]?.[0]) || 0
+    const trace = path
+      .map((point) => {
+        const lat = Number(point?.[1])
+        const lon = Number(point?.[2])
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+        const time = Number(point?.[0]) - start
+        return [Number.isFinite(time) ? time : 0, lat, lon, Number(point?.[3]) || 0, Number(point?.[4]) || 0, null, 0, null, null, 'opensky']
+      })
+      .filter(Boolean)
+    if (trace.length < 2) return null
+    return {
+      icao: hex,
+      r: String(data.callsign || '').trim(),
+      t: '',
+      trace,
+      now: Date.now(),
+      source: 'opensky',
+    }
+  } catch (err) {
+    console.warn('[API /adsb/trace] opensky:', err.message)
+    return null
+  }
+}
+
 /** Recent tracked flight for one hex, kept for a minute and retried on a 429. */
 async function fetchAircraftTrace(hex) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1691,12 +1732,12 @@ async function fetchAircraftTrace(hex) {
         headers: ADSB_HEADERS,
       })
       if (status === 200 && data && Array.isArray(data.trace) && data.trace.length) return data
-      if (status === 404) return null
+      if (status === 404) return fetchOpenSkyTrace(hex)
     } catch (err) {
       console.warn(`[API /adsb/trace] attempt ${attempt + 1}:`, err.message)
     }
   }
-  return null
+  return fetchOpenSkyTrace(hex)
 }
 
 /** Recent adsb.lol track for one aircraft (avoids browser CORS). GET /api/adsb/trace/:hex */

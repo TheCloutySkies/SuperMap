@@ -1686,13 +1686,23 @@ function pause(ms) {
  */
 async function fetchOpenSkyTrace(hex) {
   try {
-    const { data, status } = await axios.get('https://opensky-network.org/api/tracks/all', {
-      params: { icao24: hex, time: 0 },
-      timeout: 12000,
-      validateStatus: () => true,
-      responseType: 'json',
-      headers: ADSB_HEADERS,
-    })
+    let data = null
+    let status = 0
+    // OpenSky answers slowly when its anonymous quota is busy; give it time
+    // and one more try when it says "too many requests".
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (attempt > 0) await pause(2000)
+      const res = await axios.get('https://opensky-network.org/api/tracks/all', {
+        params: { icao24: hex, time: 0 },
+        timeout: 30000,
+        validateStatus: () => true,
+        responseType: 'json',
+        headers: ADSB_HEADERS,
+      })
+      data = res.data
+      status = res.status
+      if (status !== 429) break
+    }
     const path = Array.isArray(data?.path) ? data.path : []
     if (status !== 200 || !path.length) return null
     const start = Number(data.startTime) || Number(path[0]?.[0]) || 0

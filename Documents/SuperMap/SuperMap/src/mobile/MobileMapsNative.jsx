@@ -17,6 +17,7 @@ import { fetchAcledEvents, fetchGdeltReports } from '../services/situationLayers
 import { fetchMilitaryAircraft } from '../services/newLayerFetchers'
 import { isNativeApp } from '../lib/nativePlatform'
 import { takeMapsMode } from '../lib/mapsModeRequest'
+import { aircraftFamily, aircraftInfoRows, fetchAircraftPhoto, fetchAircraftRoute, fetchAircraftTrace } from '../lib/movementIcons'
 
 const GoodPhone = registerPlugin('GoodPhone')
 const API_BASE = getApiBase()
@@ -114,6 +115,32 @@ function plainHazard(feature, index) {
   }
 }
 
+function plainAircraft(feature, index) {
+  const p = feature?.properties || {}
+  const coords = Array.isArray(feature?.geometry?.coordinates) ? feature.geometry.coordinates : []
+  const lat = Number(coords[1])
+  const lon = Number(coords[0])
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+  const hex = String(p.hex || '').toLowerCase()
+  const flight = String(p.flight || '').trim()
+  const heading = p.heading == null || p.heading === '' ? NaN : Number(p.heading)
+  const family = String(p.icon || '').replace(/^ac-/, '') || aircraftFamily(p.t, p.category)
+  return {
+    id: hex || `mil-${index}`,
+    hex,
+    flight,
+    title: String(p.title || flight || p.r || hex || 'Military aircraft'),
+    family,
+    emergency: Boolean(p.alertMark),
+    heading: Number.isFinite(heading) ? heading : null,
+    lat,
+    lon,
+    // Every field the feed sent, in the same order the web popup lists it.
+    fields: aircraftInfoRows(p),
+    link: hex ? `https://adsb.lol/?icao=${hex}` : 'https://adsb.lol/',
+  }
+}
+
 const LAYERS = ['aoi', 'hazards', 'conflicts', 'frontline', 'aircraft', 'x', 'news']
 
 function decimate(points, max = 80) {
@@ -187,7 +214,11 @@ export default function MobileMapsNative() {
     hazards: [],
     places: [],
     features: [],
-    layersOn: ['aoi'],
+    aircraft: [],
+    aircraftPhoto: null,
+    aircraftLines: [],
+    aircraftBusy: false,
+    layersOn: ['aoi', 'aircraft'],
     hazardsOn: false,
     mode: 'community',
     message: '',
@@ -199,6 +230,7 @@ export default function MobileMapsNative() {
   const bboxTimer = useRef(null)
   const ticket = useRef(0)
   const layerCache = useRef({})
+  const aircraftTicket = useRef(0)
 
   const loadLayer = useCallback(async (key) => {
     if (layerCache.current[key]) return layerCache.current[key]
@@ -232,11 +264,7 @@ export default function MobileMapsNative() {
       layerCache.current[key] = rows
       return rows
     }
-    if (key === 'aircraft') {
-      const rows = compactGeoJson(await fetchMilitaryAircraft(), key, 'Military aircraft').slice(0, 400)
-      layerCache.current[key] = rows
-      return rows
-    }
+    if (key === 'aircraft') return []
     if (key === 'news') {
       const [news, osint] = await Promise.all([
         axios.get(`${API_BASE}/api/news`, { timeout: 15000 }).catch(() => null),
@@ -280,6 +308,16 @@ export default function MobileMapsNative() {
     return []
   }, [])
 
+  const loadAircraftLayer = useCallback(async () => {
+    try {
+      const fc = await fetchMilitaryAircraft()
+      const features = Array.isArray(fc?.features) ? fc.features : []
+      return features.map(plainAircraft).filter(Boolean).slice(0, 400)
+    } catch {
+      return []
+    }
+  }, [])
+
   const push = useCallback((patch, forcePresent = false) => {
     if (!alive.current) return
     state.current = { ...state.current, ...patch, signedIn: Boolean(userRef.current) }
@@ -295,37 +333,54 @@ export default function MobileMapsNative() {
     if (!box) return
     const myTicket = ++ticket.current
     const params = { minLat: box.minLat, maxLat: box.maxLat, minLon: box.minLon, maxLon: box.maxLon }
-    try {
-      if (mode === 'flock') {
-        const z = Number.isFinite(Number(zoom)) ? Math.round(Number(zoom)) : viewZoom.current
-        const res = await axios.get(`${API_BASE}/api/flock/cameras`, {
-          params: { ...params, zoom: z, limit: 2000 },
-          timeout: 20000,
-        })
+    // Render's free tier and the camera list both wake slowly; a cold start
+    // must not leave the layer empty without another attempt.
+    const attempts = mode === 'flock' ? 3 : 1
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, attempt === 1 ? 4000 : 8000))
         if (!alive.current || myTicket !== ticket.current) return
-        const data = res.data || {}
-        const cameras = (Array.isArray(data.cameras) ? data.cameras : []).map(plainFlockCamera).filter(Boolean)
-        const clusters = (Array.isArray(data.clusters) ? data.clusters : []).map(plainFlockCluster).filter(Boolean)
-        const matched = Number(data.matched ?? 0)
-        const empty = !cameras.length && !clusters.length
-        push({
-          cameras,
-          clusters,
-          clustered: Boolean(data.clustered),
-          cameraTotal: Number.isFinite(matched) ? matched : 0,
-          attribution: String(data.attribution || 'DeFlock / FlockHopper (OpenStreetMap contributors)'),
-          message: empty ? 'No Flock cameras in this view. Pan or zoom out.' : '',
-        })
-      } else if (mode === 'webcams') {
-        const res = await axios.get(`${API_BASE}/api/webcams`, { params: { ...params, limit: 60 }, timeout: 15000 })
-        if (!alive.current || myTicket !== ticket.current) return
-        const features = Array.isArray(res.data?.features) ? res.data.features : []
-        const rows = features.map(plainWebcam).filter(Boolean).slice(0, 60)
-        push({ webcams: rows, message: rows.length ? '' : 'No live webcams in this view. Zoom in or pan.' })
       }
-    } catch {
-      if (alive.current && myTicket === ticket.current) {
-        push({ message: 'That layer is not answering right now. Try again in a moment.' })
+      try {
+        if (mode === 'flock') {
+          const z = Number.isFinite(Number(zoom)) ? Math.round(Number(zoom)) : viewZoom.current
+          if (attempt === 0) push({ message: 'Loading Flock cameras…' })
+          const res = await axios.get(`${API_BASE}/api/flock/cameras`, {
+            params: { ...params, zoom: z, limit: 2000 },
+            timeout: 45000,
+          })
+          if (!alive.current || myTicket !== ticket.current) return
+          const data = res.data || {}
+          const cameras = (Array.isArray(data.cameras) ? data.cameras : []).map(plainFlockCamera).filter(Boolean)
+          const clusters = (Array.isArray(data.clusters) ? data.clusters : []).map(plainFlockCluster).filter(Boolean)
+          const matched = Number(data.matched ?? 0)
+          const empty = !cameras.length && !clusters.length
+          push({
+            cameras,
+            clusters,
+            clustered: Boolean(data.clustered),
+            cameraTotal: Number.isFinite(matched) ? matched : 0,
+            attribution: String(data.attribution || 'DeFlock / FlockHopper (OpenStreetMap contributors)'),
+            message: empty ? 'No Flock cameras in this view. Pan or zoom in.' : '',
+          })
+          return
+        }
+        if (mode === 'webcams') {
+          const res = await axios.get(`${API_BASE}/api/webcams`, { params: { ...params, limit: 60 }, timeout: 45000 })
+          if (!alive.current || myTicket !== ticket.current) return
+          const features = Array.isArray(res.data?.features) ? res.data.features : []
+          const rows = features.map(plainWebcam).filter(Boolean).slice(0, 60)
+          push({ webcams: rows, message: rows.length ? '' : 'No live webcams in this view. Zoom in or pan.' })
+          return
+        }
+        return
+      } catch {
+        if (!alive.current || myTicket !== ticket.current) return
+        if (attempt === attempts - 1) {
+          push({ message: 'That layer is not answering right now. Move the map to try again.' })
+        } else {
+          push({ message: 'Flock is waking up. Trying again…' })
+        }
       }
     }
   }, [push])
@@ -392,7 +447,7 @@ export default function MobileMapsNative() {
       }
       if (type === 'segment') {
         const mode = ['community', 'flock', 'webcams', 'print'].includes(event.mode) ? event.mode : 'community'
-        push({ mode, message: '' })
+        push(mode === 'community' ? { mode, message: '' } : { mode, message: '', aircraftLines: [], aircraftPhoto: null, aircraftBusy: false })
         if ((mode === 'flock' || mode === 'webcams') && bbox.current) {
           loadViewport(bbox.current, mode, viewZoom.current)
         }
@@ -441,9 +496,30 @@ export default function MobileMapsNative() {
       }
       if (type === 'layers') {
         const on = (Array.isArray(event.on) ? event.on : ['aoi']).map(String).filter((key) => LAYERS.includes(key))
+        const withAircraft = on.includes('aircraft')
         try {
-          const settled = await Promise.all(on.map((key) => loadLayer(key).catch(() => [])))
-          push({ features: settled.flat().slice(0, 900), layersOn: on })
+          const generic = on.filter((key) => key !== 'aircraft')
+          const [settled, aircraft] = await Promise.all([
+            Promise.all(generic.map((key) => loadLayer(key).catch(() => []))),
+            withAircraft ? loadAircraftLayer() : Promise.resolve([]),
+          ])
+          push(withAircraft
+            ? {
+              features: settled.flat().slice(0, 900),
+              layersOn: on,
+              aircraft,
+              aircraftLines: state.current.aircraftLines,
+              message: aircraft.length ? '' : 'The military aircraft feed is not answering right now.',
+            }
+            : {
+              features: settled.flat().slice(0, 900),
+              layersOn: on,
+              aircraft: [],
+              aircraftLines: [],
+              aircraftPhoto: null,
+              aircraftBusy: false,
+              message: '',
+            })
         } catch {
           push({ layersOn: on, message: 'One of the layers is not answering right now.' })
         }
@@ -540,6 +616,46 @@ export default function MobileMapsNative() {
         push({ message: result?.ok ? '' : 'Could not remove that pin.' })
         return
       }
+      if (type === 'aircraftSelect') {
+        const hex = String(event.hex || '').trim().toLowerCase()
+        const flight = String(event.flight || '').trim()
+        const lat = Number(event.lat)
+        const lon = Number(event.lon)
+        const myTicket = ++aircraftTicket.current
+        push({ aircraftBusy: true, aircraftPhoto: null, aircraftLines: [], message: '' })
+        const [photo, trace, route] = await Promise.all([
+          hex ? fetchAircraftPhoto(hex).catch(() => null) : Promise.resolve(null),
+          hex ? fetchAircraftTrace(hex).catch(() => null) : Promise.resolve(null),
+          flight && Number.isFinite(lon) && Number.isFinite(lat)
+            ? fetchAircraftRoute(flight, lon, lat).catch(() => null)
+            : Promise.resolve(null),
+        ])
+        if (!alive.current || myTicket !== aircraftTicket.current) return
+        const lines = []
+        const addLine = (feature, kind) => {
+          const coords = Array.isArray(feature?.geometry?.coordinates) ? feature.geometry.coordinates : []
+          const points = coords
+            .map((c) => [Number(c[1]), Number(c[0])])
+            .filter((c) => Number.isFinite(c[0]) && Number.isFinite(c[1]))
+          if (points.length >= 2) lines.push({ id: `${kind}-${lines.length}`, kind, points })
+        }
+        addLine(trace, 'traveled')
+        addLine(route, 'current')
+        push({
+          aircraftBusy: false,
+          aircraftPhoto: photo && photo.src
+            ? { src: String(photo.src), link: String(photo.link || photo.src), credit: String(photo.credit || '') }
+            : null,
+          aircraftLines: lines,
+          message: lines.length ? '' : 'No track or filed route came back for that aircraft.',
+        })
+        return
+      }
+      if (type === 'aircraftClear') {
+        aircraftTicket.current += 1
+        push({ aircraftBusy: false, aircraftPhoto: null, aircraftLines: [] })
+        return
+      }
       if (type === 'refresh') {
         if (bbox.current && (state.current.mode === 'flock' || state.current.mode === 'webcams')) {
           loadViewport(bbox.current, state.current.mode, viewZoom.current)
@@ -568,7 +684,7 @@ export default function MobileMapsNative() {
       stopPins?.()
       GoodPhone.dismissMaps().catch(() => {})
     }
-  }, [loadViewport, push, scheduleViewport])
+  }, [loadAircraftLayer, loadLayer, loadViewport, push, scheduleViewport])
 
   useEffect(() => {
     push({})

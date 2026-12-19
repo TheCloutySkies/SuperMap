@@ -380,19 +380,27 @@ function row(label, value) {
   return `<div><strong>${esc(label)}</strong>: ${esc(value)}</div>`
 }
 
-export function aircraftPopupHtml(props = {}) {
-  const used = new Set(['icon', 'heading', 'alertMark', 'title'])
-  const lines = []
+const AIR_INTERNAL = new Set(['icon', 'heading', 'alertMark', 'title'])
+
+/** Every field the feed sent, in one order for the web popup and the phone card. */
+export function aircraftInfoRows(props = {}) {
+  const used = new Set(AIR_INTERNAL)
+  const rows = []
   AIR_LABELS.forEach(([key, label]) => {
     if (!present(props[key])) return
     used.add(key)
-    lines.push(row(label, prettyAirValue(key, props[key])))
+    rows.push([label, prettyAirValue(key, props[key])])
   })
   Object.entries(props).forEach(([key, value]) => {
     if (used.has(key) || !present(value) || typeof value === 'object') return
     const label = key.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
-    lines.push(row(label, value))
+    rows.push([label, value])
   })
+  return rows
+}
+
+export function aircraftPopupHtml(props = {}) {
+  const lines = aircraftInfoRows(props).map(([label, value]) => row(label, value))
   const hex = String(props.hex || '').trim()
   const link = hex
     ? `<a href="https://adsb.lol/?icao=${esc(hex)}" target="_blank" rel="noopener noreferrer">Open on adsb.lol</a>`

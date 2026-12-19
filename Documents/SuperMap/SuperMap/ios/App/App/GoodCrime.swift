@@ -399,6 +399,13 @@ struct GoodCrimeRoot: View {
         .sheet(item: $metroPick) { metro in
             metroSheet(metro)
         }
+        .onAppear {
+            // Test hook: `-crimeTab 0...4` opens a tab, as a tap on it does.
+            let args = ProcessInfo.processInfo.arguments
+            if let index = args.firstIndex(of: "-crimeTab"), index + 1 < args.count, let tab = Int(args[index + 1]) {
+                segment = min(max(tab, 0), 4)
+            }
+        }
     }
 
     @ViewBuilder
@@ -1467,7 +1474,9 @@ private struct CrimeRateMap: View {
             }
             ForEach(states) { state in
                 if let point = goodStateCentroids[state.abbr] {
-                    Annotation(state.abbr, coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lon)) {
+                    // The circle already says the abbreviation; an empty title
+                    // keeps it from being printed a second time underneath.
+                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lon)) {
                         Button {
                             onSelect(state)
                         } label: {
@@ -1478,6 +1487,7 @@ private struct CrimeRateMap: View {
                                 .overlay(Text(state.abbr).font(.system(size: 8, weight: .bold)).foregroundStyle(.white))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("\(state.name), \(state.abbr)")
                     }
                 }
             }
@@ -1535,7 +1545,9 @@ private struct OffendersMap: View {
     var body: some View {
         Map(position: $position) {
             ForEach(metros) { metro in
-                Annotation(metro.metro, coordinate: CLLocationCoordinate2D(latitude: metro.lat, longitude: metro.lon)) {
+                // The pill says the count; the metro name stays for VoiceOver
+                // only, instead of printing over its neighbours' markers.
+                Annotation("", coordinate: CLLocationCoordinate2D(latitude: metro.lat, longitude: metro.lon)) {
                     Button {
                         onMetro(metro)
                     } label: {
@@ -1549,6 +1561,7 @@ private struct OffendersMap: View {
                             .overlay(Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("\(metro.metro), \(metro.count) record\(metro.count == 1 ? "" : "s")")
                 }
             }
             ForEach(persons.filter { $0.lat.isFinite && $0.lon.isFinite }) { person in

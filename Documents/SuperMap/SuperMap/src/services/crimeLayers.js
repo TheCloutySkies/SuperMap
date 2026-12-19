@@ -5,17 +5,81 @@ import { getApiBase } from '../lib/homeBootstrap'
 
 const API_BASE = getApiBase()
 
+// us-atlas carries detailed state boundaries (the other public state map is a
+// handful of straight lines per state, which made the choropleth look blocky).
+const US_STATES_TOPO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'
 const US_STATES_GEOJSON_URL =
   'https://cdn.jsdelivr.net/gh/PublicaMundi/MappingAPI@master/data/geojson/us-states.json'
 
 let statesGeoJsonCache = null
 
+function topoToStates(topo) {
+  const transform = topo?.transform || null
+  const arcs = []
+  for (const arc of topo?.arcs || []) {
+    let x = 0
+    let y = 0
+    const points = []
+    for (const pair of arc) {
+      x += Number(pair?.[0]) || 0
+      y += Number(pair?.[1]) || 0
+      points.push(transform
+        ? [x * transform.scale[0] + transform.translate[0], y * transform.scale[1] + transform.translate[1]]
+        : [x, y])
+    }
+    arcs.push(points)
+  }
+  const arcPoints = (index) => (index >= 0 ? arcs[index] : (arcs[~index] || []).slice().reverse())
+  const ringPoints = (ringArcs) => {
+    const points = []
+    for (const index of ringArcs || []) {
+      for (const point of arcPoints(index) || []) {
+        const last = points[points.length - 1]
+        if (last && last[0] === point[0] && last[1] === point[1]) continue
+        points.push(point)
+      }
+    }
+    return points
+  }
+  const byName = new Map()
+  for (const geometry of topo?.objects?.states?.geometries || []) {
+    const name = String(geometry?.properties?.name || '').trim()
+    if (!name) continue
+    const polygons = geometry.type === 'Polygon' ? [geometry.arcs] : (geometry.arcs || [])
+    for (const polygon of polygons) {
+      const rings = (polygon || []).map(ringPoints).filter((ring) => ring.length >= 4)
+      if (!rings.length) continue
+      if (!byName.has(name)) byName.set(name, [])
+      byName.get(name).push(rings)
+    }
+  }
+  return {
+    type: 'FeatureCollection',
+    features: [...byName.entries()].map(([name, polygons]) => ({
+      type: 'Feature',
+      properties: { name },
+      geometry: polygons.length === 1
+        ? { type: 'Polygon', coordinates: polygons[0] }
+        : { type: 'MultiPolygon', coordinates: polygons },
+    })),
+  }
+}
+
 export async function fetchUsStatesGeoJson() {
   if (statesGeoJsonCache) return statesGeoJsonCache
-  const res = await fetch(US_STATES_GEOJSON_URL)
-  if (!res.ok) throw new Error(`US states GeoJSON ${res.status}`)
-  statesGeoJsonCache = await res.json()
-  return statesGeoJsonCache
+  try {
+    const res = await fetch(US_STATES_TOPO_URL)
+    if (!res.ok) throw new Error(`US states TopoJSON ${res.status}`)
+    const geo = topoToStates(await res.json())
+    if (!geo.features.length) throw new Error('US states TopoJSON had no states')
+    statesGeoJsonCache = geo
+    return statesGeoJsonCache
+  } catch {
+    const res = await fetch(US_STATES_GEOJSON_URL)
+    if (!res.ok) throw new Error(`US states GeoJSON ${res.status}`)
+    statesGeoJsonCache = await res.json()
+    return statesGeoJsonCache
+  }
 }
 
 export async function fetchCrimeStates(year) {

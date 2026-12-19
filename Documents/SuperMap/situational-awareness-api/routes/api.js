@@ -1663,22 +1663,55 @@ router.get('/adsb-lol/airport/:icao', async (req, res) => {
   }
 })
 
+const ADSB_CACHE_NS = 'adsb'
+const ADSB_STALE_ON_FAIL = 'https://api.adsb.lol is busy; the last good answer is shown.'
+const ADSB_FEEDS = [
+  { name: 'adsb.lol', url: 'https://api.adsb.lol/v2/mil' },
+  { name: 'adsb.fi', url: 'https://opendata.adsb.fi/api/v2/mil' },
+]
+/** adsb.lol rate-limits a shared server address; identify the client and retry a 429. */
+const ADSB_HEADERS = {
+  Accept: 'application/json',
+  'User-Agent': 'GoodPalantir/1.0 (+https://goodpalantir.cloutyskies.org)',
+}
+
+function pause(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** Recent tracked flight for one hex, kept for a minute and retried on a 429. */
+async function fetchAircraftTrace(hex) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await pause(1200 * attempt)
+    try {
+      const { data, status } = await axios.get(`https://api.adsb.lol/1/trace/recent/${hex}`, {
+        timeout: 12000,
+        validateStatus: () => true,
+        responseType: 'json',
+        headers: ADSB_HEADERS,
+      })
+      if (status === 200 && data && Array.isArray(data.trace) && data.trace.length) return data
+      if (status === 404) return null
+    } catch (err) {
+      console.warn(`[API /adsb/trace] attempt ${attempt + 1}:`, err.message)
+    }
+  }
+  return null
+}
+
 /** Recent adsb.lol track for one aircraft (avoids browser CORS). GET /api/adsb/trace/:hex */
 router.get('/adsb/trace/:hex', async (req, res) => {
   const hex = String(req.params.hex || '').trim().toLowerCase()
   if (!/^[0-9a-f]{6}$/.test(hex)) return res.status(400).json({ error: 'ICAO hex required' })
-  try {
-    const { data, status } = await axios.get(`https://api.adsb.lol/1/trace/recent/${hex}`, {
-      timeout: 12000,
-      validateStatus: () => true,
-      responseType: 'json',
-    })
-    if (status !== 200 || !data) return res.status(status >= 400 ? status : 502).json({ error: 'No aircraft trace' })
-    res.json(data)
-  } catch (err) {
-    console.warn('[API /adsb/trace]', err.message)
-    res.status(502).json({ error: 'Failed to fetch aircraft trace' })
+  const { value, stale, error } = await apiResultCache.getOrFetch(ADSB_CACHE_NS, `trace:${hex}`, {
+    ttlSec: 60,
+    staleTtlSec: apiResultCache.TTL.SIX_HOURS,
+  }, () => fetchAircraftTrace(hex))
+  if (!value) {
+    if (error) return res.status(502).json({ error: 'Failed to fetch aircraft trace' })
+    return res.status(404).json({ error: 'No aircraft trace' })
   }
+  res.json(stale ? { ...value, _stale: true, _note: ADSB_STALE_ON_FAIL } : value)
 })
 
 const movementPhotoCache = new Map()
@@ -1802,35 +1835,62 @@ router.get('/vessels/photo', async (req, res) => {
 router.get('/adsb/route/:callsign', async (req, res) => {
   const id = String(req.params.callsign || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (id.length < 3 || id.length > 8) return res.status(400).json({ error: 'Callsign required' })
-  try {
-    const { data, status } = await axios.get(
-      `https://vrs-standing-data.adsb.lol/routes/${id.slice(0, 2)}/${encodeURIComponent(id)}.json`,
-      { timeout: 10000, validateStatus: () => true, responseType: 'json' },
-    )
-    if (status !== 200 || !data) return res.status(status >= 400 ? status : 502).json({ error: 'No filed route' })
-    res.json(data)
-  } catch (err) {
-    console.warn('[API /adsb/route]', err.message)
-    res.status(502).json({ error: 'Failed to fetch aircraft route' })
+  const { value, stale, error } = await apiResultCache.getOrFetch(ADSB_CACHE_NS, `route:${id}`, {
+    ttlSec: apiResultCache.TTL.SIX_HOURS,
+    staleTtlSec: apiResultCache.TTL.WEEKLY,
+  }, async () => {
+    try {
+      const { data, status } = await axios.get(
+        `https://vrs-standing-data.adsb.lol/routes/${id.slice(0, 2)}/${encodeURIComponent(id)}.json`,
+        { timeout: 10000, validateStatus: () => true, responseType: 'json', headers: ADSB_HEADERS },
+      )
+      if (status === 200 && data && typeof data === 'object') return data
+      return null
+    } catch (err) {
+      console.warn('[API /adsb/route]', err.message)
+      return null
+    }
+  })
+  if (!value) {
+    if (error) return res.status(502).json({ error: 'Failed to fetch aircraft route' })
+    return res.status(404).json({ error: 'No filed route' })
   }
+  res.json(stale ? { ...value, _stale: true } : value)
 })
 
-/** adsb.lol mil feed proxy (avoids browser CORS). GET /api/adsb/mil */
-router.get('/adsb/mil', async (_req, res) => {
-  try {
-    const { data, status } = await axios.get('https://api.adsb.lol/v2/mil', {
-      timeout: 15000,
-      validateStatus: () => true,
-      responseType: 'json',
-    })
-    if (status !== 200 || !data) {
-      return res.status(200).json(typeof data === 'object' ? data : {})
+/** The military feed: adsb.lol first, adsb.fi when it is busy, and the last good list on failure. */
+async function fetchMilAircraft() {
+  for (const feed of ADSB_FEEDS) {
+    try {
+      const { data, status } = await axios.get(feed.url, {
+        timeout: 15000,
+        validateStatus: () => true,
+        responseType: 'json',
+        headers: ADSB_HEADERS,
+      })
+      if (status === 200 && data && Array.isArray(data.ac) && data.ac.length) {
+        return { ...data, _feed: feed.name, now: Date.now() }
+      }
+      console.warn(`[API /adsb/mil] ${feed.name} answered ${status}`)
+    } catch (err) {
+      console.warn(`[API /adsb/mil] ${feed.name}:`, err.message)
     }
-    res.json(data)
-  } catch (err) {
-    console.warn('[API /adsb/mil]', err.message)
-    res.status(502).json({ error: 'Failed to fetch mil aircraft feed' })
   }
+  return null
+}
+
+/** Military aircraft feed proxy (avoids browser CORS). GET /api/adsb/mil */
+router.get('/adsb/mil', async (_req, res) => {
+  const fresh = apiResultCache.getFresh(ADSB_CACHE_NS, 'mil')
+  if (fresh) return res.json({ ...fresh.value, _cached: true })
+  const { value, stale, error } = await apiResultCache.getOrFetch(ADSB_CACHE_NS, 'mil', {
+    ttlSec: 30,
+    staleTtlSec: apiResultCache.TTL.HOURLY,
+  }, fetchMilAircraft)
+  if (!value) {
+    return res.status(502).json({ error: 'The military aircraft feeds are not answering right now.' })
+  }
+  res.json(stale ? { ...value, _stale: true, _note: 'The feed is busy; the last good list is shown.' } : value)
 })
 
 /** Major fights: ACLED when it is configured, plus the last day of heavily reported GDELT events. */

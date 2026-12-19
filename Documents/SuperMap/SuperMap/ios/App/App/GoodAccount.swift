@@ -408,6 +408,14 @@ struct GoodSignInView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: store.result) { _ in busy = false }
+        // Test hook: `-googleSignIn` presses Continue with Google on open.
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-googleSignIn") else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard store.result == nil, !store.data.signedIn else { return }
+            busy = true
+            store.send(["type": "signInGoogle"])
+        }
     }
 
     private var formCard: some View {

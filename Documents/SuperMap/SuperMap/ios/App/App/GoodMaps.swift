@@ -84,6 +84,38 @@ struct GoodMapFeature: Identifiable, Equatable {
     let rings: [[[Double]]]
 }
 
+struct GoodMapAircraftField: Identifiable, Equatable {
+    let id: Int
+    let label: String
+    let value: String
+}
+
+struct GoodMapAircraft: Identifiable, Equatable {
+    let id: String
+    let hex: String
+    let flight: String
+    let title: String
+    let family: String
+    let emergency: Bool
+    let heading: Double?
+    let lat: Double
+    let lon: Double
+    let fields: [GoodMapAircraftField]
+    let link: String
+}
+
+struct GoodMapAircraftPhoto: Equatable {
+    let src: String
+    let link: String
+    let credit: String
+}
+
+struct GoodMapAircraftLine: Identifiable, Equatable {
+    let id: String
+    let kind: String
+    let points: [[Double]]
+}
+
 struct GoodMapsData: Equatable {
     var pins: [GoodMapPin] = []
     var cameras: [GoodMapCamera] = []
@@ -96,6 +128,10 @@ struct GoodMapsData: Equatable {
     var hazards: [GoodMapHazard] = []
     var places: [GoodMapPlace] = []
     var features: [GoodMapFeature] = []
+    var aircraft: [GoodMapAircraft] = []
+    var aircraftPhoto: GoodMapAircraftPhoto?
+    var aircraftLines: [GoodMapAircraftLine] = []
+    var aircraftBusy = false
     var layersOn: [String] = ["aoi"]
     var mode = "community"
     var hazardsOn = false
@@ -241,6 +277,50 @@ struct GoodMapsData: Equatable {
             guard lat.isFinite, lon.isFinite else { return nil }
             return GoodMapPlace(id: gpString(row["id"]).isEmpty ? gpString(row["name"]) : gpString(row["id"]), name: gpString(row["name"]), lat: lat, lon: lon)
         }
+        data.aircraft = (raw["aircraft"] as? [[String: Any]] ?? []).compactMap { row in
+            let lat = gpDouble(row["lat"]) ?? .nan
+            let lon = gpDouble(row["lon"]) ?? .nan
+            guard lat.isFinite, lon.isFinite else { return nil }
+            let hex = gpString(row["hex"])
+            let fields = (row["fields"] as? [[Any]] ?? []).enumerated().compactMap { index, pair -> GoodMapAircraftField? in
+                guard pair.count >= 2 else { return nil }
+                let label = gpString(pair[0])
+                let value = gpString(pair[1])
+                guard !label.isEmpty, !value.isEmpty else { return nil }
+                return GoodMapAircraftField(id: index, label: label, value: value)
+            }
+            let heading = gpDouble(row["heading"])
+            let title = gpString(row["title"])
+            return GoodMapAircraft(
+                id: gpString(row["id"]).isEmpty ? (hex.isEmpty ? "mil-\(index)" : hex) : gpString(row["id"]),
+                hex: hex,
+                flight: gpString(row["flight"]),
+                title: title.isEmpty ? (hex.isEmpty ? "Military aircraft" : hex) : title,
+                family: gpString(row["family"]),
+                emergency: gpBool(row["emergency"]),
+                heading: heading?.isFinite == true ? heading : nil,
+                lat: lat,
+                lon: lon,
+                fields: fields,
+                link: gpString(row["link"])
+            )
+        }
+        if let photo = raw["aircraftPhoto"] as? [String: Any], !gpString(photo["src"]).isEmpty {
+            data.aircraftPhoto = GoodMapAircraftPhoto(
+                src: gpString(photo["src"]),
+                link: gpString(photo["link"]),
+                credit: gpString(photo["credit"])
+            )
+        }
+        data.aircraftLines = (raw["aircraftLines"] as? [[String: Any]] ?? []).compactMap { row in
+            let points: [[Double]] = (row["points"] as? [[Any]] ?? []).compactMap { pair in
+                guard pair.count >= 2, let lat = gpDouble(pair[0]), let lon = gpDouble(pair[1]), lat.isFinite, lon.isFinite else { return nil }
+                return [lat, lon]
+            }
+            guard points.count >= 2 else { return nil }
+            return GoodMapAircraftLine(id: gpString(row["id"]), kind: gpString(row["kind"]), points: points)
+        }
+        data.aircraftBusy = gpBool(raw["aircraftBusy"])
         return data
     }
 }
@@ -264,6 +344,7 @@ private enum GoodMapMode: Int {
 struct GoodMapsRoot: View {
     @ObservedObject var store: GoodMapsStore
     @AppStorage("goodpalantir.maps.type.v1") private var savedType = 0
+    @AppStorage("goodpalantir.maps.layers.v1") private var savedLayers = "aoi,aircraft"
     @State private var mode: GoodMapMode = .community
     @State private var flockRecenter = 0
     @State private var mapType = 0
@@ -290,8 +371,10 @@ struct GoodMapsRoot: View {
     @State private var pinDraftTitle = ""
     @State private var pinDraftSummary = ""
     @State private var pinDraftCategory = ""
-    @State private var layersOn: Set<String> = ["aoi"]
+    @State private var layersOn: Set<String> = ["aoi", "aircraft"]
     @State private var selectedFeature: GoodMapFeature?
+    @State private var selectedAircraft: GoodMapAircraft?
+    @State private var testAircraftDone = false
     @State private var drawing = false
     @State private var drawPoints: [CLLocationCoordinate2D] = []
 
@@ -374,6 +457,26 @@ struct GoodMapsRoot: View {
                         .padding(16)
                     }
                 }
+                .overlay(alignment: .bottomLeading) {
+                    if mode == .community && !data.aircraft.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: "airplane")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(GoodStyle.green)
+                            Text("\(data.aircraft.count) military aircraft")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(GoodStyle.ink)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(GoodStyle.panel.opacity(0.92))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(GoodStyle.line, lineWidth: 1))
+                        .padding(.leading, 12)
+                        .padding(.bottom, 18)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
                 GoodAppTabBar(selectedId: "maps") { tab in
                     store.send(["type": "go", "path": tab.path])
                 }
@@ -383,7 +486,10 @@ struct GoodMapsRoot: View {
             mapType = savedType
             if data.mode == "flock" { mode = .flock }
             if data.mode == "webcams" { mode = .webcams }
-            layersOn = Set(data.layersOn)
+            // The phone remembers which layers were on, so an aircraft layer
+            // does not have to be turned on again at every launch.
+            let saved = Set(savedLayers.split(separator: ",").map(String.init))
+            layersOn = saved.isEmpty ? ["aoi"] : saved
             store.send(["type": "layers", "on": Array(layersOn)])
             // A print request can arrive before this page's first render, when
             // onChange has nothing to compare it with yet.
@@ -406,6 +512,34 @@ struct GoodMapsRoot: View {
             let wanted = Set(next.isEmpty ? ["aoi"] : next)
             if wanted != layersOn { layersOn = wanted }
         }
+        .onChange(of: store.data.aircraft) { _, rows in
+            // Test hook: `-aircraftSelect` opens the first aircraft that has a
+            // callsign, as a tap on its plane does.
+            guard !testAircraftDone, ProcessInfo.processInfo.arguments.contains("-aircraftSelect") else { return }
+            guard let first = rows.first(where: { !$0.hex.isEmpty && !$0.flight.isEmpty }) ?? rows.first else { return }
+            testAircraftDone = true
+            selectedAircraft = first
+            store.send([
+                "type": "aircraftSelect",
+                "hex": first.hex,
+                "flight": first.flight,
+                "lat": first.lat,
+                "lon": first.lon,
+            ])
+        }
+        .onChange(of: store.data.aircraftLines) { _, lines in
+            let points = lines.flatMap(\.points)
+            guard points.count >= 2 else { return }
+            let lats = points.map { $0[0] }
+            let lons = points.map { $0[1] }
+            guard let minLat = lats.min(), let maxLat = lats.max(), let minLon = lons.min(), let maxLon = lons.max() else { return }
+            let target = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+                span: MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 1.4, 0.8), longitudeDelta: max((maxLon - minLon) * 1.4, 0.8))
+            )
+            position = .region(target)
+            region = target
+        }
         .sheet(isPresented: $showSwitcher) { switcherSheet }
         .sheet(isPresented: $showLayers) { layersSheet }
         .sheet(isPresented: $showSearch) { searchSheet }
@@ -420,6 +554,9 @@ struct GoodMapsRoot: View {
         .sheet(item: $selectedWebcam) { webcam in webcamSheet(webcam) }
         .sheet(item: $fullWebcam) { webcam in webcamViewer(webcam) }
         .sheet(item: $selectedFeature) { feature in featureSheet(feature) }
+        .sheet(item: $selectedAircraft, onDismiss: { store.send(["type": "aircraftClear"]) }) { aircraft in
+            GoodAircraftSheet(store: store, aircraft: aircraft)
+        }
     }
 
     private var modeTitle: String {
@@ -491,6 +628,41 @@ struct GoodMapsRoot: View {
                                 .background(GoodStyle.amber)
                                 .clipShape(Capsule())
                         }
+                    }
+                }
+                // Military aircraft: a plane points along its track; a tap opens
+                // every field, the track and the filed route.
+                if mode == .community {
+                    ForEach(data.aircraft) { aircraft in
+                        Annotation(aircraft.title, coordinate: CLLocationCoordinate2D(latitude: aircraft.lat, longitude: aircraft.lon)) {
+                            Button {
+                                selectedAircraft = aircraft
+                                store.send([
+                                    "type": "aircraftSelect",
+                                    "hex": aircraft.hex,
+                                    "flight": aircraft.flight,
+                                    "lat": aircraft.lat,
+                                    "lon": aircraft.lon,
+                                ])
+                            } label: {
+                                AircraftMark(aircraft: aircraft)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Military aircraft \(aircraft.title)")
+                            .accessibilityHint("Shows its details, track and route")
+                        }
+                    }
+                    ForEach(data.aircraftLines) { line in
+                        MapPolyline(coordinates: line.points.map { CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) })
+                            .stroke(
+                                line.kind == "traveled" ? GoodStyle.blue : GoodStyle.amber,
+                                style: StrokeStyle(
+                                    lineWidth: line.kind == "traveled" ? 3 : 2.5,
+                                    lineCap: .round,
+                                    lineJoin: .round,
+                                    dash: line.kind == "current" ? [7, 5] : []
+                                )
+                            )
                     }
                 }
                 // The OSINT layers: points, lines and areas from the services.
@@ -800,7 +972,9 @@ struct GoodMapsRoot: View {
                                     var next = layersOn
                                     if on { next.insert(row.key) } else { next.remove(row.key) }
                                     layersOn = next
-                                    store.send(["type": "layers", "on": allLayers.map(\.key).filter { next.contains($0) }])
+                                    let keys = allLayers.map(\.key).filter { next.contains($0) }
+                                    savedLayers = keys.joined(separator: ",")
+                                    store.send(["type": "layers", "on": keys])
                                 }
                             )) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -1119,6 +1293,195 @@ struct GoodMapsRoot: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+private func goodAircraftColor(_ family: String) -> Color {
+    switch family {
+    case "fighter": return GoodStyle.red
+    case "heli": return GoodStyle.amber
+    case "transport": return GoodStyle.blue
+    case "bizjet": return GoodStyle.violet
+    case "prop": return GoodStyle.green
+    default: return GoodStyle.ink
+    }
+}
+
+private struct AircraftMark: View {
+    let aircraft: GoodMapAircraft
+
+    var body: some View {
+        ZStack {
+            if aircraft.emergency {
+                Circle()
+                    .strokeBorder(GoodStyle.red, lineWidth: 2)
+                    .frame(width: 32, height: 32)
+            }
+            Image(systemName: "airplane")
+                .font(.system(size: 18, weight: .heavy))
+                .foregroundStyle(goodAircraftColor(aircraft.family))
+                .shadow(color: .black.opacity(0.85), radius: 1.5, x: 0, y: 0)
+                .rotationEffect(.degrees((aircraft.heading ?? 0) - 90))
+        }
+        .frame(width: 32, height: 32)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct GoodAircraftSheet: View {
+    @ObservedObject var store: GoodMapsStore
+    let aircraft: GoodMapAircraft
+
+    private var data: GoodMapsData { store.data }
+
+    var body: some View {
+        ZStack {
+            GoodStyle.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Military aircraft")
+                                .font(.system(size: 11, weight: .heavy))
+                                .tracking(1)
+                                .foregroundStyle(GoodStyle.dim)
+                            Text(aircraft.title)
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundStyle(GoodStyle.ink)
+                            if let typeName = aircraft.fields.first(where: { $0.label == "Type" })?.value, !typeName.isEmpty {
+                                Text(typeName)
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(GoodStyle.dim)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Button {
+                            store.send(["type": "aircraftClear"])
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(GoodStyle.ink)
+                                .frame(width: 36, height: 36)
+                                .background(GoodStyle.card2)
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close aircraft details")
+                    }
+                    aircraftPhotoView
+                    aircraftTrackView
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(aircraft.fields) { field in
+                            HStack(alignment: .top, spacing: 10) {
+                                Text(field.label)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(GoodStyle.dim)
+                                Spacer(minLength: 8)
+                                Text(field.value)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(GoodStyle.ink)
+                                    .multilineTextAlignment(.trailing)
+                                    .textSelection(.enabled)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(GoodStyle.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                    }
+                    if !aircraft.link.isEmpty {
+                        GoodSecondaryButton(title: "Open on adsb.lol", symbol: "safari.fill") {
+                            GoodLinks.open(aircraft.link)
+                        }
+                    }
+                }
+                .padding(18)
+                .padding(.bottom, 24)
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(GoodLayoutPrefs.shared.theme == "light" ? .light : .dark)
+    }
+
+    @ViewBuilder
+    private var aircraftPhotoView: some View {
+        if let photo = data.aircraftPhoto, let url = URL(string: photo.src) {
+            VStack(alignment: .leading, spacing: 4) {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFill()
+                    case .failure:
+                        aircraftPhotoFallback
+                    default:
+                        ZStack {
+                            GoodStyle.card2
+                            ProgressView().tint(GoodStyle.blue)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 170)
+                .background(GoodStyle.card2)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                let credit = photo.credit.isEmpty ? "Photograph: planespotters.net" : "Photograph: \(photo.credit)"
+                if let link = URL(string: photo.link.isEmpty ? photo.src : photo.link) {
+                    Link(credit, destination: link)
+                        .font(.system(size: 11))
+                        .foregroundStyle(GoodStyle.dim)
+                } else {
+                    Text(credit)
+                        .font(.system(size: 11))
+                        .foregroundStyle(GoodStyle.dim)
+                }
+            }
+        }
+    }
+
+    private var aircraftPhotoFallback: some View {
+        ZStack {
+            GoodStyle.card2
+            Image(systemName: "airplane")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(GoodStyle.dim)
+        }
+    }
+
+    @ViewBuilder
+    private var aircraftTrackView: some View {
+        let hasTrack = data.aircraftLines.contains(where: { $0.kind == "traveled" })
+        let hasRoute = data.aircraftLines.contains(where: { $0.kind == "current" })
+        HStack(spacing: 8) {
+            if data.aircraftBusy {
+                ProgressView().tint(GoodStyle.blue)
+                Text("Looking up the track, route and photograph…")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(GoodStyle.dim)
+            } else if hasTrack || hasRoute {
+                if hasTrack {
+                    HStack(spacing: 5) {
+                        Capsule().fill(GoodStyle.blue).frame(width: 16, height: 4)
+                        Text("Recent track").font(.system(size: 12, weight: .semibold)).foregroundStyle(GoodStyle.blue)
+                    }
+                }
+                if hasRoute {
+                    HStack(spacing: 5) {
+                        Capsule().fill(GoodStyle.amber).frame(width: 16, height: 4)
+                        Text("Filed route").font(.system(size: 12, weight: .semibold)).foregroundStyle(GoodStyle.amber)
+                    }
+                }
+            } else {
+                Text("No recent track or filed route came back for this aircraft.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(GoodStyle.dim)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GoodStyle.card)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

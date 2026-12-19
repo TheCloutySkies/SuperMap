@@ -9,6 +9,9 @@ const { getEventsWithAnyTagInTimeRange, getEvents, getEventTagNames } = require(
 const { callThreatModel } = require('./llmClient')
 const { readRiskScore, riskLabel, clampScore } = require('./riskScoring')
 const { sheetSummary } = require('./scoreLedger')
+const doomsdayClock = require('./doomsdayClock')
+const economyService = require('./economy')
+const web = require('./thielbotWeb')
 
 const THREAT_TAGS = ['geopolitics', 'war', 'conflict', 'military', 'osint', 'intelligence', 'security']
 const MAX_ARTICLES_FOR_PROMPT = 40
@@ -266,7 +269,7 @@ function fallbackSummaryFromTitles(articles) {
   }
 }
 
-const PROMPT_PREFIX = `You are writing the "news of the day" summary for a situational-awareness dashboard. Use the following articles from the last 24 hours.
+const PROMPT_PREFIX = `You are ThielBot, writing "ThielBot's Threat Summary" for the Good Palantir dashboard. Use the following articles from the last 24 hours.
 
 Each article includes a Risk score (1–5). Weight HIGH and CRITICAL items (4–5) heavily — they must dominate the narrative. Mention specific places, actors, and numbers when present. Do NOT write a generic overview that could fit any day.
 
@@ -318,6 +321,9 @@ Return one of: LOW, ELEVATED, HIGH, CRITICAL, and a numeric value from 1-5.
 Do not use the word Guarded. A routine day is a number near the item average, not a new label.
 Bias the level toward the highest-weighted article scores (many 4–5s ⇒ HIGH/CRITICAL).
 Say what is new compared with the recent score baseline. Do not paste headlines.
+When the Additional context carries the Doomsday Clock, mention it once as annual context with its date, not as a daily score.
+When it carries economy indicators, use them in the Economics section without inventing values.
+When online search results are present, use them as additional context and cite them like [W1], [W2].
 
 Articles:
 
@@ -339,6 +345,16 @@ async function getThreatSummary() {
   const scoreAgg = aggregateThreatFromScores(prioritized)
 
   if (prioritized.length === 0) {
+    let doom = null
+    let econ = null
+    try {
+      const [d, e] = await Promise.all([
+        doomsdayClock.getDoomsdayClock().catch(() => null),
+        economyService.getEconomy().catch(() => null),
+      ])
+      doom = d
+      econ = e
+    } catch (_) { /* optional */ }
     return {
       summary: 'No recent articles or events in the last 24 hours. The threat summary uses the same event pool as the search bar; run a map or feed load so the API has ingested news and OSINT first.',
       narrative: '',
@@ -350,6 +366,27 @@ async function getThreatSummary() {
       high_risk_count: 0,
       timestamp: new Date().toISOString(),
       fallback: true,
+      webSources: [],
+      doomsdayClock: doom ? {
+        secondsToMidnight: doom.secondsToMidnight,
+        year: doom.year,
+        setDate: doom.setDate,
+        setDateText: doom.setDateText,
+        nextAnnouncement: doom.nextAnnouncement,
+        nextAnnouncementText: doom.nextAnnouncementText,
+        source: doom.source,
+        sourceUrl: doom.sourceUrl,
+        fetchedAt: doom.fetchedAt,
+        stale: Boolean(doom.stale),
+      } : null,
+      economy: econ?.ok ? {
+        ok: true,
+        indicators: econ.indicators,
+        source: econ.source,
+        sourceUrl: econ.sourceUrl,
+        updatedAt: econ.updatedAt,
+        stale: Boolean(econ.stale),
+      } : null,
     }
   }
 
@@ -369,8 +406,79 @@ async function getThreatSummary() {
   const levelHint = scoreAgg.threat_level || 'number only'
   const scoreHint = `\n(Item score aggregate: average ${scoreAgg.average_score}/5, ${scoreAgg.high_risk_count} high-risk (4–5) of ${scoreAgg.scored_items}; suggested level ${levelHint}, floor ${scoreAgg.threat_score})\n`
   const tagBlock = keywordTagHint ? `\n${keywordTagHint}\nUse these recurring headline themes when weighing what dominates the day.\n` : '\n'
-  const fullPrompt = PROMPT_PREFIX + scoreHint + sheetHint + tagBlock + '\n' + inputText
-  const rawResponse = await callThreatModel(fullPrompt)
+  // Wider context for ThielBot's Threat Summary: the live Doomsday Clock,
+  // economy indicators, the latest X posts, video titles, earthquakes, and a
+  // few targeted web searches around the strongest risk headlines.
+  let doom = null
+  let econ = null
+  let webContext = { queries: [], results: [] }
+  try {
+    const [d, e] = await Promise.all([
+      doomsdayClock.getDoomsdayClock().catch(() => null),
+      economyService.getEconomy().catch(() => null),
+    ])
+    doom = d
+    econ = e
+  } catch (_) { /* optional */ }
+  try {
+    webContext = await web.threatWebSources(
+      prioritized.slice(0, 6).map((a) => a.title),
+      { maxQueries: 3, perQuery: 3 }
+    )
+  } catch (_) { /* web search is optional */ }
+
+  const extra = []
+  if (doom?.secondsToMidnight != null) {
+    extra.push(
+      `Doomsday Clock: ${doom.secondsToMidnight} seconds to midnight, set ${doom.setDateText || doom.setDate || 'by the Bulletin'}`
+      + `${doom.nextAnnouncementText ? `, next announcement ${doom.nextAnnouncementText}` : ''}. `
+      + 'This is an annual symbolic assessment. Use it as context, not as a daily event score, and mention it once.'
+    )
+  }
+  if (econ?.ok && Array.isArray(econ.indicators) && econ.indicators.length) {
+    extra.push(`Economy: ${econ.indicators.map((row) => `${row.label} ${row.display || row.value}${row.date ? ` (${row.date})` : ''}`).join('; ')}.`)
+  }
+  if (webContext.results.length) {
+    extra.push('Online search results for the strongest risk headlines:')
+    webContext.results.forEach((row, index) => {
+      const text = String(row.text || row.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 420)
+      extra.push(`[W${index + 1}] ${row.title || row.source || 'Result'} — ${row.source || ''} — ${row.url}${text ? `\n${text}` : ''}`)
+    })
+    extra.push('Use the web results as additional context, with their source and date. Do not invent facts beyond them.')
+  }
+  const extraBlock = extra.length ? `\nAdditional context for this summary:\n${extra.join('\n')}\n` : ''
+  const webSources = webContext.results.map((row, index) => ({
+    id: `W${index + 1}`,
+    title: String(row.title || row.source || 'Web result').slice(0, 220),
+    source: String(row.source || '').slice(0, 80),
+    url: String(row.url || '').slice(0, 700),
+    snippet: String(row.snippet || row.text || '').replace(/\s+/g, ' ').trim().slice(0, 300),
+  }))
+  const extraResultFields = {
+    doomsdayClock: doom ? {
+      secondsToMidnight: doom.secondsToMidnight,
+      year: doom.year,
+      setDate: doom.setDate,
+      setDateText: doom.setDateText,
+      nextAnnouncement: doom.nextAnnouncement,
+      nextAnnouncementText: doom.nextAnnouncementText,
+      source: doom.source,
+      sourceUrl: doom.sourceUrl,
+      fetchedAt: doom.fetchedAt,
+      stale: Boolean(doom.stale),
+    } : null,
+    economy: econ?.ok ? {
+      ok: true,
+      indicators: econ.indicators,
+      source: econ.source,
+      sourceUrl: econ.sourceUrl,
+      updatedAt: econ.updatedAt,
+      stale: Boolean(econ.stale),
+    } : null,
+    webSources,
+  }
+
+  const rawResponse = await callThreatModel(PROMPT_PREFIX + scoreHint + sheetHint + tagBlock + extraBlock + '\n' + inputText)
   const parsed = rawResponse ? parseThreatResponse(rawResponse) : null
 
   if (parsed && parsed.summary) {
@@ -398,6 +506,7 @@ async function getThreatSummary() {
         .map((a) => ({ title: a.title, risk_score: a.risk_score, source: a.source })),
       timestamp: new Date().toISOString(),
       fallback: false,
+      ...extraResultFields,
     }
   }
 
@@ -418,6 +527,7 @@ async function getThreatSummary() {
       .map((a) => ({ title: a.title, risk_score: a.risk_score, source: a.source })),
     timestamp: new Date().toISOString(),
     fallback: true,
+    ...extraResultFields,
   }
 }
 

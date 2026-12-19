@@ -22,7 +22,7 @@ Verified against the real site, not just locally:
   900px wide.
 - The landing page and `/dashboard` were both opened at 1280x800 in a browser:
   the landing renders as the XP window on the blue backdrop with the ten-tile
-  grid, and the desk renders as the full XP shell (title bar, File/View/Help,
+  grid, and the app renders as the full XP shell (title bar, File/View/Help,
   search box, live clock, taskbar, three columns of panelled windows). No
   console errors on either page.
 
@@ -54,7 +54,7 @@ dark islands of the map — and every element must wear exactly one of them.
   native controls inside them.
 - `.xp-dark-island` is the night-ops set: the map window (`main--map`) and what
   sits inside it — the docked layers panel, MapControls, the community globe,
-  the print desk, the weather desk, the crime desk, the X feed, the forensics
+  the print map, the weather view, the crime page, the X feed, the forensics
   bench, the Batman board.
 - The layers panel is a map tool, so it docks inside the map window on the
   right, beside the map, and keeps the map's dark face. It is not a beige panel
@@ -121,17 +121,17 @@ Not verified, in order of risk:
 
 ## Open issues, oldest first
 
-- **The desk's panels overflow.** On `/dashboard` at 1280x800, panel bodies
+- **The dashboard panels overflow.** On `/dashboard` at 1280x800, panel bodies
   render with `overflow: visible`, so long lists (Headlines' 60 items, the
   Markets ticker, the NASA EONET rows) draw outside their window and over the
-  desk and neighbouring panels. Row heights are very unequal (475 / 95 / cut off),
+  panels and neighbouring panels. Row heights are very unequal (475 / 95 / cut off),
   and the third row sits under the taskbar with no way to scroll to it. This is
-  pre-existing desk CSS, not caused by the brace fix — it is only visible again
+  pre-existing dashboard CSS, not caused by the brace fix — it is only visible again
   now that the rules apply. Not started.
 - **The "looks terrible, hurts my eyes" complaint** about `/dashboard` was the
   same report. The user then asked for work to stop, so no design change was
   made.
-- **Two welcome modals stack on first load** of the desk (a grey "Quick setup"
+- **Two welcome modals stack on first load** of the dashboard (a grey "Quick setup"
   card over an XP "Welcome to Good Palantir" dialog), and the top card's Start
   button is easy to miss. Not investigated.
 

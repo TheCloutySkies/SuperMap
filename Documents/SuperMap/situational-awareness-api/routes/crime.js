@@ -1,7 +1,8 @@
 const express = require('express')
 const crimeData = require('../services/crimeData')
 const sexOffenders = require('../services/sexOffenders')
-const { askCrime } = require('../services/crimeAsk')
+const { askCrime, buildContext } = require('../services/crimeAsk')
+const thielbot = require('../services/thielbot')
 
 const router = express.Router()
 
@@ -101,6 +102,10 @@ router.get('/sex-offenders/markers', (req, res) => {
   }))
 })
 
+router.get('/sex-offenders/search', (req, res) => {
+  handle(res, () => sexOffenders.searchOffenders({ q: req.query.q, limit: req.query.limit }))
+})
+
 router.get('/sex-offenders/:id', (req, res) => {
   handle(res, () => sexOffenders.getOffenderById(req.params.id))
 })
@@ -113,8 +118,21 @@ router.get('/sex-offenders/:id', (req, res) => {
 router.post('/ask', async (req, res) => {
   try {
     const question = req.body?.question ?? req.body?.q ?? req.query?.q
-    const result = await askCrime(question)
-    return res.json({ data: result, meta: result.meta })
+    // Crime Ask answers through the shared ThielBot service. The state and
+    // city it mentions are still matched so the page can open them.
+    const result = await thielbot.ask(question)
+    let matched = { states: [], cities: [] }
+    try {
+      const ctx = buildContext(String(question || '').trim())
+      matched = {
+        states: (ctx.states || []).map((row) => row.abbr),
+        cities: (ctx.cities || []).map((row) => row.slug),
+      }
+    } catch (_) { /* the answer still stands */ }
+    return res.json({
+      data: { ...result, matched },
+      meta: { attribution: crimeData.ATTRIBUTION },
+    })
   } catch (err) {
     if (err.code === 'BAD_REQUEST') {
       return res.status(400).json({ error: err.message, meta: { attribution: crimeData.ATTRIBUTION } })

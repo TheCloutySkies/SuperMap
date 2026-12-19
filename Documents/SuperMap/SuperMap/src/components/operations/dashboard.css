@@ -264,3 +264,25 @@
     overflow: visible;
   }
 }
+
+/* Doomsday Clock line and the economy strip under Markets. */
+.op-clock-line a { color: var(--op-alert); text-decoration: none; }
+.op-clock-line a:hover { text-decoration: underline; }
+.op-clock-line .op-muted { color: var(--op-dim); }
+.op-macro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.op-macro-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 9px;
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  background: var(--op-surface-2);
+}
+.op-macro-cell strong { font-size: 15px; line-height: 1.15; }
+.op-macro > a { grid-column: 1 / -1; font-size: 10px; }

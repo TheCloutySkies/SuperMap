@@ -15,6 +15,7 @@ import {
   getRedirectResult,
   onAuthStateChanged,
   signInAnonymously,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -36,6 +37,7 @@ import {
   where,
 } from 'firebase/firestore'
 import { firebaseReady, getAccountsFirebase } from './firebaseClient'
+import { isNativeApp } from '../../lib/nativePlatform'
 import { readVaultLock, setVaultUnlocked } from './vaultLock'
 import { accountHandle, accountNumber, personHandle, personNumber } from './accountIdentity'
 import { getModeVisibility, setModeVisibility } from './menuCatalog'
@@ -59,6 +61,30 @@ function prefersRedirectSignIn() {
     if (window.matchMedia('(pointer: coarse)').matches) return true
   } catch { /* no matchMedia: keep the popup */ }
   return /iP(hone|ad|od)/.test(navigator.userAgent || '')
+}
+
+/**
+ * Google sign-in inside the wrapper. A WKWebView cannot show the popup or
+ * leave for Google and come back, so the native Google SDK shows its account
+ * sheet and hands back tokens; the JS SDK then signs in with that credential
+ * so profiles, saved items and delete-account keep reading `f.auth.currentUser`.
+ */
+async function signInGoogleNative(auth) {
+  const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
+  const result = await FirebaseAuthentication.signInWithGoogle()
+  const idToken = result?.credential?.idToken
+  if (!idToken) throw new Error('Google sign-in did not return a token.')
+  const credential = GoogleAuthProvider.credential(idToken, result?.credential?.accessToken || undefined)
+  await signInWithCredential(auth, credential)
+}
+
+/** Clear the native Google session too, or the next sign-in reuses it silently. */
+async function signOutNativeGoogle() {
+  if (!isNativeApp()) return
+  try {
+    const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
+    await FirebaseAuthentication.signOut()
+  } catch { /* the JS session is already cleared */ }
 }
 
 const AccountsContext = createContext(null)
@@ -220,6 +246,9 @@ export function AccountsProvider({ children }) {
   const [toast, setToast] = useState(null)
   const [workspaceTab, setWorkspaceTab] = useState('profile')
   const [messengerOpen, setMessengerOpen] = useState(false)
+  const [pendingMessages, setPendingMessages] = useState(false)
+  const [nativeSignIn, setNativeSignIn] = useState(0)
+  const [nativeSettingsOpen, setNativeSettingsOpen] = useState(false)
   const [messageDraft, setMessageDraft] = useState(null)
   const [unread, setUnread] = useState(0)
   const [remoteVault, setRemoteVault] = useState([])
@@ -337,7 +366,9 @@ export function AccountsProvider({ children }) {
   // the redirect flow answers here, and a failure is worth saying out loud
   // rather than leaving the sign-in card sitting there with no reason.
   useEffect(() => {
-    if (!firebaseReady) return undefined
+    // The redirect flow is a browser page leaving and coming back; the wrapper
+    // signs in with Google natively, so there is no result to collect.
+    if (!firebaseReady || isNativeApp()) return undefined
     const f = getFirebase()
     let cancelled = false
     getRedirectResult(f.auth)
@@ -441,6 +472,11 @@ export function AccountsProvider({ children }) {
     const f = getFirebase()
     if (!f) return { ok: false, error: 'Google sign-in is unavailable.' }
     try {
+      if (isNativeApp()) {
+        await signInGoogleNative(f.auth)
+        setOverlay(null)
+        return { ok: true }
+      }
       const provider = new GoogleAuthProvider()
       if (prefersRedirectSignIn()) {
         // This leaves the page; the answer is read by the effect below on return.
@@ -512,6 +548,9 @@ export function AccountsProvider({ children }) {
       showPals: ['everyone', 'pals', 'nobody'].includes(patch.showPals)
         ? patch.showPals
         : (['everyone', 'pals', 'nobody'].includes(user?.showPals) ? user.showPals : 'everyone'),
+      customization: patch.customization && typeof patch.customization === 'object'
+        ? patch.customization
+        : (user?.customization || null),
     }
     setUser(next)
     if (!firebaseReady) {
@@ -533,6 +572,7 @@ export function AccountsProvider({ children }) {
         visibility: next.visibility,
         searchable: next.searchable,
         showPals: next.showPals,
+        customization: next.customization || null,
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
       }
@@ -589,11 +629,14 @@ export function AccountsProvider({ children }) {
         const saved = await getDocs(query(collection(f.db, 'saved_items'), where('ownerUid', '==', user.uid)))
         await Promise.all(saved.docs.map((row) => deleteDoc(row.ref)))
         await deleteUser(f.auth.currentUser)
+        await signOutNativeGoogle()
       }
       setLocal({ account: null, user: null, vault: [], posts: [], replies: [], pinLists: [] })
       setUser(null)
       setRemoteVault([])
       setOverlay(null)
+      setPendingMessages(false)
+      setNativeSettingsOpen(false)
       showToast({ tone: 'info', message: 'Account deleted' })
       return { ok: true }
     } catch (error) {
@@ -601,12 +644,32 @@ export function AccountsProvider({ children }) {
     }
   }, [user, showToast])
 
+  const clearPendingMessages = useCallback(() => setPendingMessages(false), [])
+
+  /**
+   * A visitor who is signed out and asks for Messages is sent to the native
+   * Settings sign-in on the phone, not to the web sign-in card. The address
+   * prompts the phone shell to open Settings; after sign-in the pending
+   * Messenger opens once Settings closes.
+   */
+  const requestSignIn = useCallback(() => {
+    setPendingMessages(true)
+    if (isNativeApp()) {
+      setOverlay(null)
+      setNativeSettingsOpen(true)
+      setNativeSignIn((count) => count + 1)
+      return
+    }
+    setOverlay('auth')
+  }, [])
+
   const openMessages = useCallback((person) => {
     // The messenger is its own window over the desktop, as it was on Windows XP,
     // so it opens where the visitor is. The Accounts window stays behind it and
     // is reached from the Start menu instead of being opened on the way.
     if (!user) {
-      setOverlay('auth')
+      // Signing in first should open the messenger the visitor asked for.
+      requestSignIn()
       return
     }
     // A person opens that conversation; a bare call from the tray leaves the
@@ -614,24 +677,37 @@ export function AccountsProvider({ children }) {
     if (person) setMessageDraft(person)
     setOverlay(null)
     setMessengerOpen(true)
-  }, [user])
+  }, [user, requestSignIn])
 
   const closeMessages = useCallback(() => setMessengerOpen(false), [])
+
+  useEffect(() => {
+    if (!user || !pendingMessages) return undefined
+    // On the phone the Messenger waits for the native Settings screen to close,
+    // so it never opens on top of the sign-in controls.
+    if (isNativeApp() && nativeSettingsOpen) return undefined
+    const timer = setTimeout(() => {
+      setPendingMessages(false)
+      setOverlay(null)
+      setMessengerOpen(true)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [user, pendingMessages, nativeSettingsOpen])
 
   useEffect(() => {
     const onOpen = (event) => {
       const person = event.detail
       if (!person?.uid) return
       if (!user) {
-        setOverlay('auth')
-        showToast({ tone: 'info', message: 'Sign in to message people' })
+        requestSignIn()
+        if (!isNativeApp()) showToast({ tone: 'info', message: 'Sign in to message people' })
         return
       }
       openMessages(person)
     }
     window.addEventListener('supermap:open-messages', onOpen)
     return () => window.removeEventListener('supermap:open-messages', onOpen)
-  }, [user, openMessages, showToast])
+  }, [user, openMessages, requestSignIn, showToast])
 
   const beginAddPlace = useCallback(() => {
     sessionStorage.setItem('supermap.vault-place', '1')
@@ -655,9 +731,12 @@ export function AccountsProvider({ children }) {
     } else {
       setLocal((s) => ({ ...s, user: null }))
     }
+    await signOutNativeGoogle()
     setRemoteVault([])
     setUser(null)
     setMessengerOpen(false)
+    setPendingMessages(false)
+    setNativeSettingsOpen(false)
     setOverlay(null)
     if (!reached) showToast({ tone: 'danger', message: 'Signed out on this device; the server could not be reached.' })
   }, [showToast])
@@ -893,6 +972,11 @@ export function AccountsProvider({ children }) {
     signOutUser,
     updateAccount,
     deleteAccount,
+    requestSignIn,
+    clearPendingMessages,
+    nativeSignIn,
+    nativeSettingsOpen,
+    setNativeSettingsOpen,
     openMessages,
     closeMessages,
     messengerOpen,

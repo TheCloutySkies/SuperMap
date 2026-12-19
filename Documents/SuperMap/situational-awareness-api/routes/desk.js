@@ -10,6 +10,7 @@
 const express = require('express')
 const deskIndex = require('../services/deskIndex')
 const deskAsk = require('../services/deskAsk')
+const thielbot = require('../services/thielbot')
 
 const router = express.Router()
 
@@ -75,8 +76,28 @@ router.post('/ask', async (req, res) => {
   const k = Math.min(20, Math.max(3, Number(req.body?.k) || 10))
   res.set('Cache-Control', 'no-store')
   try {
-    const result = await deskAsk.answer(question, { k })
-    return res.json({ ok: true, ...result })
+    // The desk now answers from the shared ThielBot service, so the same
+    // records, web results and personal replies reach every AI surface.
+    const result = await thielbot.ask(question)
+    const cited = (result.sources || []).map((row) => ({
+      id: row.id,
+      kind: row.kind || 'source',
+      title: row.title,
+      source: row.source || null,
+      url: row.url || null,
+    }))
+    return res.json({
+      ok: true,
+      question,
+      answer: result.answer,
+      provider: result.provider,
+      cited,
+      records: [],
+      tokens: result.tokens || { prompt: 0, answer: Math.ceil(String(result.answer || '').length / 4) },
+      cached: Boolean(result.cached),
+      local: Boolean(result.local),
+      personal: Boolean(result.personal),
+    })
   } catch (err) {
     if (err?.code === 'BAD_REQUEST') return res.status(400).json({ ok: false, error: err.message })
     // A question never fails: what the desk can say without a model is still an

@@ -1,7 +1,8 @@
 import { initializeApp, getApp, getApps } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { getAuth, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
+import { isNativeApp } from '../../lib/nativePlatform'
 
 const ENV = import.meta.env
 
@@ -23,13 +24,26 @@ export const firebaseReady = Boolean(
 
 let firebaseSingleton = null
 
+function createAuth(app) {
+  if (isNativeApp()) {
+    try {
+      // The wrapper keeps the JS account between launches in IndexedDB; the
+      // default in-memory persistence forgot it on every cold start.
+      return initializeAuth(app, { persistence: indexedDBLocalPersistence })
+    } catch {
+      /* already initialised by the native auth plugin */
+    }
+  }
+  return getAuth(app)
+}
+
 export function getAccountsFirebase() {
   if (!firebaseReady) return null
   if (!firebaseSingleton) {
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
     firebaseSingleton = {
       app,
-      auth: getAuth(app),
+      auth: createAuth(app),
       db: getFirestore(app),
       // Photos and secure drops live in Storage; it stays null until the
       // bucket is configured, so text chat keeps working without it.

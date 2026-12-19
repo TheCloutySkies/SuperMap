@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '../constants'
+import { shareOrigin } from './nativeActions'
 
 const HASH_PREFIX = 'gpprint='
 const PRINT_KEY = STORAGE_KEYS.PRINT_STATE
@@ -112,7 +113,8 @@ export function loadSavedPrintState() {
 
 export async function copyShareUrl(state) {
   const encoded = encodePrintState(state)
-  const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${encoded}`
+  // On the phone the page origin is https://localhost; the link is for a browser.
+  const url = `${shareOrigin()}${window.location.pathname}${window.location.search}#${encoded}`
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(url)
     return url

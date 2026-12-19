@@ -30,7 +30,7 @@ function Empty({ children }) {
 
 function missingCopy(source) {
   if (!source || source.from === 'missing') {
-    return 'Not in the published snapshot yet. The next collector run fills it; until then the desk says so instead of guessing.'
+    return 'Not in the published snapshot yet. The next collector run fills it; until then the page says so instead of guessing.'
   }
   if (source.from === 'warming') return 'The API is still filling this source; the last published copy stays on screen when there is one.'
   if (source.from === 'error') return 'The last fetch failed and no published copy exists yet.'

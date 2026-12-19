@@ -46,6 +46,9 @@
   background: var(--gm-bg); color: var(--gm-ink); border: 1px solid var(--gm-border);
   border-radius: var(--gm-radius); padding: 7px 9px; font: inherit; font-size: 12px;
 }
+/* The console's theme pins every select to 21px; with 7px of padding the text
+   had 7px of room and was cut to a sliver. The mode's selects set their height. */
+.batman-mode select { height: auto; min-height: 31px; }
 .batman-mode input:focus, .batman-mode select:focus, .batman-mode textarea:focus { outline: 1px solid var(--gm-accent); outline-offset: -1px; }
 .batman-mode a { color: var(--gm-accent); }
 .batman-mode button:disabled { opacity: .45; cursor: default; }
@@ -140,7 +143,31 @@
 }
 .batman-mode .batman-canvas { display: flex; flex-direction: column; gap: 8px; min-height: 540px; }
 .batman-mode .batman-canvas-tools { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.batman-mode .batman-canvas .react-flow { height: 520px; border: 1px solid var(--gm-border); border-radius: var(--gm-radius); background: #0b1016; }
+/* React Flow sets height: 100% inline. The canvas has only a min-height, so
+   100% resolved to auto and the board collapsed to its border. Growing as a
+   flex child makes it fill the canvas on the workspace and the shared page. */
+.batman-mode .batman-canvas .react-flow {
+  flex: 1 1 auto; height: 520px; min-height: 320px;
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius); background: #0b1016;
+}
+/* The console's XP skin paints every plain button and select, so the board's
+   own controls say again what they are: dark buttons with a visible icon. */
+.batman-mode .batman-canvas .react-flow__controls {
+  overflow: hidden; border: 1px solid var(--gm-border); border-radius: var(--gm-radius); box-shadow: none;
+}
+.batman-mode .batman-canvas .react-flow__controls-button {
+  width: 32px; height: 32px; padding: 8px; border: 0; border-bottom: 1px solid var(--gm-border);
+  border-radius: 0; background: var(--gm-surface); box-shadow: none; color: var(--gm-ink);
+}
+.batman-mode .batman-canvas .react-flow__controls-button svg {
+  width: 16px; height: 16px; max-width: none; fill: currentColor;
+}
+.batman-mode .batman-canvas-link select {
+  width: auto; min-width: 112px; height: 32px; padding: 0 8px;
+  border: 1px solid var(--gm-border); border-radius: var(--gm-radius);
+  background: var(--gm-bg); background-image: none; color: var(--gm-ink);
+  font-family: var(--gm-font); font-size: 12px;
+}
 .batman-mode .batman-rf-handle { width: 9px; height: 9px; background: var(--gm-accent); border: 1px solid var(--gm-bg); }
 .batman-mode .batman-timeline-holder { min-height: 420px; border: 1px solid var(--gm-border); border-radius: var(--gm-radius); background: var(--gm-bg); }
 .batman-mode .batman-timeline-holder .vis-timeline { border: 0; }
@@ -251,7 +278,7 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
   color: var(--gm-dim); font-family: var(--gm-font); font-size: 10px;
 }
-.batman-mode .batman-map-basemap select { height: 30px; min-height: 30px; }
+.batman-mode .batman-map-basemap select { height: 32px; min-height: 32px; padding: 0 9px; line-height: 1.2; }
 .batman-mode .batman-map {
   height: min(62vh, 560px); min-height: 320px; border: 1px solid var(--gm-border);
   border-radius: var(--gm-radius); background: var(--gm-bg);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import exifr from 'exifr'
+import { getApiBase } from '../lib/apiBase'
 import './ForensicsView.css'
 
 const IMAGE_TOOLS = [
@@ -531,7 +532,7 @@ export default function ForensicsView() {
     if (!target) return
     setStatus('Fetching one capped copy. It is not stored.')
     try {
-      const response = await fetch(`/api/forensics/fetch?url=${encodeURIComponent(target)}`)
+      const response = await fetch(`${getApiBase()}/api/forensics/fetch?url=${encodeURIComponent(target)}`)
       if (!response.ok) {
         const body = await response.json().catch(() => ({}))
         throw new Error(body.error || 'That URL could not be loaded.')

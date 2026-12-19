@@ -7,8 +7,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Scale } from 'lucide-react'
 import AskDesk from '../batman/AskDesk'
+import { THIELBOT_BLURB, THIELBOT_LOGO_SRC } from '../../lib/thielbotCopy'
 import { OBJECT_KINDS, getDiscoveryIndex, startDiscoverySources } from '../batman/overview/discoveryIndex'
 import { subscribeHome, startHomePolling } from '../../lib/homeStore'
 import { subscribeConsole, startConsole } from '../../lib/consoleStore'
@@ -62,7 +62,7 @@ export default function ThielBotAnalysis({ embedded = false }) {
   const examples = [
     'What changed in Ukraine this week?',
     'Which sources reported the latest strikes?',
-    'Where is the highest risk place on the desk?',
+    'Where is the highest risk place in the records?',
   ]
 
   // A cited record opens where it is read: on the map when it has coordinates,
@@ -86,20 +86,23 @@ export default function ThielBotAnalysis({ embedded = false }) {
       {embedded ? null : (
         <header className="batman-head">
           <div className="batman-title">
-            <h1><Scale size={16} strokeWidth={1.5} aria-hidden /> ThielBot Analysis</h1>
-            <p>
-              Ask about what the desk publishes. Every answer cites the records it was read from —
-              {' '}{index.records.length} indexed, all from published sources.
-            </p>
+            <h1><img className="thielbot-logo thielbot-logo--head" src={THIELBOT_LOGO_SRC} alt="" /> ThielBot</h1>
+            <p>{THIELBOT_BLURB}</p>
           </div>
         </header>
       )}
       <div className="thielbot-body">
         <div className="thielbot-ask">
+          {embedded ? (
+            <div className="thielbot-embedded-head">
+              <img className="thielbot-logo thielbot-logo--head" src={THIELBOT_LOGO_SRC} alt="" />
+              <p>{THIELBOT_BLURB}</p>
+            </div>
+          ) : null}
           <AskDesk index={index} onOpen={openRecord} seed={seed} />
         </div>
-        <aside className="thielbot-holds" aria-label="What the desk holds">
-          <h2>What the desk holds</h2>
+        <aside className="thielbot-holds" aria-label="What is on record">
+          <h2>What is on record</h2>
           <p className="thielbot-holds-sub">
             Every answer is read from these {index.records.length} published records. Nothing
             else is searched, and nothing is invented.

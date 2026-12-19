@@ -2,27 +2,39 @@
  * The phone app: five tabs, a stack that follows the route, and sheets for
  * anything that used to be a window. It reads the same stores as the desktop.
  */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { viewFromPath, pathFromView, pathFromMode } from '../lib/appRoutes'
 import { doorTitle } from '../lib/appRegistry'
 import { visibleModes } from '../features/accounts/menuCatalog'
-import { setLayoutPref } from '../lib/layoutPref'
+import { isNativeApp } from '../lib/nativePlatform'
 import { setMobileTheme, useMobileTheme } from '../lib/mobileTheme'
 import { useKeyboardInset } from '../lib/viewportInset'
 import { useSheetBack } from '../lib/sheetBack'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import XpIcon from '../components/xp/XpIcon'
+import { BRAND_LOGO_ALT, BRAND_LOGO_SRC } from '../constants'
 import { modeIcon } from '../components/xp/doorIcons'
 import MobileHome from './MobileHome'
+import MobileHomeNative from './MobileHomeNative'
 import MobileNews from './MobileNews'
 import MobileCrime from './MobileCrime'
 import MobileBulletin from './MobileBulletin'
 import MobileTools from './MobileTools'
-import MobileResources from './MobileResources'
+import MobileToolsNative from './MobileToolsNative'
 import MobileCases from './MobileCases'
 import MobileBatman from './MobileBatman'
+import MobileBatmanNative from './MobileBatmanNative'
+import MobileThielBotNative from './MobileThielBotNative'
+import MobileHandoverNative from './MobileHandoverNative'
+import MobileNewsNative from './MobileNewsNative'
+import MobileMapsNative from './MobileMapsNative'
+import MobileCrimeNative from './MobileCrimeNative'
+import MobileBulletinNative from './MobileBulletinNative'
+import MobileSearchNative from './MobileSearchNative'
+import MobileForensicsNative from './MobileForensicsNative'
 import MobileAccount from './MobileAccount'
+import MobileAccountNative from './MobileAccountNative'
 import SharedCaseView from '../features/batman/SharedCaseView'
 import './mobile.css'
 import './mobile-dark.css'
@@ -40,7 +52,7 @@ const TABS = [
   // Batman Mode opens where the desktop door opens (Overview) and holds every
   // view of the mode, so no Batman address lands on Home.
   { id: 'cases', label: 'Batman Mode', icon: 'batman', path: '/batman/investigate', views: ['batman-overview', 'batman-cases', 'batman-reports', 'batman', 'thielbot'] },
-  { id: 'account', label: 'Account', icon: 'accounts', path: '/accounts', views: ['accounts', 'settings', 'reports', 'search-results'] },
+  { id: 'account', label: 'Settings', icon: 'settings', path: '/settings', views: ['accounts', 'settings', 'reports', 'search-results'] },
 ]
 
 /** The header names the screen; the mode's own doors say what it is called. */
@@ -62,19 +74,58 @@ export default function MobileApp() {
   const viewId = route.viewId === 'desktop' ? 'home' : route.viewId
   const tab = tabFor(viewId)
   // Secondary screens (Crime, Bulletin…) have no bottom-tab home.
-  const tabHighlight = ['crime', 'bulletin', 'tools', 'resources', 'forensics'].includes(viewId) ? null : tab.id
+  const tabHighlight = ['crime', 'bulletin', 'tools', 'forensics'].includes(viewId) ? null : tab.id
   const [menu, setMenu] = useState(false)
   const { close: closeMenu, dismiss: dismissMenu } = useSheetBack(menu, () => setMenu(false))
   const theme = useMobileTheme()
   const dark = theme === 'dark'
-  const { setWorkspaceTab } = useSuperMapAccount()
+  const {
+    user, setWorkspaceTab, openMessages, unread, nativeSignIn,
+  } = useSuperMapAccount()
   useKeyboardInset()
+  const handledSignIn = useRef(0)
+
+  // A signed-out Messages tap on the phone asks for the native Settings
+  // sign-in. The pending Messenger opens when Settings closes.
+  useEffect(() => {
+    if (!isNativeApp() || !nativeSignIn || user) return
+    if (handledSignIn.current === nativeSignIn) return
+    handledSignIn.current = nativeSignIn
+    navigate('/settings')
+  }, [nativeSignIn, user, navigate])
 
   // /settings is the account workspace with its Settings pane already open, not
   // the Profile pane it would otherwise land on.
   useEffect(() => {
     if (viewId === 'settings') setWorkspaceTab('settings')
   }, [viewId, setWorkspaceTab])
+
+  // The first-run setup and the account sync live in the native shell, so the
+  // web view follows the look the phone remembers.
+  useEffect(() => {
+    if (!isNativeApp()) return undefined
+    let alive = true
+    let handle = null
+    const apply = (layout) => {
+      if (!alive || !layout) return
+      if (layout.theme === 'light' || layout.theme === 'dark') setMobileTheme(layout.theme)
+    }
+    import('@capacitor/core')
+      .then(({ registerPlugin }) => registerPlugin('GoodPhone').getPrefs())
+      .then(apply)
+      .catch(() => {})
+    import('@capacitor/core')
+      .then(({ registerPlugin }) => registerPlugin('GoodPhone').addListener('layoutAction', (event) => apply(event?.layout)))
+      .then((listener) => {
+        if (!alive) listener.remove()
+        else handle = listener
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+      if (handle) handle.remove()
+    }
+  }, [])
 
   // The sign-in card and the public profile render outside this shell, so the
   // theme goes on <html>, and it leaves with the shell on the way out.
@@ -83,6 +134,15 @@ export default function MobileApp() {
     root.dataset.mobTheme = theme
     const meta = document.querySelector('meta[name="theme-color"]')
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#141618' : '#f7f7f5')
+    // Inside the wrapper the status bar sits over the webview, so its text has
+    // to follow the phone shell's face: light text on dark, dark text on light.
+    if (isNativeApp()) {
+      import('@capacitor/status-bar')
+        .then(({ StatusBar, Style }) => StatusBar.setStyle({
+          style: theme === 'dark' ? Style.Dark : Style.Light,
+        }))
+        .catch(() => {})
+    }
     return () => {
       root.removeAttribute('data-mob-theme')
       if (meta) meta.setAttribute('content', '#f7f7f5')
@@ -101,7 +161,8 @@ export default function MobileApp() {
       'osint-x': 'X / OSINT',
       broadcasts: 'Broadcasts',
       'search-results': 'Search',
-      accounts: 'Account',
+      accounts: 'Settings',
+      settings: 'Settings',
       forensics: 'Media Forensics',
     }[viewId] || 'Good Palantir'
   }, [viewId])
@@ -109,15 +170,25 @@ export default function MobileApp() {
   const atTabRoot = TABS.some((row) => row.id === tab.id && row.path === location.pathname)
 
   function screen() {
+    if (isNativeApp() && viewId === 'thielbot') return <MobileThielBotNative />
+    if (isNativeApp() && viewId === 'handover') return <MobileHandoverNative />
+    if (isNativeApp() && viewId === 'search-results') return <MobileSearchNative />
+    if (isNativeApp() && tab.id === 'news') return <MobileNewsNative />
+    if (isNativeApp() && tab.id === 'maps') return <MobileMapsNative />
+    if (isNativeApp() && viewId === 'crime') return <MobileCrimeNative />
+    if (isNativeApp() && viewId === 'bulletin') return <MobileBulletinNative />
+    if (isNativeApp() && viewId === 'forensics') return <MobileForensicsNative />
     if (viewId === 'crime') return <MobileCrime />
     if (viewId === 'bulletin') return <MobileBulletin />
-    if (viewId === 'tools') return <MobileTools />
-    if (viewId === 'resources') return <MobileResources />
-    if (viewId === 'forensics') return <div className="mob-bench"><ForensicsBench /></div>
+    if (viewId === 'tools') return isNativeApp() ? <MobileToolsNative /> : <MobileTools />
+    if (viewId === 'forensics') return <div className="mob-bench mob-bench--dark"><ForensicsBench /></div>
     if (viewId === 'news-feeds' || viewId === 'recent-videos') return <MobileNews />
     if (tab.id === 'maps') return <MobileMaps />
-    if (tab.id === 'cases') return <MobileBatman view={viewId} />
-    if (tab.id === 'account') return <MobileAccount />
+    if (tab.id === 'cases') {
+      return isNativeApp() ? <MobileBatmanNative view={viewId} /> : <MobileBatman view={viewId} />
+    }
+    if (tab.id === 'account') return isNativeApp() ? <MobileAccountNative /> : <MobileAccount />
+    if (isNativeApp()) return <MobileHomeNative />
     return <MobileHome onOpen={(path) => navigate(path)} />
   }
 
@@ -139,13 +210,25 @@ export default function MobileApp() {
     <div className="mob-app">
       <header className="mob-head">
         {atTabRoot ? (
-          <span className="mob-head-mark" aria-hidden="true">
-            <span className="mob-head-blocks" />
+          <span className="mob-head-mark">
+            <img className="mob-head-logo" src={BRAND_LOGO_SRC} alt={BRAND_LOGO_ALT} />
           </span>
         ) : (
           <button type="button" className="mob-back" aria-label="Back" onClick={() => navigate(-1)}>‹</button>
         )}
         <h1 className="mob-title">{title}</h1>
+        <button
+          type="button"
+          className="mob-msg-btn"
+          aria-label={unread > 0 ? `Messages, ${unread} unread` : 'Messages'}
+          title="Messages"
+          onClick={() => openMessages()}
+        >
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M1.5 2.5h13v9h-6.2L4.6 14v-2.5H1.5z" fill="currentColor" />
+          </svg>
+          {unread > 0 ? <span className="mob-msg-badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span> : null}
+        </button>
         <button
           type="button"
           className="mob-theme-btn"
@@ -208,9 +291,6 @@ export default function MobileApp() {
                 </button>
               ))}
             </div>
-            <button type="button" className="mob-row" onClick={() => { setLayoutPref('desktop'); closeMenu() }}>
-              Use the desktop layout
-            </button>
             <button type="button" className="mob-row mob-row--quiet" onClick={closeMenu}>Close</button>
           </div>
         </div>

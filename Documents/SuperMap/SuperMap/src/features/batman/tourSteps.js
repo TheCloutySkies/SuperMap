@@ -37,7 +37,7 @@ export const CASE_STEPS = [
     view: 'cases',
     tab: 'board',
     title: 'Seven views of one case',
-    text: 'Board, Timeline, Analysis, Evidence, Enrichment, Report and AI all read the same case document. Drag a card on the Board and it is saved; re-time an item on the Timeline and the case changes. Nothing is ever copied twice.',
+    text: 'Board, Timeline, Analysis, Evidence, Enrichment, Report and ThielBot all read the same case document. Drag a card on the Board and it is saved; re-time an item on the Timeline and the case changes. Nothing is ever copied twice.',
   },
   {
     id: 'case-collect',

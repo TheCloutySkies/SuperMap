@@ -6,8 +6,9 @@
  * memory: a chip opens the record it came from without a second fetch.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Sparkles, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { askDesk, providerLabel } from './askDeskClient'
+import { THIELBOT_LOGO_SRC } from '../../lib/thielbotCopy'
 import { requestAddToCase } from './caseStore'
 
 export default function AskDesk({ index, onOpen, seed }) {
@@ -55,13 +56,13 @@ export default function AskDesk({ index, onOpen, seed }) {
   return (
     <section className="gm-ask">
       <form className="gm-ask-form" onSubmit={submit} role="search">
-        <Sparkles size={15} strokeWidth={1.5} aria-hidden />
+        <img className="thielbot-logo thielbot-logo--form" src={THIELBOT_LOGO_SRC} alt="" />
         <input
           type="text"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Ask about the desk: a place, a person, a source, a theater"
-          aria-label="Ask ThielBot Analysis about published records"
+          placeholder="Ask about a place, a person, a source, or a theater"
+          aria-label="Ask ThielBot about published records"
           autoComplete="off"
         />
         <button type="submit" className="gm-btn gm-btn-primary" disabled={pending || !question.trim()}>

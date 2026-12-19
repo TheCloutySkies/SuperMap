@@ -7,9 +7,9 @@ import { getApiBase } from '../../lib/homeBootstrap'
 
 const API_BASE = getApiBase()
 
-export default function AiPanel({ caseDoc, selectedId, onSaveNote }) {
+export default function AiPanel({ caseDoc, selectedId, onSaveNote, defaultScope = 'selection' }) {
   const [question, setQuestion] = useState('What connects these items, and what contradicts?')
-  const [scope, setScope] = useState('selection')
+  const [scope, setScope] = useState(defaultScope === 'all' ? 'all' : 'selection')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [answer, setAnswer] = useState(null)
@@ -17,6 +17,7 @@ export default function AiPanel({ caseDoc, selectedId, onSaveNote }) {
   const nodes = useMemo(() => caseDoc?.nodes || [], [caseDoc])
   const chosen = useMemo(() => {
     if (scope === 'all') return nodes
+    if (scope === 'recent') return nodes.slice(0, 12)
     if (selectedId) return nodes.filter((node) => node.id === selectedId)
     return nodes.slice(0, 12)
   }, [nodes, scope, selectedId])
@@ -48,7 +49,7 @@ export default function AiPanel({ caseDoc, selectedId, onSaveNote }) {
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(body.error || `The desk answered ${res.status}.`)
+        setError(body.error || `ThielBot answered ${res.status}.`)
         return
       }
       setAnswer(body)
@@ -60,7 +61,7 @@ export default function AiPanel({ caseDoc, selectedId, onSaveNote }) {
         result: body,
       })
     } catch {
-      setError('Could not reach the desk. The case is unchanged.')
+      setError('Could not reach ThielBot. The case is unchanged.')
     } finally {
       setBusy(false)
     }
@@ -80,7 +81,7 @@ export default function AiPanel({ caseDoc, selectedId, onSaveNote }) {
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           aria-label="Question"
-          placeholder="What should the desk answer?"
+          placeholder="What should ThielBot answer?"
         />
         <button type="button" className="batman-btn" onClick={run} disabled={busy || !chosen.length}>
           {busy ? 'Reading…' : `Analyse ${chosen.length} item${chosen.length === 1 ? '' : 's'}`}

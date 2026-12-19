@@ -262,7 +262,7 @@ export default function GpnNewsPage({
           <span className="gpn-pipe" aria-hidden="true">|</span>
           <button type="button" className="gpn-link" onClick={() => navigate('/batman/investigate')}>Batman</button>
           <span className="gpn-pipe" aria-hidden="true">|</span>
-          <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>Resources</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>Tools/Resources</button>
         </nav>
         <form
           className="gpn-search"
@@ -325,7 +325,7 @@ export default function GpnNewsPage({
           </button>
           {refreshNote ? <span className="gpn-refresh-note">{refreshNote}</span> : null}
           <span className="gpn-pipe" aria-hidden="true">|</span>
-          <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>Help</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>Help</button>
         </span>
       </div>
 
@@ -350,7 +350,7 @@ export default function GpnNewsPage({
         </p>
         <DataFreshness className="gpn-freshness" />
         {refreshing || loading ? (
-          <p className="gpn-status"><progress /> Updating the desk…</p>
+          <p className="gpn-status"><progress /> Updating the news…</p>
         ) : null}
         {quotaExhausted ? (
           <p className="gpn-status">Live search is paused. Saved headlines are still below.</p>
@@ -385,7 +385,7 @@ export default function GpnNewsPage({
 
         <div className="gpn-main">
           {loading && !items.length ? (
-            <p className="gpn-empty">Loading the desk…</p>
+            <p className="gpn-empty">Loading the news…</p>
           ) : !items.length ? (
             <p className="gpn-empty">
               {isEmpty
@@ -591,7 +591,7 @@ export default function GpnNewsPage({
               type="button"
               className="gpn-video-choice"
               onClick={() => navigate('/news/videos')}
-              aria-label="Open the video desk"
+              aria-label="Open the video page"
             >
               <Thumb item={blocks.videoPick} variant="video" />
             </button>
@@ -617,11 +617,11 @@ export default function GpnNewsPage({
           <div className="gpn-rail-block">
             <h2 className="gpn-rail-title gpn-rail-title--red">Services</h2>
             <Thumb item={blocks.lead} variant="services" />
-            <button type="button" className="gpn-link gpn-link--bold" onClick={() => navigate('/resources')}>
+            <button type="button" className="gpn-link gpn-link--bold" onClick={() => navigate('/tools')}>
               Email news
             </button>
             <p className="gpn-rail-text">
-              Headlines in your inbox, plus the RSS feeds this desk reads.
+              Headlines in your inbox, plus the RSS feeds this page reads.
             </p>
           </div>
 
@@ -640,13 +640,13 @@ export default function GpnNewsPage({
       <div className="gpn-footer-bar">
         <button type="button" className="gpn-link" onClick={() => navigate('/settings')}>News alerts</button>
         <span className="gpn-pipe" aria-hidden="true">|</span>
-        <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>E-mail services</button>
+        <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>E-mail services</button>
         <span className="gpn-pipe" aria-hidden="true">|</span>
         <button type="button" className="gpn-link" onClick={() => navigate('/settings')}>Desktop ticker</button>
         <span className="gpn-pipe" aria-hidden="true">|</span>
         <button type="button" className="gpn-link" onClick={() => navigate('/settings')}>Mobiles/PDAs</button>
         <span className="gpn-pipe" aria-hidden="true">|</span>
-        <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>RSS version</button>
+        <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>RSS version</button>
       </div>
 
       <div className="gpn-footer">
@@ -672,11 +672,11 @@ export default function GpnNewsPage({
           <button type="button" className="gpn-link" onClick={() => navigate('/batman/investigate')}>Batman &gt;&gt;</button>
         </p>
         <p className="gpn-footer-links">
-          <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>About GPN</button>
-          <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>Help</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>About GPN</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>Help</button>
           <button type="button" className="gpn-link" onClick={() => navigate('/bulletin')}>Feedback</button>
-          <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>News sources</button>
-          <button type="button" className="gpn-link" onClick={() => navigate('/resources')}>Privacy &amp; Cookies Policy</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>News sources</button>
+          <button type="button" className="gpn-link" onClick={() => navigate('/tools')}>Privacy &amp; Cookies Policy</button>
         </p>
       </div>
     </div>

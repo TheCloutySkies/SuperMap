@@ -58,7 +58,7 @@ export const OMNIBAR_CORE_ENTRIES = Object.freeze([
   },
   {
     id: 'mode-crime',
-    label: 'Crime Intelligence',
+    label: 'Crime Data',
     category: 'Mode',
     keywords: ['crime', 'fbi', 'ucr', 'intelligence', 'plaincrime'],
     synonyms: ['criminal', 'violence', 'homicide'],
@@ -88,7 +88,7 @@ export const OMNIBAR_CORE_ENTRIES = Object.freeze([
   },
   {
     id: 'mode-thielbot',
-    label: 'ThielBot Analysis',
+    label: 'ThielBot',
     category: 'Mode',
     keywords: ['thielbot', 'thielbot analysis', 'ask', 'question', 'answer', 'desk', 'assistant', 'cited records'],
     synonyms: ['ask the desk', 'strategic', 'situation'],
@@ -637,7 +637,7 @@ export function omnibarDisplayCategory(entry) {
   if (entry.category === 'News' || entry.category === 'OSINT' || entry.category === 'X' || entry.category === 'Crime') {
     // Content crime entities vs jump "Crime · National"
     if (entry.category === 'Crime' && (entry.crimeAbbr || entry.crimeCitySlug || entry.nationalMetric || entry.subtitle)) {
-      return 'Crime'
+      return 'Crime Data'
     }
     if (entry.category === 'News' || entry.category === 'OSINT' || entry.category === 'X') return entry.category
   }

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import axios from 'axios'
+import { getApiBase } from '../lib/apiBase'
 import './StockSearch.css'
 
-const API_BASE = (import.meta.env.VITE_API_URL !== undefined && import.meta.env.VITE_API_URL !== '')
-  ? import.meta.env.VITE_API_URL.replace(/\/$/, '')
-  : (import.meta.env.DEV ? '' : 'http://localhost:3000')
+const API_BASE = getApiBase()
 
 export default function StockSearch() {
   const [query, setQuery] = useState('')

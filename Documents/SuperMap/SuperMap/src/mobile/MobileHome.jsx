@@ -71,7 +71,7 @@ export default function MobileHome() {
       <section className="mob-card">
         <div className="mob-card-head">
           <XpIcon name="system-properties" size={20} />
-          <p className="mob-card-kicker">Situation</p>
+          <p className="mob-card-kicker">ThielBot's Threat Summary</p>
         </div>
         <h2 className="mob-card-title">{threat?.threat_level || 'Waiting for the wire'}</h2>
         {threat ? (
@@ -86,7 +86,7 @@ export default function MobileHome() {
             </p>
           </>
         ) : (
-          <p className="mob-card-text">{state === HOME_STATE.WAKING ? 'The desk is waking up.' : 'No summary yet. Pull to refresh shortly.'}</p>
+          <p className="mob-card-text">{state === HOME_STATE.WAKING ? 'Good Palantir is waking up.' : 'No summary yet. Refresh in a moment.'}</p>
         )}
         <button type="button" className="mob-action" onClick={() => navigate('/news')}>Read the news</button>
       </section>
@@ -112,10 +112,10 @@ export default function MobileHome() {
       <section className="mob-card">
         <div className="mob-card-head">
           <XpIcon name="laptop" size={20} />
-          <p className="mob-card-kicker">Hazards</p>
+          <p className="mob-card-kicker">Earthquakes</p>
         </div>
         <p className="mob-card-text">
-          Earthquakes, storms, wildfires and other warnings from the live desk. {quakes.length
+          Earthquakes, storms, wildfires and other warnings from the live feeds. {quakes.length
             ? `${quakes.length} on the wire, the strongest near ${quakePlace(quakes[0])}.`
             : 'Nothing on the wire right now.'}
         </p>
@@ -134,9 +134,9 @@ export default function MobileHome() {
       {hazardOpen ? (
         <div className="mob-sheet-backdrop" role="presentation" onClick={closeHazards}>
           <div className="mob-sheet" role="dialog" aria-label="Hazard details" onClick={(event) => event.stopPropagation()}>
-            <p className="mob-sheet-title">Hazards on the wire</p>
+            <p className="mob-sheet-title">Earthquakes on the wire</p>
             <p className="mob-card-text">
-              The desk watches earthquakes, storms, wildfires, airspace and advisories. A count means
+              Good Palantir watches earthquakes, storms, wildfires, airspace and advisories. A count means
               published events, not a warning for your location.
             </p>
             {quakes.length ? (

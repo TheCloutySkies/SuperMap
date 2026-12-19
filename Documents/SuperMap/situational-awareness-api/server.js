@@ -3,6 +3,8 @@ const express = require('express')
 const cors = require('cors')
 const { rateLimit } = require('./services/rateLimit')
 const apiRouter = require('./routes/api')
+const thielbotRouter = require('./routes/thielbot')
+const flockRouter = require('./routes/flock')
 const newsService = require('./services/news')
 const osintService = require('./services/osint')
 const osintXFeedService = require('./services/osintXFeedService')
@@ -60,6 +62,7 @@ app.use((req, res, next) => {
 // Cost and abuse caps per client per minute: /api/ask spends an LLM call and the
 // write routes take a payload from anyone, so they are tighter than plain reads.
 app.use('/api/ask', rateLimit({ name: 'ask', max: 10 }))
+app.use('/api/thielbot', rateLimit({ name: 'thielbot', max: 30 }))
 app.use('/api/crime/ask', rateLimit({ name: 'crime-ask', max: 10 }))
 app.use('/api/threat-score-report', rateLimit({ name: 'score-report', max: 20 }))
 app.use('/api/pins/locate', rateLimit({ name: 'pins-locate', max: 20 }))
@@ -69,7 +72,12 @@ app.use('/api/geocode', rateLimit({ name: 'geocode', max: 30 }))
 app.use('/api/search/searxng', rateLimit({ name: 'web-search', max: 20 }))
 app.use('/api/proxy-video', rateLimit({ name: 'proxy-video', max: 60 }))
 app.use('/api/stream/proxy', rateLimit({ name: 'stream-proxy', max: 60 }))
+// The Flock camera dataset is one cached file; a busy map is the whole point,
+// so this cap is looser than the general read cap.
+app.use('/api/flock', rateLimit({ name: 'flock', max: 60 }))
 app.use('/api', rateLimit({ name: 'api', max: 120 }))
+app.use('/api/thielbot', thielbotRouter)
+app.use('/api/flock', flockRouter)
 app.use('/api', apiRouter)
 
 app.get('/', (req, res) => {
@@ -80,6 +88,10 @@ app.get('/', (req, res) => {
       health: '/health',
       home: '/api/home',
       threatSummary: '/api/threat-summary',
+      thielbotContext: 'POST /api/thielbot/context (body: { question, client?, compact? })',
+      thielbotAsk: 'POST /api/thielbot/ask (body: { question, client? })',
+      doomsdayClock: '/api/doomsday-clock',
+      economy: '/api/economy',
       news: '/api/news',
       osint: '/api/osint',
       osintX: '/api/osint-x?limit=100',
@@ -108,6 +120,8 @@ app.get('/', (req, res) => {
       adsbMil: '/api/adsb/mil',
       cameras: '/api/cameras?lat=&lon=&radius=',
       webcams: '/api/webcams?minLat=&maxLat=&minLon=&maxLon=&limit=',
+      flockCameras: '/api/flock/cameras?minLat=&maxLat=&minLon=&maxLon=&zoom=&limit=',
+      flockStatus: '/api/flock/status',
       crimeStats: '/api/crime/stats',
       crimeStates: '/api/crime/states?year=',
       crimeCities: '/api/crime/cities?q=&state=&limit=&offset=',

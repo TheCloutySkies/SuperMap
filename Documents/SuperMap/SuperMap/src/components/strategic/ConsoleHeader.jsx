@@ -66,7 +66,7 @@ export default function ConsoleHeader({ mode, onMode, posture, onAsk, status }) 
       <div className="console-head-freshness">
         <DataFreshness />
         {status === 'degraded' ? (
-          <span className="console-warn">The snapshot is unreachable, so this desk is reading the API directly.</span>
+          <span className="console-warn">The snapshot is unreachable, so this page is reading the API directly.</span>
         ) : null}
       </div>
     </header>

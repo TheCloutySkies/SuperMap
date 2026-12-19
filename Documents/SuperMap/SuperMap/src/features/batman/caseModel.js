@@ -78,6 +78,13 @@ export function trimData(data) {
   return out
 }
 
+/** A number the item actually carries, or null: `Number(null)` is 0, not "no value". */
+function numberOrNull(value) {
+  if (value === null || value === undefined || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
 export function nodeOf({
   kind = 'text',
   title = '',
@@ -105,14 +112,14 @@ export function nodeOf({
       canonicalKey: ref.canonicalKey ? String(ref.canonicalKey).slice(0, 200) : null,
     } : null,
     data: trimData(data),
-    lat: Number.isFinite(Number(lat)) ? Number(lat) : null,
-    lon: Number.isFinite(Number(lon)) ? Number(lon) : null,
-    t: Number.isFinite(Number(t)) ? Number(t) : null,
+    lat: numberOrNull(lat),
+    lon: numberOrNull(lon),
+    t: numberOrNull(t),
     tags: Array.isArray(tags) ? tags.slice(0, 8).map((tag) => String(tag).slice(0, 24)) : [],
-    confidence: Math.min(1, Math.max(0, Number(confidence) || 0.6)),
+    confidence: Math.min(1, Math.max(0, numberOrNull(confidence) ?? 0.6)),
     note: String(note || '').slice(0, 500),
-    x: Number.isFinite(Number(x)) ? Number(x) : null,
-    y: Number.isFinite(Number(y)) ? Number(y) : null,
+    x: numberOrNull(x),
+    y: numberOrNull(y),
   }
 }
 
@@ -192,7 +199,7 @@ export function nodeFromItem(item, kind) {
     lon: Number.isFinite(lon) ? lon : null,
     t: Number.isFinite(t) && t > 0 ? t : null,
     tags: item?.tags || [],
-    confidence: Number.isFinite(Number(item?.confidence)) ? Number(item.confidence) : 0.6,
+    confidence: numberOrNull(item?.confidence) ?? 0.6,
   })
 }
 
@@ -259,7 +266,8 @@ export function caseMarkdown(caseDoc) {
       const when = stamp(node.t)
       const confidence = Number.isFinite(node.confidence) ? ` · confidence ${Math.round(node.confidence * 100)}%` : ''
       lines.push(`- **${node.title}**${when ? ` — ${when}` : ''}${confidence}`)
-      if (node.note) lines.push(`  - ${node.note}`)
+      // A note's own text is already its title; only a second line is new.
+      if (node.note && node.note !== node.title) lines.push(`  - ${node.note}`)
       if (node.ref?.url) lines.push(`  - ${node.ref.url}`)
     }
     lines.push('')

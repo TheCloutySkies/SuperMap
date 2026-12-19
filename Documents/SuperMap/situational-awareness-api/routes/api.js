@@ -652,6 +652,9 @@ function threatPayloadFromResult(result) {
     fallback: result.fallback,
     high_risk_count: result.high_risk_count || 0,
     top_risks: Array.isArray(result.top_risks) ? result.top_risks : [],
+    webSources: Array.isArray(result.webSources) ? result.webSources : [],
+    doomsdayClock: result.doomsdayClock || null,
+    economy: result.economy || null,
   })
 }
 
@@ -793,6 +796,38 @@ router.get('/defcon', async (_req, res) => {
       updatedAt: new Date().toISOString(),
       error: err.message,
     })
+  }
+})
+
+/**
+ * The Doomsday Clock, from the Bulletin of the Atomic Scientists.
+ * Cached for a day; the page changes once a year.
+ */
+router.get('/doomsday-clock', async (req, res) => {
+  setHomeCacheHeaders(res)
+  try {
+    const { getDoomsdayClock } = require('../services/doomsdayClock')
+    const payload = await getDoomsdayClock({ force: req.query.refresh === '1' || req.query.refresh === 'true' })
+    return res.json(payload)
+  } catch (err) {
+    console.warn('[API /doomsday-clock]', err.message)
+    return res.status(500).json({ error: 'The Doomsday Clock is not available right now.' })
+  }
+})
+
+/**
+ * Key economic indicators from FRED. Cached for six hours with last-good
+ * fallback; no key is needed for the CSV downloads.
+ */
+router.get('/economy', async (req, res) => {
+  setHomeCacheHeaders(res)
+  try {
+    const { getEconomy } = require('../services/economy')
+    const payload = await getEconomy({ force: req.query.refresh === '1' || req.query.refresh === 'true' })
+    return res.json(payload)
+  } catch (err) {
+    console.warn('[API /economy]', err.message)
+    return res.status(500).json({ ok: false, indicators: [], error: 'The economic indicators are not available right now.' })
   }
 })
 
@@ -2850,11 +2885,26 @@ router.post('/threat-score-report', (req, res) => {
 router.post('/ask', async (req, res) => {
   try {
     const siteAsk = require('../services/siteAsk')
+    const thielbot = require('../services/thielbot')
     // A question is a sentence, not a document: the cap keeps one LLM call cheap.
     const question = String(req.body?.question ?? req.body?.q ?? '').trim().slice(0, 500)
     if (!question) return res.status(400).json({ error: 'Ask a question first.' })
-    const result = await siteAsk.askSite(question)
-    return res.json({ data: result })
+    // Omnibar Ask uses the same ThielBot service as every other door. The
+    // page jumps it offered before stay here, matched plainly with no model.
+    const [result, pages] = await Promise.all([
+      thielbot.ask(question),
+      Promise.resolve(siteAsk.matchingPages ? siteAsk.matchingPages(question) : []),
+    ])
+    return res.json({
+      data: {
+        answer: result.answer,
+        provider: result.provider,
+        personal: Boolean(result.personal),
+        hits: [],
+        pages,
+        matched: { viewId: null, crimeCitySlug: null, crimeAbbr: null },
+      },
+    })
   } catch (err) {
     if (err.code === 'BAD_REQUEST') return res.status(400).json({ error: err.message })
     console.error('[API /ask]', err.message)

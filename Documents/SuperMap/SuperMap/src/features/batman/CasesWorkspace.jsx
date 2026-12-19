@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useSuperMapAccount } from '../accounts/SuperMapAccounts'
+import { saveFile } from '../../lib/nativeActions'
 import {
   CASE_LIMITS,
   EDGE_TYPES,
@@ -55,23 +56,15 @@ const TABS = [
   { id: 'evidence', label: 'Evidence' },
   { id: 'enrich', label: 'Enrichment' },
   { id: 'report', label: 'Report' },
-  { id: 'ai', label: 'AI' },
+  { id: 'ai', label: 'ThielBot' },
 ]
 
 /** How long a draft can sit unsaved before the workbench says so once. */
 const DRAFT_REMINDER_MS = 10 * 60 * 1000
 
 function download(filename, text, mime = 'text/plain') {
-  try {
-    const url = URL.createObjectURL(new Blob([text], { type: mime }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 2000)
-  } catch { /* private mode */ }
+  // A browser downloads the file; the wrapper opens the share sheet.
+  saveFile(filename, text, mime)
 }
 
 function stamp(ms) {

@@ -3,10 +3,13 @@
  *
  * Why this is careful about the base URL: a production build fell back to
  * `http://localhost:3001`, so every request from the deployed site hit the
- * visitor's own machine and nothing could load. A deployed page now talks to its
- * own origin (`/api/...`, proxied by the host's rewrites) and keeps the Render
- * host as a second candidate, so a missing env var can no longer blank the site.
+ * visitor's own machine and nothing could load. The base URL now lives in
+ * `apiBase.js`: a deployed page talks to its own origin, and the iPhone
+ * wrapper talks to the Render host.
  */
+import { apiBases } from './apiBase'
+
+export { getApiBase, apiBases, isLoopbackHost } from './apiBase'
 
 const SNAPSHOT_KEY = 'supermap_home_snapshot'
 const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000 // 24h — still show, then refresh
@@ -14,10 +17,6 @@ const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000 // 24h — still show, then refr
 /** Static, CDN-served last-good payload for a browser with no local snapshot. */
 const SEED_URL = '/home-seed.json'
 const SEED_TIMEOUT_MS = 8000
-
-/** Second candidate when same-origin /api is not proxied (the API sends CORS for it). */
-const DIRECT_API_BASE = 'https://supermap-api.onrender.com'
-const DEV_API_BASE = 'http://localhost:3001'
 
 /** Cold-open network budget per attempt — never block first paint longer than this. */
 const HOME_FETCH_TIMEOUT_MS = 12000
@@ -32,34 +31,6 @@ export const HOME_STATE = Object.freeze({
   LIVE: 'live', // payload came from the API
   FAILED: 'failed', // every attempt failed; a retry can still be asked for
 })
-
-const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/i
-
-export function isLoopbackHost(hostname) {
-  return LOOPBACK.test(String(hostname || '')) || String(hostname || '').endsWith('.local')
-}
-
-/**
- * API base for every caller (`${getApiBase()}/api/...`).
- * - `VITE_API_URL` wins when configured.
- * - Loopback hosts (dev) talk to the API on port 3001.
- * - Anywhere else: this page's own origin, so `/api/*` is proxied by the host.
- */
-export function getApiBase() {
-  const raw = import.meta.env?.VITE_API_URL
-  if (raw !== undefined && raw !== '') return String(raw).replace(/\/$/, '')
-  if (typeof window === 'undefined') return DEV_API_BASE
-  const { hostname, origin } = window.location
-  if (isLoopbackHost(hostname)) return DEV_API_BASE
-  return origin
-}
-
-/** Bases to try, in order, for a request that must not fail on one bad base. */
-export function apiBases() {
-  const bases = [getApiBase()]
-  if (!import.meta.env?.VITE_API_URL) bases.push(DIRECT_API_BASE)
-  return [...new Set(bases.filter(Boolean).map((b) => String(b).replace(/\/$/, '')))]
-}
 
 function sleep(ms, signal) {
   return new Promise((resolve) => {

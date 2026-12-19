@@ -1,35 +1,25 @@
 /**
  * Which face the phone shell draws: the light Windows one or XP charcoal.
  *
- * The first read takes the phone's own setting once and writes it, so a later
- * system change does not move it. The choice is per device, like the layout.
+ * Dark is the face the phone starts on, so the first load is dark. The choice
+ * is per device, like the layout, and the toggle keeps light for whoever wants it.
  */
 import { useEffect, useState } from 'react'
 
-const KEY = 'supermap.mobile.theme.v1'
-const DARK_QUERY = '(prefers-color-scheme: dark)'
+const KEY = 'supermap.mobile.theme.v2'
+const DEFAULT_THEME = 'dark'
 
 const listeners = new Set()
 let pref = read()
 
-function systemTheme() {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'light'
-  return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light'
-}
-
 function read() {
-  if (typeof window === 'undefined') return 'light'
+  if (typeof window === 'undefined') return DEFAULT_THEME
   try {
     const raw = window.localStorage.getItem(KEY)
     if (raw === 'light' || raw === 'dark') return raw
-  } catch {
-    return systemTheme()
-  }
-  const seeded = systemTheme()
-  try {
-    window.localStorage.setItem(KEY, seeded)
+    window.localStorage.setItem(KEY, DEFAULT_THEME)
   } catch { /* private mode */ }
-  return seeded
+  return DEFAULT_THEME
 }
 
 export function getMobileTheme() {

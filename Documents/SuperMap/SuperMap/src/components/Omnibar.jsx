@@ -12,6 +12,7 @@ import {
 import { AI_ASSISTANT_NAME } from '../constants'
 import './Omnibar.css'
 import { getApiBase } from '../lib/homeBootstrap'
+import { openExternal } from '../lib/nativeActions'
 
 const API_BASE = getApiBase()
 
@@ -26,7 +27,7 @@ function resultKind(item) {
   if (item._kind === 'content' || item.category === 'News' || item.category === 'OSINT' || item.category === 'X') {
     return omnibarDisplayCategory(item)
   }
-  if (item.crimeAbbr || item.crimeCitySlug || item.nationalMetric) return 'Crime'
+  if (item.crimeAbbr || item.crimeCitySlug || item.nationalMetric) return 'Crime Data'
   return omnibarDisplayCategory(item)
 }
 
@@ -218,7 +219,7 @@ export default function Omnibar({
         .then((res) => setThielAnswer(res.data?.data || null))
         .catch((err) => {
           if (axios.isCancel?.(err) || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return
-          const message = err?.response?.data?.error || 'ThielBot could not reach the desk.'
+          const message = err?.response?.data?.error || 'ThielBot could not reach the server.'
           setThielAnswer({ answer: message, provider: 'error' })
         })
         .finally(() => {
@@ -316,9 +317,8 @@ export default function Omnibar({
   const runCommand = (cmd) => {
     if (!cmd) return
     if (cmd.action === 'open' && cmd.url) {
-      try {
-        window.open(cmd.url, '_blank', 'noopener,noreferrer')
-      } catch { /* ignore */ }
+      // A new tab in a browser; the wrapper opens the Safari view instead.
+      openExternal(cmd.url)
       // Also navigate to the feed with focus when possible
       if (cmd.viewId || cmd.focusQuery) {
         onCommandNavigate?.(cmd)

@@ -10,10 +10,9 @@ import {
   WILDFIRE_SIDC,
 } from '../lib/milSymbols'
 import { loadSnapshot } from '../lib/snapshotClient'
+import { getApiBase } from '../lib/apiBase'
 
-const API_BASE = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
-  ? import.meta.env.VITE_API_URL.replace(/\/$/, '')
-  : ''
+const API_BASE = getApiBase()
 
 export const EMPTY_COLLECTION = { type: 'FeatureCollection', features: [] }
 

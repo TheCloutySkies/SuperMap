@@ -49,6 +49,7 @@ function fallbackAnswer({ question, nodes, edges }) {
   const busiest = [...degree.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   const kinds = [...new Set(nodes.map((node) => node.kind))].filter(Boolean)
   const contradictions = edges.filter((edge) => edge.type === 'contradicts')
+  const asked = cleanText(question, 400).replace(/[.?!]+$/, '')
   const narrative = [
     `${nodes.length} item${nodes.length === 1 ? '' : 's'} across ${kinds.length} kind${kinds.length === 1 ? '' : 's'} of evidence, joined by ${edges.length} link${edges.length === 1 ? '' : 's'}.`,
     busiest.length
@@ -57,7 +58,7 @@ function fallbackAnswer({ question, nodes, edges }) {
     contradictions.length
       ? `${contradictions.length} link${contradictions.length === 1 ? '' : 's'} mark a contradiction: ${contradictions.map((edge) => `${byId.get(edge.from)?.title || edge.from} ↔ ${byId.get(edge.to)?.title || edge.to}`).join('; ')}.`
       : 'No link is marked as a contradiction.',
-    `Question: ${question}. No model is configured on the API, so this is the arithmetic reading of the case.`,
+    `${asked ? `Question: ${asked}. ` : ''}No model is configured on the API, so this is the arithmetic reading of the case.`,
   ].join(' ')
   return {
     narrative,

@@ -57,10 +57,10 @@ import SettingsView from './components/SettingsView'
 import AccountWorkspace from './features/accounts/AccountWorkspace'
 import MobileApp from './mobile/MobileApp'
 import { usePhoneShell } from './lib/layoutPref'
+import { isNativeApp } from './lib/nativePlatform'
 import XpMenuBar from './components/xp/XpMenuBar'
 import XpErrorBox from './components/xp/XpErrorBox'
 import { useSuperMapAccount } from './features/accounts/SuperMapAccounts'
-import ResourcesView, { RESOURCE_SECTIONS } from './components/ResourcesView'
 import HandoverView from './components/HandoverView'
 import ToolsView from './components/ToolsView'
 import { TOOLS_LIST } from './components/toolsList'
@@ -132,7 +132,7 @@ function App() {
   useEffect(() => {
     document.title = isBatmanView(activeView)
       ? 'Batman Mode · Good Palantir'
-      : activeView === 'thielbot' ? 'ThielBot Analysis · Good Palantir' : 'Good Palantir'
+      : activeView === 'thielbot' ? 'ThielBot · Good Palantir' : 'Good Palantir'
   }, [activeView])
 
   useEffect(() => {
@@ -337,7 +337,7 @@ function App() {
   // The landing page meets a browser once, before either shell opens, so a first
   // visit reads as a page rather than an empty desk. Deep links skip it.
   const [landed] = useState(() => landedOnce())
-  const showLanding = !landed && !user && !sharedCaseId && location.pathname === '/'
+  const showLanding = !isNativeApp() && !landed && !user && !sharedCaseId && location.pathname === '/'
 
   // First visit lands on the dashboard, so nobody meets an empty desktop — but
   // the landing page has the floor while it is showing.
@@ -570,27 +570,13 @@ function App() {
     }
     if (appMode === APP_MODES.TOOLS) {
       return {
-        label: 'Tools',
-        items: TOOLS_LIST.map((tool) => ({
-          id: tool.id,
-          label: tool.title,
-          active: activeView === 'forensics' ? tool.id === 'forensics' : activeView === 'tools' && activeToolId === tool.id,
-          onSelect: () => openTool(tool.id),
-        })),
-      }
-    }
-    if (appMode === APP_MODES.RESOURCES) {
-      return {
-        label: 'Resources',
+        label: 'Tools/Resources',
         items: [
-          ...RESOURCE_SECTIONS.map((section) => ({
-            id: section.id,
-            label: section.title,
-            active: false,
-            onSelect: () => {
-              setActiveViewWithMode('resources')
-              setTimeout(() => resourcesScrollRef.current?.scrollToSection?.(section.id), 50)
-            },
+          ...TOOLS_LIST.map((tool) => ({
+            id: tool.id,
+            label: tool.title,
+            active: activeView === 'forensics' ? tool.id === 'forensics' : activeView === 'tools' && activeToolId === tool.id,
+            onSelect: () => openTool(tool.id),
           })),
           {
             id: 'handover',
@@ -728,7 +714,6 @@ function App() {
             <BroadcastsView />
           </div>
         )}
-        {activeView === 'resources' && <ResourcesView resourcesScrollRef={resourcesScrollRef} />}
         {activeView === 'handover' && (
           <div className="main-content-scroll">
             <HandoverView />
@@ -741,7 +726,7 @@ function App() {
         )}
         {activeView === 'tools' && (
           <div className="main-content-scroll main-content-scroll--tools">
-            <ToolsView activeToolId={activeToolId} onToolChange={openTool} />
+            <ToolsView activeToolId={activeToolId} onToolChange={openTool} resourcesScrollRef={resourcesScrollRef} />
           </div>
         )}
         {activeView === 'bulletin' && (
@@ -926,7 +911,10 @@ function App() {
     />
     <XpErrorBox />
     {welcomeOpen ? <WelcomeWindow onClose={() => setWelcomeOpen(false)} /> : null}
-    <MobileLayoutPrompt onChoice={() => setVisualsKey((k) => k + 1)} />
+    {/* The wrapper is already the phone shell: it has no other layout to offer. */}
+    {!isNativeApp() && (
+      <MobileLayoutPrompt onChoice={() => setVisualsKey((k) => k + 1)} />
+    )}
     {showTutorial && (
       <QuickTutorialModal
         onClose={(profileName) => {

@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
 import axios from 'axios'
+import { getApiBase } from '../lib/apiBase'
 import './FinancialMarketsWidget.css'
 
-const API_BASE = (import.meta.env.VITE_API_URL !== undefined && import.meta.env.VITE_API_URL !== '')
-  ? import.meta.env.VITE_API_URL.replace(/\/$/, '')
-  : (import.meta.env.DEV ? '' : 'http://localhost:3000')
+const API_BASE = getApiBase()
 
 const SCREENER_LISTS = [
   { value: 'day_gainers', label: 'Day gainers' },

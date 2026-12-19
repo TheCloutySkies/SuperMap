@@ -220,7 +220,7 @@ export default function SettingsView({ apiBase, onVisualsChange }) {
   ]
 
   return (
-    <div className="xp-page">
+    <div className="xp-page settings-surface">
       <div className="xp-page-tools">
         <menu role="tablist" className="xp-tabs" aria-label="Settings sections">
           {sections.map((s) => (

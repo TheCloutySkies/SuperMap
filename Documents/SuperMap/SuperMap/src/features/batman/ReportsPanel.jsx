@@ -17,7 +17,7 @@ export default function ReportsPanelView() {
   useEffect(() => subscribeReports(setReports), [])
 
   return (
-    <section className="bm-reports">
+    <section className="bm-reports reports-surface">
       <ReportMakerView />
       {isOwner ? (
         <>

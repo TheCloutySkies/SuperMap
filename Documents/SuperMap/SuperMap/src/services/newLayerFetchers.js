@@ -1,9 +1,8 @@
 import { aircraftProperties } from '../lib/movementIcons'
 import { loadSnapshot } from '../lib/snapshotClient'
+import { getApiBase } from '../lib/apiBase'
 
-const API_BASE = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
-  ? import.meta.env.VITE_API_URL.replace(/\/$/, '')
-  : ''
+const API_BASE = getApiBase()
 
 async function fetchJsonWithTimeout(url, timeoutMs = 12000) {
   const controller = new AbortController()

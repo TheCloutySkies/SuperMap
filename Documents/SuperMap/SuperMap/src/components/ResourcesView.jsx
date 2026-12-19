@@ -185,7 +185,7 @@ export const RESOURCE_SECTIONS = [
 
 const ALL_CATEGORIES = [{ id: '', label: 'All categories' }, ...RESOURCE_SECTIONS.map((s) => ({ id: s.id, label: s.title }))]
 
-export default function ResourcesView({ resourcesScrollRef }) {
+export default function ResourcesView({ resourcesScrollRef, embedded = false }) {
   const [embedUrl, setEmbedUrl] = useState(null)
   const [embedTitle, setEmbedTitle] = useState('')
   const [filterText, setFilterText] = useState('')
@@ -237,7 +237,7 @@ export default function ResourcesView({ resourcesScrollRef }) {
   const linkCount = filteredSections.reduce((total, section) => total + section.items.length, 0)
 
   return (
-    <div className="xp-page">
+    <div className={`${embedded ? 'resources-view resources-view--embedded' : 'xp-page'}`}>
       <div className="xp-page-tools">
         <input
           type="search"

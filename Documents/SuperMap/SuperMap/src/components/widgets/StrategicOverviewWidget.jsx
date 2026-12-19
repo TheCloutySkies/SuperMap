@@ -73,7 +73,7 @@ export default function StrategicOverviewWidget({ initialData, bootstrapState })
           ))}
         </ul>
       ) : (
-        <p className="widget-outage-empty">Nothing published for the strategic desk yet.</p>
+        <p className="widget-outage-empty">Nothing published yet.</p>
       )}
     </WidgetCard>
   )

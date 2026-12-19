@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { localCases, createCase, subscribeCases } from '../features/batman/caseStore'
+import { localCases, createCase, requestOpenCase, subscribeCases } from '../features/batman/caseStore'
 import { useSuperMapAccount } from '../features/accounts/SuperMapAccounts'
 import ReportsPanelView from '../features/batman/ReportsPanel'
 import ThielBotAnalysis from '../features/desk/ThielBotAnalysis'
@@ -35,6 +35,7 @@ export default function MobileBatman({ view }) {
   const [cases, setCases] = useState(() => localCases(owner))
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
 
@@ -44,17 +45,19 @@ export default function MobileBatman({ view }) {
     event.preventDefault()
     if (!title.trim() || busy) return
     setBusy(true)
-    const result = await createCase({ ownerUid: owner, title: title.trim() })
+    setStatus('')
+    const result = await createCase({ ownerUid: owner, title: title.trim(), description: description.trim() })
     setBusy(false)
     if (!result.ok) {
       setStatus(result.error || 'Could not create the case.')
       return
     }
     setTitle('')
+    setDescription('')
     setCreating(false)
     setStatus('')
-    // The store does not announce a create, so read it back for the counter.
-    setCases(localCases(owner))
+    // Open the new case's workspace right away, from any tab.
+    requestOpenCase(result.caseDoc.id)
     navigate('/batman/cases')
   }
 
@@ -81,13 +84,22 @@ export default function MobileBatman({ view }) {
       {creating ? (
         <form className="mob-card" onSubmit={newCase}>
           <p className="mob-card-kicker">New case</p>
-          <label className="mob-field">
+          <label className="mob-case-field">
             Name
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="What are you investigating?"
-              maxLength={80}
+              maxLength={120}
+            />
+          </label>
+          <label className="mob-case-field">
+            Description (optional)
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={2}
+              maxLength={600}
             />
           </label>
           <button type="submit" className="mob-action" disabled={busy || !title.trim()}>

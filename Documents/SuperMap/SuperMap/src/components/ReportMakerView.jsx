@@ -1,20 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { REPORT_CLIPS_KEY } from '../features/accounts/socialData'
+import { saveFile } from '../lib/nativeActions'
 import './ReportMakerView.css'
 
 const REPORT_X_POSTS_KEY = 'supermap_report_x_posts'
 const REPORT_DRAFT_KEY = 'supermap_report_draft'
 
 function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  // A browser downloads the file; the wrapper opens the share sheet.
+  return saveFile(filename, content, mime)
 }
 
 export default function ReportMakerView() {
@@ -164,7 +158,7 @@ export default function ReportMakerView() {
   }, [report])
 
   return (
-    <div className="xp-page report-maker">
+    <div className="xp-page report-maker reports-surface">
       <div className="xp-page-tools">
         <input
           className="report-maker-title"

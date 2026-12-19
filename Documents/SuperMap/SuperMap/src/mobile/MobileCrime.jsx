@@ -223,7 +223,7 @@ export default function MobileCrime() {
         </div>
       ) : null}
 
-      <p className="mob-foot">FBI UCR, as the crime desk reads it. Rates are per 100,000 people.</p>
+      <p className="mob-foot">FBI UCR crime data. Rates are per 100,000 people.</p>
     </div>
   )
 }

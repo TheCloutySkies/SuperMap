@@ -5,6 +5,8 @@
 
 import maplibregl from 'maplibre-gl'
 import { isGeckoEngine } from './mapPerf'
+import { isNativeApp } from './nativePlatform'
+import { saveFile } from './nativeActions'
 import { buildPrintStyle } from './printMapStyle'
 import {
   LETTER_IN,
@@ -445,18 +447,17 @@ export async function sheetsToPdfBlob(sheets) {
 }
 
 export function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.rel = 'noopener'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 4000)
+  // A browser downloads the PDF; the wrapper opens the share sheet.
+  return saveFile(filename, blob)
 }
 
 export async function printSheets(sheets) {
+  if (isNativeApp()) {
+    // A WKWebView has no print dialog: hand the print pages over as a PDF.
+    const blob = await sheetsToPdfBlob(sheets)
+    await saveFile('supermap-print.pdf', blob)
+    return
+  }
   const w = window.open('', '_blank')
   if (!w) throw new Error('Popup blocked — allow popups to print.')
   const urls = sheets.map((s) => URL.createObjectURL(s.jpegBlob))

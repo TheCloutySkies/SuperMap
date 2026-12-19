@@ -38,12 +38,10 @@ const NextLaunchWidget = lazy(() => import('../widgets/NextLaunchWidget'))
 const ConflictMetricsWidget = lazy(() => import('../widgets/ConflictMetricsWidget'))
 const OutageWidget = lazy(() => import('../widgets/OutageWidget'))
 
-const DOOMSDAY_SECONDS = 85
-
 const MODES = [
   { id: 'HOME', label: 'Home', icon: Globe2, view: 'home' },
   { id: 'MAPS', label: 'Maps', icon: Map, view: 'community-map' },
-  { id: 'CRIME', label: 'Crime', icon: ChartNoAxesCombined, view: CRIME_VIEW_ID },
+  { id: 'CRIME', label: 'Crime Data', icon: ChartNoAxesCombined, view: CRIME_VIEW_ID },
   { id: 'BATMAN', label: 'Batman Mode', icon: BriefcaseBusiness, view: 'batman-overview' },
   { id: 'FEEDS', label: 'News', icon: Newspaper, view: 'news-feeds' },
   { id: 'BULLETIN', label: 'Bulletin', icon: Bell, view: 'bulletin' },
@@ -109,7 +107,7 @@ export default function OperationsHome({
   const [clock, setClock] = useState(clockUtc)
   const [activeTab, setActiveTab] = useState('situation')
   const layout = usePanelLayout(['situation', 'map', 'news', 'x', 'markets', 'hazards', 'orbital', 'batman', 'bulletin', 'crime'])
-  const [tabOrder, setTabOrder] = useState(['situation', 'conflict', 'outages'])
+  const [tabOrder, setTabOrder] = useState([{ id: 'situation', label: 'Threat summary' }, { id: 'conflict', label: 'Conflict' }, { id: 'outages', label: 'Outages' }])
   const [cases, setCases] = useState([])
   const [photo, setPhoto] = useState(null)
   const searchRef = useRef(null)
@@ -159,6 +157,10 @@ export default function OperationsHome({
 
   const threat = home?.threatSummary || null
   const defcon = home?.defcon || null
+  const doom = threat?.doomsdayClock || home?.doomsdayClock || null
+  const economy = home?.economy || threat?.economy || null
+  const macroRows = Array.isArray(economy?.indicators) ? economy.indicators : []
+  const webSources = Array.isArray(threat?.webSources) ? threat.webSources : []
   const gas = home?.gasPrices || null
   const images = useMemo(() => {
     const fromHome = Array.isArray(home?.homeImages) ? home.homeImages : []
@@ -181,7 +183,7 @@ export default function OperationsHome({
   const showSituation = Boolean(threat)
   const showNews = headlines.length > 0
   const showX = images.length > 0
-  const showMarkets = Boolean(gas) || Boolean(home?.stocks?.current)
+  const showMarkets = Boolean(gas) || Boolean(home?.stocks?.current) || macroRows.length > 0
   const showHazards = Array.isArray(home?.earthquakes?.events) && home.earthquakes.events.length > 0
   const showOrbital = Boolean(home?.space?.eonet) || Boolean(home?.space?.apod)
   const showBatman = cases.length > 0
@@ -215,7 +217,7 @@ export default function OperationsHome({
       <div className="op-workspace">
         <main className="op-grid">
           {showSituation ? (
-            <Panel index="01" title="Situation" {...layout.props('situation')} meta={threat?.threat_level || '—'} onOpen={go('batman-overview')} refreshing={bootstrapState === HOME_STATE.WAKING}>
+            <Panel index="01" title="ThielBot's Threat Summary" {...layout.props('situation')} meta={threat?.threat_level || '—'} onOpen={go('thielbot')} refreshing={bootstrapState === HOME_STATE.WAKING}>
               <DraggableTabs
                 tabs={tabOrder}
                 active={activeTab}
@@ -226,7 +228,7 @@ export default function OperationsHome({
                   next.splice(to, 0, moved)
                   return next
                 })}
-                label="Situation tabs"
+                label="Threat summary tabs"
               />
               {activeTab === 'situation' ? (
                 threat ? (
@@ -243,18 +245,29 @@ export default function OperationsHome({
                       </div>
                       <span className="op-muted">{defcon?.label || '—'}</span>
                     </div>
-                    <div className="op-clock-line">
-                      <span className="op-num">{DOOMSDAY_SECONDS}s to midnight</span>
-                      <span className="op-clock-track"><i style={{ width: `${((threat.threat_score || 2) / 5) * 100}%` }} /></span>
-                    </div>
+                    {doom ? (
+                      <div className="op-clock-line">
+                        <a href={doom.sourceUrl || 'https://thebulletin.org/doomsday-clock/'} target="_blank" rel="noopener noreferrer" className="op-num">{doom.secondsToMidnight}s to midnight</a>
+                        <span className="op-muted">Doomsday Clock · set {doom.setDateText || doom.setDate || 'by the Bulletin'}{doom.nextAnnouncementText ? ` · next ${doom.nextAnnouncementText}` : ''}</span>
+                      </div>
+                    ) : null}
                     {threat.narrative ? <p className="op-narrative">{threat.narrative}</p> : threat.summary ? <p className="op-narrative">{threat.summary}</p> : null}
                     {Array.isArray(threat.bullets) && threat.bullets.length ? (
                       <ul className="op-bullets">{threat.bullets.slice(0, 5).map((b, i) => <li key={i}>{b}</li>)}</ul>
                     ) : null}
                     {Array.isArray(threat.sources) && threat.sources.length ? <p className="op-faint">Sources: {threat.sources.slice(0, 6).join(', ')}</p> : null}
+                    {webSources.length ? (
+                      <p className="op-faint">
+                        Web: {webSources.slice(0, 4).map((row) => (
+                          row.url
+                            ? <a key={row.id || row.url} href={row.url} target="_blank" rel="noopener noreferrer">{row.source || row.title}</a>
+                            : <span key={row.id || row.title}>{row.source || row.title}</span>
+                        ))}
+                      </p>
+                    ) : null}
                     <div className="op-panel-actions">
                       <button type="button" className="op-btn" onClick={() => refreshHomeNow({ force: true })}>Refresh</button>
-                      <span className="op-faint op-num">Updated {ago(threat.timestamp)}</span>
+                      <span className="op-faint op-num">Last updated {ago(threat.timestamp)}</span>
                     </div>
                   </div>
                 ) : <Skeleton rows={5} label="Loading threat summary" />
@@ -307,11 +320,23 @@ export default function OperationsHome({
             <Panel index="05" title="Markets" {...layout.props('markets')} onOpen={go('home')}>
               <Suspense fallback={<Skeleton />}><StockWidget onOpenSettings={() => open('settings')} initialData={piece(home?.stocks, Boolean(home?.stocks?.current))} bootstrapState={bootstrapState} /></Suspense>
               <GasPrices gas={gas} states={home?.gasStates || []} onRefresh={() => refreshHomeNow({ force: true })} />
+              {macroRows.length ? (
+                <div className="op-macro" aria-label="Economic indicators">
+                  {macroRows.map((row) => (
+                    <div key={row.id} className="op-macro-cell">
+                      <span className="op-stat-label">{row.label || row.id}</span>
+                      <strong className="op-num">{row.display || row.value}</strong>
+                      {row.date ? <span className="op-faint op-num">{row.date}</span> : null}
+                    </div>
+                  ))}
+                  {economy?.sourceUrl ? <a className="op-faint" href={economy.sourceUrl} target="_blank" rel="noopener noreferrer">{economy.source || 'FRED'}</a> : null}
+                </div>
+              ) : null}
             </Panel>
           ) : null}
 
           {showHazards ? (
-            <Panel index="06" title="Hazards" {...layout.props('hazards')} onOpen={go('community-map')}>
+            <Panel index="06" title="Earthquakes" {...layout.props('hazards')} onOpen={go('community-map')}>
               <Suspense fallback={<Skeleton />}><EarthquakesWidget onShowOnMap={onShowLocationOnMap} initialData={piece(home?.earthquakes, Array.isArray(home?.earthquakes?.events) && home.earthquakes.events.length > 0)} bootstrapState={bootstrapState} /></Suspense>
             </Panel>
           ) : null}
@@ -338,9 +363,9 @@ export default function OperationsHome({
             <LatestBulletin onOpen={() => open('bulletin')} />
           </Panel>
 
-          <Panel index="10" title="Crime" {...layout.props('crime')} onOpen={go(CRIME_VIEW_ID)}>
+          <Panel index="10" title="Crime Data" {...layout.props('crime')} onOpen={go(CRIME_VIEW_ID)}>
             <p className="op-muted">National crime snapshot, state and city detail.</p>
-            <button type="button" className="op-btn" onClick={() => open(CRIME_VIEW_ID)}>Open Crime Intelligence</button>
+            <button type="button" className="op-btn" onClick={() => open(CRIME_VIEW_ID)}>Open Crime Data</button>
           </Panel>
         </main>
       </div>

@@ -7,6 +7,7 @@ import CommunityMapView from './CommunityMapView'
 import DataFreshness from './DataFreshness'
 import { xImageProps } from '../lib/snapshotClient'
 import { CRIME_VIEW_ID, BRAND_LOGO_SRC, BRAND_LOGO_ALT } from '../constants'
+import { THIELBOT_LOGO_SRC } from '../lib/thielbotCopy'
 import './HomeScreen.css'
 import './widgets/widgets.css'
 import {
@@ -32,7 +33,6 @@ const NextLaunchWidget = lazy(() => import('./widgets/NextLaunchWidget'))
 
 const API_BASE = getApiBase()
 
-const DOOMSDAY_CLOCK_SECONDS = 85
 const DOOMSDAY_CLOCK_URL = 'https://thebulletin.org/doomsday-clock/#nav_menu'
 
 const QUICK_LINKS = [
@@ -40,7 +40,7 @@ const QUICK_LINKS = [
   { id: 'osint-map', label: 'OSINT Map', desc: 'View news, intel, and events on the map', icon: '🧭', path: 'osint-map' },
   { id: 'print-map', label: 'Print Map', desc: 'US Letter land-nav / orienteering pages at true scale', icon: '🖨', path: 'print-map' },
   { id: 'conflict-map', label: 'Conflict Map', desc: 'Tactical and conflict layers', icon: '⚔️', path: 'conflict-map' },
-  { id: CRIME_VIEW_ID, label: 'Crime Intelligence', desc: 'National snapshot, state & city detail, ask ThielBot', icon: '📉', path: CRIME_VIEW_ID },
+  { id: CRIME_VIEW_ID, label: 'Crime Data', desc: 'National snapshot, state & city detail, ask ThielBot', icon: '📉', path: CRIME_VIEW_ID },
   { id: 'news-feeds', label: 'GPN — Good Palantir News', desc: 'Image-led headlines from trusted publishers', icon: '📰', path: 'news-feeds' },
   { id: 'osint-x', label: 'OSINT (X)', desc: 'Posts from OSINT accounts', icon: '𝕏', path: 'osint-x' },
   { id: 'report-maker', label: 'Report Maker', desc: 'Build and save intelligence reports', icon: '📝', path: 'report-maker' },
@@ -219,7 +219,7 @@ export default function HomeScreen({
     if (!API_BASE) return
     if (refresh) setThreatSummaryError(null)
     // Soft: never blank existing summary; only spin when empty
-    setThreatSummaryLoading((_) => !threatSummary)
+    setThreatSummaryLoading(() => !threatSummary)
     // Never ?wait=1 — last-good must paint immediately; refresh kicks background regen
     const url = refresh
       ? `${API_BASE}/api/threat-summary?refresh=1&_=${Date.now()}`
@@ -364,17 +364,6 @@ export default function HomeScreen({
   }, [selectedGasState])
 
   const activeGasFuel = selectGasFuel(gasPrices, gasFuel)
-  const dieselAvailable = Boolean(
-    gasPrices
-    && !gasPrices.gasUnavailable
-    && gasPrices.ok !== false
-    && (
-      gasPrices.diesel?.ok
-      || gasPrices.diesel?.national != null
-      || (Array.isArray(gasPrices.diesel?.regions) && gasPrices.diesel.regions.length > 0)
-    ),
-  )
-
   const gasNeedsRetry =
     !gasPricesLoading && (
       !gasPrices ||
@@ -461,7 +450,7 @@ export default function HomeScreen({
             <LatestBulletin onOpen={() => onNavigate?.('bulletin')} />
             <section className="home-screen-section home-screen-threat">
               <div className="home-screen-threat-head">
-                <h2 className="home-screen-section-title">Today&apos;s Threat Summary <span className="home-screen-threat-byline">by ThielBot</span></h2>
+                <h2 className="home-screen-section-title"><img src={THIELBOT_LOGO_SRC} alt="" style={{ width: 22, height: 22, objectFit: 'contain', verticalAlign: 'middle', marginRight: 6, background: 'transparent' }} />ThielBot&apos;s Threat Summary</h2>
                 <a href={DOOMSDAY_CLOCK_URL} target="_blank" rel="noopener noreferrer" className="home-screen-threat-info" title="About the Doomsday Clock (Bulletin of the Atomic Scientists)" aria-label="About the Doomsday Clock">ℹ️</a>
               </div>
               {threatSummaryLoading && (
@@ -520,18 +509,23 @@ export default function HomeScreen({
                       </a>
                     </div>
                   )}
-                  <div className="home-screen-threat-clock">
-                    <span className="home-screen-threat-clock-text">
-                      <a href={DOOMSDAY_CLOCK_URL} target="_blank" rel="noopener noreferrer" className="home-screen-threat-clock-link">{DOOMSDAY_CLOCK_SECONDS} seconds to midnight</a>
-                      <span className="home-screen-threat-clock-byline"> (Doomsday Clock · Bulletin of the Atomic Scientists, 2026)</span>
-                    </span>
-                    <div className="home-screen-threat-clock-bar" role="presentation">
-                      <div
-                        className="home-screen-threat-clock-fill"
-                        style={{ width: `${((threatSummary.threat_score || 2) / 5) * 100}%` }}
-                      />
-                    </div>
-                  </div>
+                  {threatSummary.doomsdayClock ? (() => {
+                    const clock = threatSummary.doomsdayClock
+                    return (
+                      <div className="home-screen-threat-clock">
+                        <span className="home-screen-threat-clock-text">
+                          <a href={clock.sourceUrl || DOOMSDAY_CLOCK_URL} target="_blank" rel="noopener noreferrer" className="home-screen-threat-clock-link">{clock.secondsToMidnight} seconds to midnight</a>
+                          <span className="home-screen-threat-clock-byline"> (Doomsday Clock · {clock.source || 'Bulletin of the Atomic Scientists'}, set {clock.setDateText || clock.setDate || 'by the Bulletin'}{clock.nextAnnouncementText ? ` · next ${clock.nextAnnouncementText}` : ''})</span>
+                        </span>
+                        <div className="home-screen-threat-clock-bar" role="presentation">
+                          <div
+                            className="home-screen-threat-clock-fill"
+                            style={{ width: `${((threatSummary.threat_score || 2) / 5) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })() : null}
                   {threatSummary.narrative ? (
                     <div className="home-screen-threat-narrative">
                       {threatSummary.narrative.split(/\n\s*\n+/).map((para, i) => (

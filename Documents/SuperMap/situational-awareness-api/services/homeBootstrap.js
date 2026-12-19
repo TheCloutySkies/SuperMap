@@ -154,10 +154,14 @@ function assembleHomeFromCaches() {
   // /api/home carries every piece instead of leaving two widgets to fetch alone.
   const quakesHit = apiResultCache.getStale('earthquakes', 'earthquakes-widget', apiResultCache.TTL.DAILY)
   const defconHit = apiResultCache.getStale('defcon', 'defcon', apiResultCache.TTL.DAILY)
+  const economyHit = apiResultCache.getStale('economy', 'indicators', apiResultCache.TTL.WEEKLY)
+  const doomsdayHit = apiResultCache.getStale('doomsday-clock', 'current', apiResultCache.TTL.WEEKLY)
 
   return {
     threatSummary,
     defcon: defconHit?.value || null,
+    doomsdayClock: doomsdayHit?.value || null,
+    economy: economyHit?.value || null,
     osintX,
     gasStates: Array.isArray(gasHit?.value?.states) ? gasHit.value.states : [],
     gasPrices: gasHit?.value || null,
@@ -336,6 +340,8 @@ async function getHomePayload(opts = {}) {
   const tStocks = fast ? 3000 : 12000
   const tQuakes = fast ? 2500 : 8000
   const tSpace = fast ? 3000 : 12000
+  const tEconomy = fast ? 2500 : 6000
+  const tDoomsday = fast ? 2500 : 6000
 
   const results = await Promise.allSettled([
     fetchLocal('/api/threat-summary', tThreat),
@@ -348,6 +354,8 @@ async function getHomePayload(opts = {}) {
     fetchLocal('/api/earthquakes/widget', tQuakes),
     fetchLocal('/api/space', tSpace),
     buildHomeImages({ max: 24, cacheOnly: fast }),
+    fetchLocal('/api/economy', tEconomy),
+    fetchLocal('/api/doomsday-clock', tDoomsday),
   ])
 
   const val = (i, fallback = null) =>
@@ -369,6 +377,8 @@ async function getHomePayload(opts = {}) {
   return {
     threatSummary: mergeObj(val(0), pieces.threatSummary, (t) => !!t?.summary),
     defcon: mergeObj(val(1), pieces.defcon, (d) => d?.level != null || d?.label),
+    doomsdayClock: mergeObj(val(11), pieces.doomsdayClock, (d) => d?.secondsToMidnight != null),
+    economy: mergeObj(val(10), pieces.economy, (e) => e?.ok && Array.isArray(e?.indicators) && e.indicators.length),
     osintX: mergeArr(val(2), pieces.osintX),
     gasStates: mergeArr(val(3), pieces.gasStates),
     gasPrices: mergeObj(val(4), pieces.gasPrices, (g) => g && !g.gasUnavailable && g.ok !== false),
@@ -401,6 +411,8 @@ async function getHomePayloadWithDeadline(deadlineMs = HOME_LIVE_DEADLINE_MS) {
     return {
       threatSummary: prefer(live.threatSummary, pieces.threatSummary, (t) => !!t?.summary),
       defcon: prefer(live.defcon, pieces.defcon, (d) => d?.level != null || d?.label),
+      doomsdayClock: prefer(live.doomsdayClock, pieces.doomsdayClock, (d) => d?.secondsToMidnight != null),
+      economy: prefer(live.economy, pieces.economy, (e) => e?.ok && Array.isArray(e?.indicators) && e.indicators.length),
       osintX: (live.osintX?.length ? live.osintX : pieces.osintX) || [],
       gasStates: (live.gasStates?.length ? live.gasStates : pieces.gasStates) || [],
       gasPrices: prefer(live.gasPrices, pieces.gasPrices, (g) => g && !g.gasUnavailable),

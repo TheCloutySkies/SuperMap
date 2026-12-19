@@ -111,4 +111,4 @@ async function askSite(question) {
   }
 }
 
-module.exports = { askSite }
+module.exports = { askSite, matchingPages }

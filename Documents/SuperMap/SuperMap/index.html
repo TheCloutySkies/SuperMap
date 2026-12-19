@@ -5,9 +5,28 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="shortcut icon" href="/cloutyskies-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/gp-globe.svg" />
+    <link rel="shortcut icon" href="/gp-globe.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f7f5" />
+    <meta name="theme-color" content="#141618" />
+    <style>
+      html { background: #141618; color-scheme: dark; }
+      body { margin: 0; background: #141618; }
+    </style>
+    <script>
+      // The phone face loads dark first; a saved light choice is left for
+      // the app to apply before React draws. The desktop never gets the key.
+      (function () {
+        try {
+          var phone = window.matchMedia('(max-width: 900px)').matches
+            || window.matchMedia('(pointer: coarse)').matches
+            || /Android|iPhone|iPad|iPod|webOS|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+          if (!phone) return;
+          var saved = window.localStorage.getItem('supermap.mobile.theme.v2');
+          if (saved !== 'light') document.documentElement.dataset.mobTheme = 'dark';
+        } catch (e) {}
+      })();
+    </script>
     <!-- Nothing here is for an index or a training set: robots.txt keeps every
          crawler off every path, and /llms.txt is the one file they may read. -->
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai" />

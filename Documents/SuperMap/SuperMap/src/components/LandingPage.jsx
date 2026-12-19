@@ -11,13 +11,13 @@ import './landing.css'
 const OFFERINGS = [
   {
     icon: 'system-properties',
-    title: 'Situation',
-    text: 'The day’s fronts, alerts and headline numbers on one page, every figure with the source it came from.',
+    title: "ThielBot's Threat Summary",
+    text: "ThielBot's read of the day's fronts, alerts and headline numbers on one page, every figure with the source it came from.",
   },
   {
     icon: 'my-network-places',
     title: 'Maps',
-    text: 'Live mapping: OSINT and conflict lines, community pins, cameras on the ground, weather and a print desk.',
+    text: 'Live maps: OSINT and conflict lines, community pins, cameras on the ground, weather and a print map.',
   },
   {
     icon: 'manage-your-server',
@@ -26,8 +26,8 @@ const OFFERINGS = [
   },
   {
     icon: 'minesweeper',
-    title: 'Crime',
-    text: 'Crime intelligence by state and county, with the figures the dashboards are built from.',
+    title: 'Crime Data',
+    text: 'Crime data by state and county, with the figures the dashboards are built from.',
   },
   {
     icon: 'internet-properties',
@@ -41,8 +41,8 @@ const OFFERINGS = [
   },
   {
     icon: 'folder-open',
-    title: 'Tools',
-    text: 'Media forensics, geolocation helpers and the small instruments that do one job well.',
+    title: 'Tools/Resources',
+    text: 'Media forensics, geolocation helpers, maps and links to more sources, all in one place.',
   },
   {
     icon: 'my-profile-folder',
@@ -78,11 +78,10 @@ export default function LandingPage() {
           <h1 className="land-title-text">Good Palantir</h1>
         </div>
         <div className="land-body">
-          <p className="land-kicker">A situational-awareness desk</p>
+          <p className="land-kicker">Good Palantir</p>
           <p className="land-lede">
-            Good Palantir is a web experiment: one place to watch what is happening, read the
-            sources behind every number, and keep what you find. It runs in the browser, it
-            remembers your layout, and it asks for an account only when you want one.
+            Good Palantir keeps news, maps, cases and crime data in one app. It runs in the
+            browser, remembers your layout, and asks for an account only when you want one.
           </p>
 
           <ul className="land-grid">
@@ -107,8 +106,8 @@ export default function LandingPage() {
             </button>
           </div>
           <p className="land-note">
-            As a guest the desk, the maps and the wire are all open. An account adds a name, a
-            profile, pals and cases you can share.
+            As a guest, maps, news and cases are all open. An account adds a name, a profile,
+            pals and cases you can share.
           </p>
         </div>
       </div>

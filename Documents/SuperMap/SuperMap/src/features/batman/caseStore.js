@@ -19,6 +19,7 @@ import {
   where,
 } from 'firebase/firestore'
 import { getAccountsFirebase } from '../accounts/firebaseClient'
+import { shareOrigin } from '../../lib/nativeActions'
 import { CASE_LIMITS, caseGuard, emptyCase } from './caseModel'
 import { CASE_CREATED_EVENT } from './tourSteps'
 
@@ -26,6 +27,14 @@ const LOCAL_KEY = 'supermap.batman.cases.v1'
 const LOCAL_OWNER = 'local'
 const SAVE_DELAY_MS = 800
 const pendingSaves = new Map()
+const caseListeners = new Set()
+
+/** Tell every mounted case list that the local copy changed, whichever door wrote it. */
+function announceCases() {
+  for (const entry of [...caseListeners]) {
+    try { entry.cb(localCases(entry.ownerUid)) } catch { /* one view that threw must not stop the rest */ }
+  }
+}
 
 function db() {
   const firebase = getAccountsFirebase()
@@ -68,23 +77,31 @@ export function cachedCase(caseId) {
  * that only exists locally (a failed create, or no Firebase) still appears.
  */
 export function subscribeCases(ownerUid, cb) {
+  const entry = { ownerUid, cb }
+  caseListeners.add(entry)
   const local = localCases(ownerUid)
   cb(local)
   const firestore = db()
-  if (!firestore || !ownerUid) return () => {}
+  if (!firestore || !ownerUid) {
+    return () => { caseListeners.delete(entry) }
+  }
   const q = query(
     collection(firestore, 'cases'),
     where('memberUids', 'array-contains', ownerUid),
     orderBy('updatedAtMs', 'desc'),
     limit(60),
   )
-  return onSnapshot(q, (snap) => {
+  const stop = onSnapshot(q, (snap) => {
     const remote = snap.docs.map((row) => ({ id: row.id, ...row.data() }))
     const seen = new Set(remote.map((row) => row.id))
     const onlyLocal = readLocal().filter((row) => !seen.has(row.id))
     writeLocal([...remote, ...onlyLocal])
     cb([...remote, ...onlyLocal])
   }, () => cb(local))
+  return () => {
+    caseListeners.delete(entry)
+    stop()
+  }
 }
 
 export async function fetchCase(caseId) {
@@ -122,6 +139,7 @@ export async function persistCase(caseDoc) {
   if (!guard.ok) return guard
   const next = { ...caseDoc, updatedAtMs: Date.now() }
   upsertLocal(next)
+  announceCases()
   // Cases are part of the discovery index, so a write that only touched the
   // store left the record panel saying "0 items in this case" until a reload.
   if (typeof window !== 'undefined') {
@@ -253,6 +271,7 @@ export function restoreTrash(caseId) {
   writeTrash(rows.filter((row) => row.id !== caseId))
   const restored = { ...found, deletedAtMs: null, updatedAtMs: Date.now() }
   upsertLocal(restored)
+  announceCases()
   return restored
 }
 
@@ -264,6 +283,7 @@ export async function removeCase(caseDoc) {
   if (!caseDoc?.id) return { ok: false }
   writeTrash([{ ...caseDoc, deletedAtMs: Date.now() }, ...readTrash().filter((row) => row.id !== caseDoc.id)])
   writeLocal(readLocal().filter((row) => row.id !== caseDoc.id))
+  announceCases()
   const firestore = db()
   if (!firestore || !caseDoc.ownerUid || caseDoc.ownerUid === LOCAL_OWNER) return { ok: true }
   try {
@@ -295,5 +315,27 @@ export function requestAddToCase(item) {
 
 export function shareUrl(caseDocId) {
   if (typeof window === 'undefined') return ''
-  return `${window.location.origin}/batman/shared/${caseDocId}`
+  // On the phone the page origin is https://localhost; the link opens the site.
+  return `${shareOrigin()}/batman/shared/${caseDocId}`
+}
+
+let pendingOpenCaseId = null
+
+/**
+ * Ask the phone case page to open this case's workspace. The request is kept
+ * until the page takes it, so a create from another tab still lands on it.
+ */
+export function requestOpenCase(caseId) {
+  if (!caseId) return
+  pendingOpenCaseId = caseId
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('supermap:open-case', { detail: { caseId } }))
+  }
+}
+
+/** Take the pending open request, if the page was not mounted when it was made. */
+export function takeOpenCaseRequest() {
+  const caseId = pendingOpenCaseId
+  pendingOpenCaseId = null
+  return caseId
 }

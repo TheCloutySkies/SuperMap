@@ -10,7 +10,7 @@ export default function MobileResources() {
       <section className="mob-card">
         <p className="mob-card-kicker">Resources</p>
         <p className="mob-card-text">
-          The sites the desk links to, by kind. Open a section, then a link, and it opens in the browser.
+          The sites Good Palantir links to, by kind. Open a section, then a link, and it opens in the browser.
         </p>
       </section>
 

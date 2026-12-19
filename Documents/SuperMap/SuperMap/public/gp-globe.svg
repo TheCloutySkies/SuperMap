@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Good Palantir">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34a3ff"/>
+      <stop offset="0.55" stop-color="rgb(10, 132, 255)"/>
+      <stop offset="1" stop-color="rgb(10, 90, 214)"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="176" fill="url(#g)"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="6">
+    <ellipse cx="256" cy="256" rx="176" ry="24"/>
+    <ellipse cx="256" cy="256" rx="176" ry="62"/>
+    <ellipse cx="256" cy="206" rx="140" ry="22"/>
+    <ellipse cx="256" cy="306" rx="140" ry="22"/>
+    <ellipse cx="256" cy="256" rx="60" ry="176"/>
+    <ellipse cx="256" cy="256" rx="118" ry="176"/>
+  </g>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="12"/>
+  <text x="256" y="268" text-anchor="middle" dominant-baseline="middle"
+        font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="228"
+        fill="#fff" stroke="#08182c" stroke-width="7" paint-order="stroke">GP</text>
+</svg>

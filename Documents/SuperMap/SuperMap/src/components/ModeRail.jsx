@@ -5,7 +5,7 @@ import { BRAND_LOGO_SRC, BRAND_LOGO_ALT, PRODUCT_NAME } from '../constants'
 const MODES = [
   { id: 'HOME', label: 'Home', icon: '⌂' },
   { id: 'MAPS', label: 'Maps', icon: '◎' },
-  { id: 'CRIME', label: 'Crime', icon: '📉' },
+  { id: 'CRIME', label: 'Crime Data', icon: '📉' },
   { id: 'BATMAN', label: 'Batman Mode', icon: '🦇' },
   { id: 'FEEDS', label: 'News', icon: '☰' },
   { id: 'TOOLS', label: 'Tools', icon: '⚒' },

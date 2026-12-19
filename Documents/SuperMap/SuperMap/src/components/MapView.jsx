@@ -68,6 +68,8 @@ import 'mapboxgl-legend/dist/style.css'
 import GlobeMinimap from 'mapbox-gl-globe-minimap'
 import './MapView.css'
 import { getApiBase } from '../lib/homeBootstrap'
+import { isNativeApp } from '../lib/nativePlatform'
+import { openExternal, saveFile } from '../lib/nativeActions'
 import {
   fetchStrategicWarspotting,
   fetchStrategicSatellites,
@@ -3880,30 +3882,28 @@ export default function MapView({
                       const res = await fetch(busted, { mode: 'cors', referrerPolicy: 'no-referrer' })
                       if (!res.ok) throw new Error(`HTTP ${res.status}`)
                       const blob = await res.blob()
-                      const objectUrl = URL.createObjectURL(blob)
-                      const a = document.createElement('a')
-                      a.href = objectUrl
-                      a.download = filename
-                      document.body.appendChild(a)
-                      a.click()
-                      a.remove()
-                      URL.revokeObjectURL(objectUrl)
+                      // A browser downloads; the wrapper opens the share sheet.
+                      const saved = await saveFile(filename, blob)
+                      if (!saved) throw new Error('Could not save the image.')
                     } catch (_) {
-                      // Cross-origin stills often block fetch; open in a new tab as fallback.
-                      window.open(busted, '_blank', 'noopener,noreferrer')
+                      // Cross-origin stills often block fetch; open the still instead.
+                      openExternal(busted)
                     }
                   }}
                 >
                   Download
                 </button>
-                <button
-                  type="button"
-                  className="webcam-lightbox-btn"
-                  onClick={toggleWebcamStageFullscreen}
-                  aria-pressed={webcamStageFullscreen}
-                >
-                  {webcamStageFullscreen ? 'Exit full screen' : 'Full screen'}
-                </button>
+                {/* A WKWebView has no page fullscreen; the wrapper leaves this out. */}
+                {!isNativeApp() && (
+                  <button
+                    type="button"
+                    className="webcam-lightbox-btn"
+                    onClick={toggleWebcamStageFullscreen}
+                    aria-pressed={webcamStageFullscreen}
+                  >
+                    {webcamStageFullscreen ? 'Exit full screen' : 'Full screen'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="webcam-lightbox-btn webcam-lightbox-btn--close"

@@ -1,0 +1,42 @@
+/* The iPhone wrapper only: the page lives in a WKWebView, not in a tab.
+   These rules are gated on the class main.jsx adds when Capacitor is present,
+   so the web app keeps its own scrolling and text selection. */
+html.is-native,
+html.is-native body {
+  overscroll-behavior: none;
+  overscroll-behavior-x: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.is-native body {
+  /* A long press on a link or map control should not open the callout or
+     select text; inputs still select and edit normally. */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* The webview runs behind the status bar: the phone header paints the top
+   inset so the clock and notch stay clear, and the app keeps its own theme. */
+html.is-native .mob-head {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+html.is-native .land-page {
+  padding-top: calc(24px + env(safe-area-inset-top, 0px));
+}
+
+html.is-native a,
+html.is-native button,
+html.is-native [role="button"] {
+  touch-action: manipulation;
+}
+
+html.is-native input,
+html.is-native textarea,
+html.is-native select,
+html.is-native [contenteditable="true"] {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}

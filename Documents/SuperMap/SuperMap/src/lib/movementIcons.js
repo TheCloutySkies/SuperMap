@@ -2,6 +2,7 @@
  * Nose-up silhouettes for military aircraft and ships, plus the click popups
  * that list every field the live feed actually sent.
  */
+import { getApiBase } from './apiBase'
 
 const AIR_LABELS = [
   ['flight', 'Callsign'],
@@ -550,10 +551,7 @@ function trackFeature(track) {
 }
 
 function apiPath(path) {
-  const base = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
-    ? String(import.meta.env.VITE_API_URL).replace(/\/$/, '')
-    : ''
-  return `${base}${path}`
+  return `${getApiBase()}${path}`
 }
 
 const movementPhotoCache = new Map()

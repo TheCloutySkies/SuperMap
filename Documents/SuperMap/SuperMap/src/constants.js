@@ -1,6 +1,8 @@
-/** Clouty Skies brand mark (transparent PNG for night UI). */
-export const BRAND_LOGO_SRC = '/cloutyskies-logo.png'
-export const BRAND_LOGO_ALT = 'Clouty Skies'
+import { isNativeApp } from './lib/nativePlatform'
+
+/** Good Palantir's GP + globe mark (transparent PNG for both themes). */
+export const BRAND_LOGO_SRC = '/gp-globe.png'
+export const BRAND_LOGO_ALT = 'Good Palantir'
 
 /** User-visible product name (repo/package folders stay SuperMap). */
 export const PRODUCT_NAME = 'Good Palantir'
@@ -204,21 +206,29 @@ export function setRapidApiKeys(keys) {
 
 const DEFAULT_VISUALS = { theme: 'dark', compact: false, fontSize: 'normal' }
 
+function defaultVisuals() {
+  // The wrapper only ever shows the phone shell, so the phone layout is its
+  // default; a choice saved in Settings still wins.
+  return isNativeApp() ? { ...DEFAULT_VISUALS, layoutMode: 'mobile' } : { ...DEFAULT_VISUALS }
+}
+
 export function getVisualsPrefs(userId = null) {
   try {
     const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.VISUALS_PREFS, userId))
     let parsed = null
     if (!raw) {
       const legacy = localStorage.getItem(STORAGE_KEYS.VISUALS_PREFS)
-      if (!legacy) return { ...DEFAULT_VISUALS }
+      if (!legacy) return defaultVisuals()
       parsed = JSON.parse(legacy)
     } else {
       parsed = JSON.parse(raw)
     }
     // Constant night mode — ignore any stored light theme
-    return { ...DEFAULT_VISUALS, ...parsed, theme: 'dark' }
+    const prefs = { ...DEFAULT_VISUALS, ...parsed, theme: 'dark' }
+    if (!prefs.layoutMode && isNativeApp()) prefs.layoutMode = 'mobile'
+    return prefs
   } catch {
-    return { ...DEFAULT_VISUALS }
+    return defaultVisuals()
   }
 }
 

@@ -85,18 +85,7 @@ export default function AccountWorkspace() {
         ))}
       </menu>
       <div className="xp-page-body">
-        {tab === 'vault' ? (
-          <>
-            <VaultPanel />
-            <section className="sm-card">
-              <h3>Reports</h3>
-              <p className="sm-local-note">Reports are kept with your cases in Batman Mode. Open the report editor there.</p>
-              <button type="button" className="sm-primary-btn" onClick={() => navigate('/batman/reports')}>
-                Open report editor
-              </button>
-            </section>
-          </>
-        ) : null}
+        {tab === 'vault' ? <VaultPanel /> : null}
         {tab === 'profile' ? <ProfilePanel /> : null}
         {tab === 'settings' ? <SettingsPanel /> : null}
         {tab === 'messages' ? (
@@ -104,8 +93,8 @@ export default function AccountWorkspace() {
             <h3>Messenger</h3>
             <p className="sm-local-note">
               {messengerOpen
-                ? 'The messenger is open over the desktop beside this window. Its Close button puts it away.'
-                : 'The messenger opens over the desktop as a window of its own, as it did on Windows XP.'}
+                ? 'The messenger is open in its own window beside this one. Its Close button puts it away.'
+                : 'The messenger opens in a window of its own.'}
             </p>
             <button type="button" className="sm-primary-btn" onClick={() => openMessages()}>
               {messengerOpen ? 'Show the messenger' : 'Open the messenger'}
@@ -546,7 +535,7 @@ function SettingsPanel() {
   }
 
   return (
-    <section className="sm-vault sm-settings-groups">
+    <section className="sm-vault sm-settings-groups settings-surface">
       <details className="sm-settings-group" open>
         <summary>Profile &amp; presence</summary>
         <div className="sm-settings-body">
@@ -934,7 +923,7 @@ function ReportsPanel() {
   const [reports, setReports] = useState([])
   useEffect(() => subscribeReports(setReports), [])
   return (
-    <section className="sm-vault">
+    <section className="sm-vault reports-surface">
       <p className="sm-local-note">Reports sent to you. Other accounts cannot read this list.</p>
       {reports.map((report) => (
         <article key={report.id} className="sm-card">

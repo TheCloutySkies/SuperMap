@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import axios from 'axios'
 import { getApiBase, readHomeSnapshot, writeHomeSnapshot } from '../lib/homeBootstrap'
 import { loadSnapshot, xImageProps } from '../lib/snapshotClient'
+import { openExternal, saveFile } from '../lib/nativeActions'
 import ItemMenu from '../features/accounts/ItemMenu'
 import ThreatScoreButton from './ThreatScoreButton'
 import './OsintXView.css'
@@ -170,16 +171,13 @@ export default function OsintXView({ keywordFilter = '', onClearFilter }) {
       const res = await fetch(imageDialog.src, { mode: 'cors', credentials: 'omit' })
       if (!res.ok) throw new Error(res.statusText)
       const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `osint-image-${Date.now()}.${(blob.type || 'image').split('/')[1] || 'jpg'}`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      const saved = await saveFile(
+        `osint-image-${Date.now()}.${(blob.type || 'image').split('/')[1] || 'jpg'}`,
+        blob,
+      )
+      if (!saved) throw new Error('Could not save the image.')
     } catch {
-      window.open(imageDialog.src, '_blank', 'noopener,noreferrer')
+      openExternal(imageDialog.src)
     } finally {
       setImageDownloading(false)
     }

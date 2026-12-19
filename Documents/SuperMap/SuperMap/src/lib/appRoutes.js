@@ -160,9 +160,8 @@ export function pathFromMode(mode) {
     case APP_MODES.BULLETIN:
       return '/bulletin'
     case APP_MODES.TOOLS:
-      return '/tools'
     case APP_MODES.RESOURCES:
-      return '/resources'
+      return '/tools'
     case APP_MODES.REPORTS:
       return '/reports'
     case APP_MODES.SETTINGS:

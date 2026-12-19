@@ -5,6 +5,7 @@ import { LEVEL_THRESHOLDS, levelFromRatio } from '../lib/crimeLevels'
 import SexOffendersMap from './SexOffendersMap'
 import './CrimeIntelligenceView.css'
 import { getApiBase } from '../lib/homeBootstrap'
+import { THIELBOT_BLURB, THIELBOT_LOGO_SRC } from '../lib/thielbotCopy'
 
 const API_BASE = getApiBase()
 
@@ -418,7 +419,7 @@ function offensesFromPack(person) {
     for (const chunk of parts) {
       const offenseDate = chunk.match(/Offense Date:\s*([^C]*?)(?=County|Conviction|$)/i)?.[1]?.trim() || null
       const place = chunk.match(/County\s*-\s*State:\s*([^C]*?)(?=Conviction|$)/i)?.[1]?.trim() || null
-      const convictionDate = chunk.match(/Conviction Date:\s*([0-9/\-]+|None Reported)?/i)?.[1]?.trim() || null
+      const convictionDate = chunk.match(/Conviction Date:\s*([0-9/-]+|None Reported)?/i)?.[1]?.trim() || null
       const date = (convictionDate && convictionDate !== 'None Reported')
         ? convictionDate
         : (offenseDate && offenseDate !== 'None Reported' ? offenseDate : null)
@@ -1274,7 +1275,7 @@ export default function CrimeIntelligenceView({ focusSegment = null, focusEntity
 
   const copyBriefing = useCallback(async () => {
     const lines = [
-      `Crime Intelligence briefing · ${new Date().toISOString().slice(0, 10)}`,
+      `Crime Data briefing · ${new Date().toISOString().slice(0, 10)}`,
       `National violent ${fmt(national?.violentRate, 1)}/100k · property ${fmt(national?.propertyRate, 1)}/100k · homicide ${fmt(national?.homicideRate, 2)}/100k`,
     ]
     if (compareStateA && compareStateB) {
@@ -1303,7 +1304,7 @@ export default function CrimeIntelligenceView({ focusSegment = null, focusEntity
   }, [national, compareStateA, compareStateB, offenseBreakdown, pins, hateCrimeTop])
 
   return (
-    <div className="ci-view xp-page xp-dark-island" role="region" aria-label="Crime Intelligence">
+    <div className="ci-view xp-page xp-dark-island" role="region" aria-label="Crime Data">
       <div className="ci-topbar xp-page-tools">
         <menu role="tablist" className="ci-segments xp-tabs" aria-label="Crime sections">
           {SEGMENTS.map((s) => (
@@ -1329,7 +1330,7 @@ export default function CrimeIntelligenceView({ focusSegment = null, focusEntity
           <section className="ci-panel ci-panel--wide ci-enter" aria-labelledby="ci-national-title">
             <div className="ci-section-head ci-section-head--row">
               <div>
-                <h2 id="ci-national-title">National desk</h2>
+                <h2 id="ci-national-title">National crime</h2>
                 <p>
                   Full-width research layout · levels vs long-run averages
                   {' '}
@@ -2123,8 +2124,8 @@ export default function CrimeIntelligenceView({ focusSegment = null, focusEntity
         {segment === 'ask' && (
           <section className="ci-panel ci-enter" aria-labelledby="ci-ask-title">
             <div className="ci-section-head">
-              <h2 id="ci-ask-title">ThielBot</h2>
-              <p>We stole Peter Thiel&apos;s consciousness and stuck it in this website.</p>
+              <h2 id="ci-ask-title"><img src={THIELBOT_LOGO_SRC} alt="" style={{ width: 34, height: 34, objectFit: 'contain', verticalAlign: 'middle', marginRight: 8, background: 'transparent' }} />ThielBot</h2>
+              <p>{THIELBOT_BLURB}</p>
             </div>
             <div className="ci-ask-panel">
               <div className="ci-ask-thread" aria-live="polite">
@@ -2135,7 +2136,7 @@ export default function CrimeIntelligenceView({ focusSegment = null, focusEntity
                     )}
                     <p>{typeof m.text === 'string' ? m.text : fmtScalar(m.text)}</p>
                     {m.provider && m.role === 'assistant' && m.provider !== 'system' && (
-                      <span className="ci-ask-provider">via {String(m.provider)}</span>
+                      <span className="ci-ask-provider">ThielBot</span>
                     )}
                   </div>
                 ))}

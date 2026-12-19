@@ -159,7 +159,7 @@ export default function MobileBulletin() {
           </ul>
         ) : (
           <section className="mob-card">
-            <p className="mob-card-text">This group has no threads yet. Start one on the desktop board.</p>
+            <p className="mob-card-text">This group has no threads yet. Start one on the Bulletin board.</p>
           </section>
         )}
       </div>

@@ -42,10 +42,11 @@
   border-bottom: 1px solid var(--mob-line);
 }
 .mob-head-mark { width: 40px; display: inline-flex; align-items: center; justify-content: center; }
-.mob-head-blocks {
-  width: 16px;
-  height: 14px;
-  background: linear-gradient(90deg, var(--mob-mark) 0 4px, transparent 4px 6px, var(--mob-mark) 6px 10px, transparent 10px 12px, var(--mob-mark) 12px 16px);
+.mob-head-logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  background: transparent;
 }
 .mob-back,
 .mob-theme-btn,
@@ -669,3 +670,137 @@ html[data-mob-theme] .mob-app input[type="radio"] { border-radius: 50%; }
 .mob-web-hit { display: flex; align-items: stretch; gap: 8px; }
 .mob-web-hit .mob-batman-row { flex: 1; min-width: 0; text-decoration: none; }
 .mob-web-hit .mob-batman-clear { align-self: center; }
+
+
+/* Case workspace on the phone page: evidence, links, timeline, map, analysis and report. */
+.mob-case-head { display: flex; justify-content: space-between; gap: 8px; }
+.mob-case-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mob-secondary {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mob-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mob-case-danger { border-color: var(--mob-danger); color: var(--mob-danger); }
+.mob-case-flag { color: var(--mob-danger); }
+.mob-case-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: var(--mob-surface);
+  color: var(--mob-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.mob-case-search-row { display: flex; gap: 8px; align-items: center; }
+.mob-case-search-row .mob-case-search { flex: 1; min-width: 0; }
+.mob-case-link {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--mob-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mob-case-link:disabled { opacity: 0.55; }
+.mob-case-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--mob-dim);
+}
+.mob-case-field input,
+.mob-case-field select,
+.mob-case-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: var(--mob-surface);
+  color: var(--mob-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.mob-case-field textarea { min-height: 84px; resize: vertical; }
+.mob-case-evidence { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mob-case-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid var(--mob-line);
+  border-radius: 12px;
+  background: var(--mob-surface);
+  color: var(--mob-ink);
+  font: inherit;
+}
+.mob-case-item-row:disabled { opacity: 0.62; }
+.mob-case-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.mob-case-kind { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mob-accent); }
+.mob-case-title { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.mob-case-note { font-size: 13px; color: var(--mob-dim); overflow-wrap: anywhere; }
+.mob-case-meta { font-size: 11px; color: var(--mob-dim); overflow-wrap: anywhere; }
+.mob-case-add { flex: none; padding-top: 2px; font-size: 12px; font-weight: 700; color: var(--mob-accent); }
+.mob-case-item-actions { display: flex; gap: 8px; }
+.mob-case-web-hit { display: flex; }
+.mob-case-url {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: var(--mob-surface);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mob-case-year { margin: 12px 0 6px; font-size: 18px; font-weight: 700; }
+.mob-case-timeline-group:first-child .mob-case-year { margin-top: 0; }
+.mob-case-report-preview {
+  margin: 0;
+  padding: 10px;
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--mob-line);
+  border-radius: 10px;
+  background: var(--mob-surface);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mob-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mob-sheet-scroll { display: flex; flex-direction: column; gap: 10px; overflow: auto; padding-bottom: 8px; }
+.mob-case-map.batman-mode,
+.mob-case-ai.batman-mode { min-height: 0; background: transparent; color: inherit; }
+.mob-case-map .batman-map-wrap { padding: 0; }
+.mob-case-map .batman-map { height: 320px; min-height: 240px; }
+.mob-case-ai .batman-ai { padding: 0; }
+.mob-case-ai .batman-ai > h3 {
+  margin: 8px 0 0;
+  color: var(--mob-dim);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* The question, its scope and the button stack the phone's full width. */
+.mob-case-ai .batman-row { flex-direction: column; align-items: stretch; gap: 8px; }
+.mob-case-ai input,
+.mob-case-ai select,
+.mob-case-ai button { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }

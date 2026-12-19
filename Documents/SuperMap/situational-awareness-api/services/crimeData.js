@@ -50,20 +50,222 @@ function getStats() {
   return withMeta(loadJson('stats.json'))
 }
 
+// MARK: National series and clean homicide shares
+
+const STATE_FIELDS = [
+  'population', 'violentCrime', 'homicide', 'rape', 'robbery', 'aggravatedAssault',
+  'propertyCrime', 'burglary', 'larceny', 'motorVehicleTheft',
+]
+
+function rateOf(count, population, digits = 1) {
+  if (!Number.isFinite(count) || !Number.isFinite(population) || population <= 0) return 0
+  const factor = 10 ** digits
+  return Math.round((count / population) * 100000 * factor) / factor
+}
+
+/** The national totals for one year, summed from the 51 state rows. */
+function stateNationalYear(year) {
+  const key = `states-national:${year}`
+  if (cache.has(key)) return cache.get(key)
+  let result = null
+  try {
+    const trends = loadJson('state-trends.json')
+    const sums = { year: Number(year), population: 0, violentCrime: 0, homicide: 0, rape: 0, robbery: 0, aggravatedAssault: 0, propertyCrime: 0, burglary: 0, larceny: 0, motorVehicleTheft: 0 }
+    let count = 0
+    for (const state of trends) {
+      const row = (state.years || []).find((entry) => Number(entry.year) === Number(year))
+      if (!row) continue
+      count += 1
+      for (const field of STATE_FIELDS) sums[field] += Number(row[field]) || 0
+    }
+    if (count > 0 && sums.population > 0) {
+      result = {
+        year: Number(year),
+        population: sums.population,
+        violentCrime: sums.violentCrime,
+        violentRate: rateOf(sums.violentCrime, sums.population, 1),
+        homicide: sums.homicide,
+        homicideRate: rateOf(sums.homicide, sums.population, 2),
+        rape: sums.rape,
+        robbery: sums.robbery,
+        aggravatedAssault: sums.aggravatedAssault,
+        propertyCrime: sums.propertyCrime,
+        propertyRate: rateOf(sums.propertyCrime, sums.population, 1),
+        burglary: sums.burglary,
+        larceny: sums.larceny,
+        motorVehicleTheft: sums.motorVehicleTheft,
+      }
+    }
+  } catch {
+    result = null
+  }
+  cache.set(key, result)
+  return result
+}
+
+function filledNationalTrends() {
+  if (cache.has('national-trends-filled')) return cache.get('national-trends-filled')
+  const raw = loadJson('national-trends.json')
+  const rows = Array.isArray(raw) ? raw.map((row) => ({ ...row })) : []
+  const years = new Set(rows.map((row) => Number(row.year)))
+  const numericYears = rows.map((row) => Number(row.year)).filter(Number.isFinite)
+  const minYear = numericYears.length ? Math.min(...numericYears) : 1979
+  const maxYear = numericYears.length ? Math.max(...numericYears) : 2024
+  const filledYears = []
+  for (let year = minYear; year <= maxYear; year += 1) {
+    if (years.has(year)) continue
+    const computed = stateNationalYear(year)
+    if (!computed) continue
+    rows.push(computed)
+    filledYears.push(year)
+  }
+  rows.sort((a, b) => Number(a.year) - Number(b.year))
+  const result = { rows, filledYears }
+  cache.set('national-trends-filled', result)
+  return result
+}
+
 function getNationalTrends() {
-  return withMeta(loadJson('national-trends.json'))
+  const { rows, filledYears } = filledNationalTrends()
+  const meta = filledYears.length
+    ? { filledYears, method: 'Missing years summed from state-trends' }
+    : {}
+  return withMeta(rows, { meta })
+}
+
+const TYPE_COUNT_FIELD = {
+  'violent-crime': 'violentCrime',
+  murder: 'homicide',
+  rape: 'rape',
+  robbery: 'robbery',
+  'aggravated-assault': 'aggravatedAssault',
+  'property-crime': 'propertyCrime',
+  burglary: 'burglary',
+  larceny: 'larceny',
+  'motor-vehicle-theft': 'motorVehicleTheft',
+}
+
+const VIOLENT_TYPE_SLUGS = new Set(['violent-crime', 'murder', 'rape', 'robbery', 'aggravated-assault'])
+const PROPERTY_TYPE_SLUGS = new Set(['property-crime', 'burglary', 'larceny', 'motor-vehicle-theft'])
+const TOTAL_TYPE_SLUGS = new Set(['violent-crime', 'property-crime'])
+
+function filledCrimeTypes() {
+  if (cache.has('crime-types-filled')) return cache.get('crime-types-filled')
+  const raw = loadJson('crime-types.json')
+  const filledSet = new Set()
+  const rows = Array.isArray(raw) ? raw.map((type) => {
+    const slug = String(type.slug || type.key || '')
+    const field = TYPE_COUNT_FIELD[slug]
+    const history = Array.isArray(type.nationalHistory) ? type.nationalHistory.map((row) => ({ ...row })) : []
+    if (field && history.length) {
+      const years = new Set(history.map((row) => Number(row.year)))
+      const numericYears = history.map((row) => Number(row.year)).filter(Number.isFinite)
+      const minYear = Math.min(...numericYears)
+      const maxYear = Math.max(...numericYears)
+      for (let year = minYear; year <= maxYear; year += 1) {
+        if (years.has(year)) continue
+        const computed = stateNationalYear(year)
+        if (!computed) continue
+        const count = computed[field]
+        history.push({ year, count, rate: rateOf(count, computed.population, 1) })
+        filledSet.add(year)
+      }
+      history.sort((a, b) => Number(a.year) - Number(b.year))
+    }
+    const category = VIOLENT_TYPE_SLUGS.has(slug) ? 'violent' : PROPERTY_TYPE_SLUGS.has(slug) ? 'property' : ''
+    return {
+      ...type,
+      category,
+      isTotal: TOTAL_TYPE_SLUGS.has(slug),
+      nationalHistory: history,
+    }
+  }) : []
+  const result = { rows, filledYears: [...filledSet].sort((a, b) => a - b) }
+  cache.set('crime-types-filled', result)
+  return result
 }
 
 function getCrimeTypes() {
-  return withMeta(loadJson('crime-types.json'))
+  const { rows, filledYears } = filledCrimeTypes()
+  const meta = filledYears.length
+    ? { filledYears, method: 'Missing years summed from state-trends' }
+    : {}
+  return withMeta(rows, { meta })
 }
 
 function getArrests() {
   return withMeta(loadJson('arrest-data.json'))
 }
 
+function cleanHomicideLabel(raw) {
+  return String(raw || '')
+    .replace(/[\d,]+$/, '')
+    .replace(/:\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const FIREARM_PART_LABELS = new Set([
+  'Handguns', 'Firearms, type not stated', 'Rifles', 'Other guns', 'Shotguns',
+])
+
+function cleanHomicideData() {
+  if (cache.has('homicide-clean')) return cache.get('homicide-clean')
+  const raw = loadJson('homicide-data.json')
+  const yearly = Array.isArray(raw.yearlyWeapons) ? raw.yearlyWeapons : []
+  const lastYear = yearly.length ? yearly[yearly.length - 1] : null
+  const weaponYear = lastYear && Number.isFinite(Number(lastYear.year)) ? Number(lastYear.year) : null
+  const victims = Number(raw.totalVictims?.total)
+  let weaponTotal = Number.isFinite(victims) && victims > 0 ? victims : 0
+
+  const weaponRows = (Array.isArray(raw.weaponBreakdown) ? raw.weaponBreakdown : []).map((row) => {
+    const original = String(row.weapon || '')
+    const subtotal = /total firearms/i.test(original) || /:\s*$/.test(original)
+    let weapon = cleanHomicideLabel(original)
+    if (/^total firearms$/i.test(weapon)) weapon = 'Firearms'
+    const group = subtotal || FIREARM_PART_LABELS.has(weapon) ? 'firearms' : 'other'
+    return {
+      weapon,
+      count: Number(row.count) || 0,
+      pct: 0,
+      subtotal,
+      group,
+    }
+  })
+
+  if (!weaponTotal) {
+    weaponTotal = weaponRows
+      .filter((row) => row.subtotal || row.group !== 'firearms')
+      .reduce((sum, row) => sum + row.count, 0)
+  }
+
+  const cleanWeapons = weaponRows.map((row) => ({
+    ...row,
+    pct: weaponTotal > 0 ? Math.round((row.count / weaponTotal) * 1000) / 10 : 0,
+  }))
+
+  const cleanCircumstances = (Array.isArray(raw.circumstanceBreakdown) ? raw.circumstanceBreakdown : []).map((row) => {
+    const original = String(row.circumstance || '')
+    return {
+      ...row,
+      circumstance: cleanHomicideLabel(original),
+      subtotal: /:\s*$/.test(original),
+    }
+  })
+
+  const result = {
+    ...raw,
+    weaponBreakdown: cleanWeapons,
+    circumstanceBreakdown: cleanCircumstances,
+    weaponYear,
+    weaponTotal,
+  }
+  cache.set('homicide-clean', result)
+  return result
+}
+
 function getHomicide() {
-  return withMeta(loadJson('homicide-data.json'))
+  return withMeta(cleanHomicideData())
 }
 
 function getHateCrime() {

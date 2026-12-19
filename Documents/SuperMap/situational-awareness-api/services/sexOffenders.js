@@ -331,6 +331,59 @@ function getOffenderById(id) {
   }
 }
 
+
+/**
+ * Name search over the seeded pack. Returns a small list with the name, city
+ * and risk only; the address and offense details stay behind the person card.
+ */
+function searchOffenders({ q, limit } = {}) {
+  const needle = String(q || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const max = Math.min(Math.max(Number(limit) || 12, 1), 40)
+  const pack = readPack()
+  const metros = listPackMetros(pack)
+  if (needle.length < 2) {
+    return { data: [], meta: { count: 0, query: needle, metros, source: pack.source, seededAt: pack.seededAt } }
+  }
+  const tokens = needle.split(/[^a-z0-9]+/).filter(Boolean)
+  const scored = []
+  for (const row of Array.isArray(pack.offenders) ? pack.offenders : []) {
+    const name = String(row.full_name || [row.first_name, row.middle_name, row.last_name].filter(Boolean).join(' ')).trim()
+    if (!name) continue
+    const normalized = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    const first = String(row.first_name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    const last = String(row.last_name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (!tokens.every((token) => normalized.includes(token))) continue
+    let score = 0
+    if (last.startsWith(needle) || first.startsWith(needle)) score += 4
+    if (normalized.startsWith(needle)) score += 3
+    if (last === tokens[tokens.length - 1]) score += 2
+    scored.push({ row, score, name })
+  }
+  scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+  const data = scored.slice(0, max).map(({ row, name }) => ({
+    id: row.id,
+    name,
+    first_name: row.first_name || '',
+    last_name: row.last_name || '',
+    city: row.city || '',
+    state: row.state_id || row.source_state || row.state || '',
+    risk: row.risk_level || row.tier_level || null,
+    lat: Number.isFinite(Number(row.latitude)) ? Number(row.latitude) : null,
+    lon: Number.isFinite(Number(row.longitude)) ? Number(row.longitude) : null,
+    metros: Array.isArray(row._metros) ? row._metros : [],
+  }))
+  return {
+    data,
+    meta: {
+      count: data.length,
+      query: needle,
+      metros,
+      source: pack.source,
+      seededAt: pack.seededAt,
+    },
+  }
+}
+
 function getPackStatus() {
   const pack = readPack()
   const detailFiles = fs.existsSync(DETAILS_DIR)
@@ -368,6 +421,7 @@ module.exports = {
   coverageRadiusMiles,
   haversineMiles,
   getOffenderById,
+  searchOffenders,
   getPackStatus,
   toMarker,
 }

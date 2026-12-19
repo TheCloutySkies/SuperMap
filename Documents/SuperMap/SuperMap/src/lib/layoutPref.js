@@ -5,6 +5,7 @@
  * choice is remembered, and either shell can ask for the other.
  */
 import { useEffect, useState } from 'react'
+import { isNativeApp } from './nativePlatform'
 
 const KEY = 'supermap.layout.v1'
 const PHONE_QUERY = '(max-width: 900px), (pointer: coarse)'
@@ -16,10 +17,11 @@ function read() {
   if (typeof window === 'undefined') return 'auto'
   try {
     const raw = window.localStorage.getItem(KEY)
-    return raw === 'desktop' || raw === 'mobile' ? raw : 'auto'
-  } catch {
-    return 'auto'
-  }
+    if (raw === 'desktop' || raw === 'mobile') return raw
+  } catch { /* private mode */ }
+  // The wrapper only ever shows the phone shell, so it starts there; a choice
+  // from the menu or Settings is still remembered in the key above.
+  return isNativeApp() ? 'mobile' : 'auto'
 }
 
 export function getLayoutPref() {

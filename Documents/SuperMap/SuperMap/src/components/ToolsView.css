@@ -21,3 +21,34 @@
   .tools-view-embed-wrap,
   .tools-view-iframe { min-height: 70vh; }
 }
+
+/* Tools and resources share one page: the tool sits at the top, the link
+   directory follows under its own heading. */
+.tools-resources .xp-page-tools { flex-wrap: wrap; gap: 4px; }
+.tools-resources .xp-tabs { flex-wrap: wrap; }
+.tools-resources-body { display: flex; flex-direction: column; gap: 10px; }
+.tools-resources-body--bench { gap: 0; }
+.tools-resources-bench { min-height: 520px; display: flex; flex-direction: column; }
+.tools-resources-bench .bench { min-height: 520px; height: auto; flex: 1; }
+.tools-resources-links {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--xp-shadow, #aca899);
+}
+.tools-resources-heading {
+  margin: 0 0 4px;
+  color: #003399;
+  font: 700 14px var(--xp-font, Tahoma, sans-serif);
+}
+.resources-view--embedded .xp-page-tools {
+  padding-top: 0;
+  border-top: 0;
+}
+.resources-view--embedded .xp-page-body { padding-top: 6px; }
+
+@media (max-width: 900px) {
+  .tools-resources-bench,
+  .tools-resources-bench .bench { min-height: 0; }
+  .tools-resources-links { margin-top: 2px; }
+}
+

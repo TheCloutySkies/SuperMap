@@ -151,7 +151,7 @@ export default function AskPalette({ onClose, signals, onOpenSignal, now }) {
           </div>
         ) : null}
 
-        <p className="console-ask-note">Answers come from the signals already loaded on this desk — no request leaves the page.</p>
+        <p className="console-ask-note">Answers come from the signals already loaded on this page. No request leaves the page.</p>
       </div>
     </div>
   )

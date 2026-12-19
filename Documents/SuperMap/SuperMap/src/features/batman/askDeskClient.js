@@ -19,7 +19,7 @@ const PROVIDER_LABELS = Object.freeze({
 
 /** What a provider badge says: a reader should know what answered. */
 export function providerLabel(provider) {
-  return PROVIDER_LABELS[provider] || 'Model'
+  return 'ThielBot'
 }
 
 function citationOf(row) {

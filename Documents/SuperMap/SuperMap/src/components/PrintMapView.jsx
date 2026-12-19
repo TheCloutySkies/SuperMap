@@ -29,6 +29,8 @@ import {
 } from '../lib/printLayers'
 import { createHistory, pushHistory, redoHistory, undoHistory } from '../lib/printHistory'
 import { copyShareUrl, loadSavedPrintState, writePrintHash } from '../lib/printShare'
+import { shareLink } from '../lib/nativeActions'
+import { isNativeApp } from '../lib/nativePlatform'
 import {
   PRINT_PAGE_WARN_CAP,
   downloadBlob,
@@ -615,7 +617,9 @@ export default function PrintMapView({
       )
       if (mode === 'print') {
         await printSheets(sheets)
-        setStatus('Print dialog opened. Choose Actual size / 100%.')
+        setStatus(isNativeApp()
+          ? 'Share sheet opened for the PDF.'
+          : 'Print dialog opened. Choose Actual size / 100%.')
       } else {
         const blob = await sheetsToPdfBlob(sheets)
         downloadBlob(blob, `supermap-print-${getScale(scaleId).id}.pdf`)
@@ -645,13 +649,9 @@ export default function PrintMapView({
         pages,
       })
       setStatus('Share URL copied.')
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: mapTitle.trim() || 'Good Palantir print map', url })
-        } catch {
-          /* user cancelled share sheet */
-        }
-      }
+      // A phone has no navigator.share before iOS 15 web apps; the wrapper uses
+      // the Capacitor share sheet instead.
+      await shareLink({ title: mapTitle.trim() || 'Good Palantir print map', url })
     } catch {
       setStatus('Could not copy share URL.')
     }

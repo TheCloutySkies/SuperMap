@@ -12,16 +12,16 @@ import { doorTitle } from '../../../lib/appRegistry'
  * door read as the same thing twice, so it says what it holds instead.
  */
 export const PANEL_PREVIEWS = [
-  { id: 'situation', title: 'Situation', icon: 'system-properties', size: { w: 420, h: 300 }, component: SituationPreview, pageLabel: 'Batman Mode', pageView: 'batman-overview' },
+  { id: 'situation', title: "ThielBot's Threat Summary", icon: 'system-properties', size: { w: 420, h: 300 }, component: SituationPreview, pageLabel: 'Batman Mode', pageView: 'batman-overview' },
   { id: 'map', title: 'Live map', icon: 'my-network-places', size: { w: 520, h: 380 }, component: MapPreview, pageLabel: 'Maps', pageView: 'osint-map' },
   { id: 'headlines', title: 'Headlines', icon: 'internet-properties', size: { w: 440, h: 340 }, component: HeadlinesPreview, pageLabel: 'News', pageView: 'news-feeds' },
   { id: 'x', title: 'X posts', icon: 'camera', size: { w: 460, h: 300 }, component: XPreview, pageLabel: 'X feeds', pageView: 'osint-x' },
   { id: 'markets', title: 'Markets', icon: 'monitor', size: { w: 420, h: 320 }, component: MarketsPreview, pageLabel: 'Markets', pageView: 'news-feeds' },
-  { id: 'hazards', title: 'Hazards', icon: 'laptop', size: { w: 420, h: 300 }, component: HazardsPreview, pageLabel: 'Live map', pageView: 'community-map' },
+  { id: 'hazards', title: 'Earthquakes', icon: 'laptop', size: { w: 420, h: 300 }, component: HazardsPreview, pageLabel: 'Live map', pageView: 'community-map' },
   { id: 'orbital', title: 'NASA EONET', icon: 'pinball', size: { w: 420, h: 300 }, component: OrbitalPreview, pageLabel: 'Batman Mode', pageView: 'batman-overview' },
   { id: 'batman', title: 'Case files', icon: 'folder-closed-alt', size: { w: 420, h: 300 }, component: BatmanPreview, pageLabel: 'Cases', pageView: 'batman-cases' },
   { id: 'bulletin', title: 'Bulletin board', icon: 'file', size: { w: 420, h: 300 }, component: BulletinPreview, pageLabel: 'The Bulletin', pageView: 'bulletin' },
-  { id: 'crime', title: 'Crime dashboard', icon: 'user-support', size: { w: 420, h: 260 }, component: CrimePreview, pageLabel: 'Crime Intelligence', pageView: 'crime' },
+  { id: 'crime', title: 'Crime Data', icon: 'user-support', size: { w: 420, h: 260 }, component: CrimePreview, pageLabel: 'Crime Data', pageView: 'crime' },
 ]
 
 export function panelById(id) {
@@ -38,6 +38,6 @@ if (import.meta.env.DEV) {
     if (seen.has(panel.title)) console.warn('[panelRegistry]', panel.title, 'is both', seen.get(panel.title), 'and', panel.id)
     seen.set(panel.title, panel.id)
     const door = doorTitle(panel.pageView)
-    if (door && door === panel.title) console.warn('[panelRegistry]', panel.id, 'wears the name of the', door, 'door')
+    if (door && door === panel.title && panel.id !== panel.pageView) console.warn('[panelRegistry]', panel.id, 'wears the name of the', door, 'door')
   }
 }

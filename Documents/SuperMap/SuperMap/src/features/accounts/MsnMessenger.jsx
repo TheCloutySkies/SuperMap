@@ -27,6 +27,8 @@ import {
   TYPING_LIVE_MS,
 } from './socialData'
 import { raiseError } from '../../lib/xpErrors'
+import { isNativeApp } from '../../lib/nativePlatform'
+import MobileMessengerNative from '../../mobile/MobileMessengerNative'
 import './msn.css'
 
 /**
@@ -782,13 +784,13 @@ export default function MsnMessenger() {
               >
                 <span aria-hidden="true">▤</span> Send Files
               </button>
-              <button type="button" className="msn-tool" title="Open the broadcasts desk" onClick={() => navigate('/news/broadcasts')}>
+              <button type="button" className="msn-tool" title="Open broadcasts" onClick={() => navigate('/news/broadcasts')}>
                 <span aria-hidden="true">◍</span> Voice
               </button>
-              <button type="button" className="msn-tool" title="Open the tools desk" onClick={() => navigate('/tools')}>
+              <button type="button" className="msn-tool" title="Open Tools/Resources" onClick={() => navigate('/tools')}>
                 <span aria-hidden="true">▦</span> Activities
               </button>
-              <button type="button" className="msn-tool" title="Open the tools desk" onClick={() => navigate('/tools')}>
+              <button type="button" className="msn-tool" title="Open Tools/Resources" onClick={() => navigate('/tools')}>
                 <span aria-hidden="true">▧</span> Games
               </button>
             </div>
@@ -1051,5 +1053,7 @@ export default function MsnMessenger() {
  */
 export function MessengerOverlay() {
   const { messengerOpen } = useSuperMapAccount()
-  return messengerOpen ? <MsnMessenger /> : null
+  if (!messengerOpen) return null
+  // The iPhone wrapper has its own native Messenger; the browser keeps MSN.
+  return isNativeApp() ? <MobileMessengerNative /> : <MsnMessenger />
 }

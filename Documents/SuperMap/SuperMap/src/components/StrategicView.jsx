@@ -6,6 +6,7 @@
  * value, never calls an upstream from the browser and never runs a simulation.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { saveFile } from '../lib/nativeActions'
 import ConsoleHeader from './strategic/ConsoleHeader'
 import ConsoleRail from './strategic/ConsoleRail'
 import SituationBrief from './strategic/SituationBrief'
@@ -297,14 +298,13 @@ export default function StrategicView() {
         link: signal.link,
       })),
     }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `strategic-console-${new Date().toISOString().slice(0, 10)}.json`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    pushToast({ kind: 'ok', icon: '⭳', text: 'Situation brief exported' })
+    // A browser downloads the brief; the wrapper opens the share sheet.
+    saveFile(
+      `strategic-console-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json',
+    )
+    pushToast({ kind: 'ok', icon: '⭳', text: 'Threat summary exported' })
   }, [convergence, inWindow, posture, prefs, pushToast, store.generatedAt, store.version])
 
   const handleReset = useCallback(() => {
@@ -522,7 +522,7 @@ export default function StrategicView() {
               Sources: {DOMAIN_ORDER.map((id) => DOMAINS[id].source).join(' · ')}.
             </p>
             <p className="console-note">
-              This desk reads the shared snapshot, so every visitor sees the same picture. Nothing here calls an
+              This page reads the shared snapshot, so every visitor sees the same picture. Nothing here calls an
               upstream from your browser.
               {store.version ? ` Published version ${store.version}.` : ''}
             </p>

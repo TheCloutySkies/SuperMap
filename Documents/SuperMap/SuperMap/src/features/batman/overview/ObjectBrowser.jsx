@@ -78,7 +78,7 @@ export default function ObjectBrowser({ object, index, onOpen, onOpenInMap }) {
   /** ThielBot Analysis at full width, with the question already written. */
   const askAboutThis = () => {
     window.dispatchEvent(new CustomEvent('supermap:ask-desk', {
-      detail: { question: `What does the desk hold on ${object.title}?`, recordId: object.id },
+      detail: { question: `What is on record about ${object.title}?`, recordId: object.id },
     }))
     navigate(pathFromView('thielbot'))
   }

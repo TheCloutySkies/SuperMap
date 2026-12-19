@@ -261,7 +261,7 @@ export default function OverviewView({ onGoCases }) {
       {showEverything ? (
         <section className="gm-situation">
           <button type="button" onClick={() => setLensOpen(!lensOpen)} aria-expanded={lensOpen}>
-            <span>Situation at a glance</span>
+            <span>Threat summary at a glance</span>
             {posture ? <span className="gm-num">{posture.band} · {posture.score}/100</span> : <span className="gm-hint">reading published data…</span>}
             {situation.convergence?.length ? <span className="gm-num">{situation.convergence.length} converging theaters</span> : null}
             <span className="gm-situation-toggle">{lensOpen ? <ChevronUp size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}</span>

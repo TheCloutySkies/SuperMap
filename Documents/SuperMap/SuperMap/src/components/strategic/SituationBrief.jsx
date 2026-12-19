@@ -123,7 +123,7 @@ export default function SituationBrief({
   const gaugeOffset = GAUGE_LENGTH - (posture.score / 100) * GAUGE_LENGTH
 
   return (
-    <section className="console-brief" aria-label="Situation brief">
+    <section className="console-brief" aria-label="Threat summary brief">
       <p className="console-brief-eyebrow">The short version · written from the latest published reports</p>
       <h2 className="console-brief-head">{headline}</h2>
       <p className="console-lede">{mode === 'brief' ? lede : analystLede}</p>

@@ -1,18 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import handoverNotes from '../docs/handover.md?raw'
+import { saveFile } from '../lib/nativeActions'
 import MarkdownDoc from './MarkdownDoc'
 import './HandoverView.css'
 
 function downloadNotes() {
-  const blob = new Blob([handoverNotes], { type: 'text/markdown;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'HANDOVER.md'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
+  // A browser downloads the file; the wrapper opens the share sheet.
+  saveFile('HANDOVER.md', handoverNotes, 'text/markdown;charset=utf-8')
 }
 
 /**
@@ -29,7 +23,7 @@ export default function HandoverView() {
         <span className="handover-crumb">where this build stands, and what is left</span>
         <span className="xp-spacer" />
         <button type="button" onClick={downloadNotes}>Download .md</button>
-        <button type="button" onClick={() => navigate('/dashboard')}>Back to the desk</button>
+        <button type="button" onClick={() => navigate('/dashboard')}>Back to Home</button>
       </div>
       <div className="handover-sheet">
         <MarkdownDoc text={handoverNotes} />

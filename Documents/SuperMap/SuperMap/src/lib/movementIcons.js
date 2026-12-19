@@ -2,7 +2,9 @@
  * Nose-up silhouettes for military aircraft and ships, plus the click popups
  * that list every field the live feed actually sent.
  */
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { getApiBase } from './apiBase'
+import { isNativeApp } from './nativePlatform'
 
 const AIR_LABELS = [
   ['flight', 'Callsign'],
@@ -628,9 +630,37 @@ function currentLeg(coordinates) {
   return legs[legs.length - 1]
 }
 
+/**
+ * adsb.lol rate-limits the API's shared server address, but not the iPhone's
+ * own. Inside the wrapper the track is fetched there directly, with the API
+ * as the fallback for the browser.
+ */
+async function nativeAircraftTrace(id) {
+  if (!isNativeApp()) return null
+  try {
+    if (!Capacitor.isPluginAvailable('CapacitorHttp')) return null
+    const response = await CapacitorHttp.get({
+      url: `https://api.adsb.lol/1/trace/recent/${id}`,
+      headers: { Accept: 'application/json' },
+      connectTimeout: 15000,
+      readTimeout: 15000,
+    })
+    if (response.status !== 200 || !response.data) return null
+    const data = typeof response.data === 'string' ? JSON.parse(response.data) : response.data
+    return data && Array.isArray(data.trace) && data.trace.length ? data : null
+  } catch {
+    return null
+  }
+}
+
 export async function fetchAircraftTrace(hex) {
   const id = String(hex || '').trim().toLowerCase()
   if (!/^[0-9a-f]{6}$/.test(id)) return null
+  const direct = await nativeAircraftTrace(id)
+  if (direct) {
+    const coordinates = (direct.trace || []).map((point) => [Number(point?.[2]), Number(point?.[1])])
+    return lineFeature(currentLeg(coordinates), 'traveled')
+  }
   try {
     const response = await fetch(apiPath(`/api/adsb/trace/${id}`))
     if (!response.ok) return null

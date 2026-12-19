@@ -1684,6 +1684,8 @@ function pause(ms) {
  * [time, lat, lon, altitude, track, onGround]. It is the fallback when adsb.lol
  * rate-limits a shared server address.
  */
+let lastTraceMiss = {}
+
 async function fetchOpenSkyTrace(hex) {
   try {
     let data = null
@@ -1703,6 +1705,8 @@ async function fetchOpenSkyTrace(hex) {
       status = res.status
       if (status !== 429) break
     }
+    lastTraceMiss.openskyStatus = status
+    lastTraceMiss.openskyPath = Array.isArray(data?.path) ? data.path.length : 0
     const path = Array.isArray(data?.path) ? data.path : []
     if (status !== 200 || !path.length) return null
     const start = Number(data.startTime) || Number(path[0]?.[0]) || 0
@@ -1726,25 +1730,31 @@ async function fetchOpenSkyTrace(hex) {
     }
   } catch (err) {
     console.warn('[API /adsb/trace] opensky:', err.message)
+    lastTraceMiss.openskyError = err.message
     return null
   }
 }
 
 /** Recent tracked flight for one hex, kept for a minute and retried on a 429. */
 async function fetchAircraftTrace(hex) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await pause(1200 * attempt)
+  lastTraceMiss = {}
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt > 0) await pause(1200)
     try {
       const { data, status } = await axios.get(`https://api.adsb.lol/1/trace/recent/${hex}`, {
-        timeout: 12000,
+        timeout: 9000,
         validateStatus: () => true,
         responseType: 'json',
         headers: ADSB_HEADERS,
       })
-      if (status === 200 && data && Array.isArray(data.trace) && data.trace.length) return data
-      if (status === 404) return fetchOpenSkyTrace(hex)
+      lastTraceMiss.adsbStatus = status
+      if (status === 200 && data && Array.isArray(data.trace) && data.trace.length) {
+        return { ...data, _source: 'adsb.lol' }
+      }
+      if (status === 404) break
     } catch (err) {
       console.warn(`[API /adsb/trace] attempt ${attempt + 1}:`, err.message)
+      lastTraceMiss.adsbError = err.message
     }
   }
   return fetchOpenSkyTrace(hex)
@@ -1760,7 +1770,7 @@ router.get('/adsb/trace/:hex', async (req, res) => {
   }, () => fetchAircraftTrace(hex))
   if (!value) {
     if (error) return res.status(502).json({ error: 'Failed to fetch aircraft trace' })
-    return res.status(404).json({ error: 'No aircraft trace' })
+    return res.status(404).json({ error: 'No aircraft trace', _miss: lastTraceMiss })
   }
   res.json(stale ? { ...value, _stale: true, _note: ADSB_STALE_ON_FAIL } : value)
 })
